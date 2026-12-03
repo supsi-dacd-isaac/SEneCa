@@ -6,10 +6,11 @@ simulazione live).
 from __future__ import annotations
 
 import streamlit as st
-from pv_batteries.i18n import tr, language_selector
+from pv_batteries.i18n import initialize_language, language_selector, tr
 from pv_batteries.responsive import apply_responsive_styles
 
 st.set_page_config(page_title="SEneCa", layout="wide")
+initialize_language()
 
 pages = {
     tr("Home"): [

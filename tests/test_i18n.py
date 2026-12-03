@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 import pandas as pd
 from streamlit.testing.v1 import AppTest
@@ -88,6 +88,23 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(at.title[0].value, 'The SEneCa model for Ticino')
         at.radio(key='ui_language').set_value('it').run()
         self.assertEqual(at.title[0].value, 'Modello SEneCa per il Ticino')
+
+    def test_browser_language_on_first_visit_and_manual_override(self):
+        home_title = "Modello SEneCa per il Ticino"
+        for locale, expected in (("it-CH", "it"), ("de-CH", "de"), ("fr-CH", "fr"),
+                                 ("en-GB", "en"), ("es-ES", "it"), (None, "it")):
+            with self.subTest(locale=locale), patch.object(
+                type(i18n.st.context), "locale", new_callable=PropertyMock, return_value=locale
+            ):
+                at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+                self.assertFalse(at.exception)
+                self.assertEqual(at.radio(key="ui_language").value, expected)
+                self.assertEqual(at.title[0].value, i18n.catalog(expected).gettext(home_title))
+                if expected == "fr":
+                    at.radio(key="ui_language").set_value("it").run()
+                    at.run()
+                    self.assertEqual(at.radio(key="ui_language").value, "it")
+                    self.assertEqual(at.title[0].value, home_title)
 
     @unittest.skipUnless(cfg.CONSOLIDATED_TRAJ.exists(), 'Install the pinned data release for the PV integration test')
     def test_pv_values_options_history_and_all_sections_survive_language_switch(self):
