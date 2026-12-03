@@ -15,6 +15,13 @@ LOCALES = Path(__file__).resolve().parents[1] / "locales"
 LANGUAGES = {"it": "Italiano", "en": "English", "fr": "Français", "de": "Deutsch"}
 
 
+def initialize_language() -> None:
+    """Use the browser's preferred language until the user chooses another."""
+    if "ui_language" not in st.session_state:
+        primary = (st.context.locale or "").split("-", 1)[0].lower()
+        st.session_state["ui_language"] = primary if primary in LANGUAGES else "it"
+
+
 def language() -> str:
     selected = st.session_state.get("ui_language", "it")
     return selected if selected in LANGUAGES else "it"
