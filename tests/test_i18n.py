@@ -89,6 +89,17 @@ class TranslationTests(unittest.TestCase):
         at.radio(key='ui_language').set_value('it').run()
         self.assertEqual(at.title[0].value, 'Modello SEneCa per il Ticino')
 
+    def test_home_supsi_link_follows_selected_language(self):
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+        for lang in ("en", "de", "fr", "it"):
+            with self.subTest(lang=lang):
+                at.radio(key="ui_language").set_value(lang).run()
+                self.assertFalse(at.exception)
+                path = "sistemi-energetici" if lang == "it" else "en/energy-systems"
+                link = f"[**SUPSI**](https://www.isaac.supsi.ch/{path})"
+                intro = [md.value for md in at.markdown if "SURE — Sustainable" in md.value]
+                self.assertEqual(sum(text.count(link) for text in intro), 1)
+
     def test_browser_language_on_first_visit_and_manual_override(self):
         home_title = "Modello SEneCa per il Ticino"
         for locale, expected in (("it-CH", "it"), ("de-CH", "de"), ("fr-CH", "fr"),

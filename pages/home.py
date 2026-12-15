@@ -9,12 +9,17 @@ from __future__ import annotations
 from pathlib import Path
 
 import streamlit as st
-from pv_batteries.i18n import tr
+from pv_batteries.i18n import language, tr
 from pv_batteries.responsive import wrapping_columns
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCUMENTATION = ROOT / "SEneCa_documentation.pdf"
 SURE_URL = "https://sweet-sure.ch/"
+SUPSI_URL = (
+    "https://www.isaac.supsi.ch/sistemi-energetici"
+    if language() == "it"
+    else "https://www.isaac.supsi.ch/en/energy-systems"
+)
 
 CAN_ANSWER = [
     "Come possono evolvere nel lungo periodo la diffusione di **fotovoltaico, "
@@ -93,13 +98,13 @@ elettricità, costi per gli utenti ed equità tra distretti.
 )
 st.markdown(
     tr("""
-Sviluppato da **SUPSI** nell'ambito del progetto **SURE — Sustainable and
+Sviluppato da [**SUPSI**]({supsi_url}) nell'ambito del progetto **SURE — Sustainable and
 Resilient Energy for Switzerland**, il modello è uno strumento di analisi di
 scenari. Questa webapp lo rende consultabile: si provano nuove politiche o
 cambiamenti dei fattori esterni e si osserva come il sistema cantonale
 potrebbe evolvere, compresi gli effetti che si propagano da un settore
 all'altro.
-""")
+""", supsi_url=SUPSI_URL)
 )
 
 with st.expander(tr("Contesto del progetto SURE"), expanded=False):
