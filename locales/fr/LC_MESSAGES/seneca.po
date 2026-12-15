@@ -218,16 +218,17 @@ msgstr ""
 "problème, les variables et les indicateurs pertinents. Il va donc au-delà d’une régionalisation "
 "des données nationales."
 
+#, python-brace-format
 msgid ""
 "\n"
-"Sviluppato da **SUPSI** nell'ambito del progetto **SURE — Sustainable and\n"
+"Sviluppato da [**SUPSI**]({supsi_url}) nell'ambito del progetto **SURE — Sustainable and\n"
 "Resilient Energy for Switzerland**, il modello è uno strumento di analisi di\n"
 "scenari. Questa webapp lo rende consultabile: si provano nuove politiche o\n"
 "cambiamenti dei fattori esterni e si osserva come il sistema cantonale\n"
 "potrebbe evolvere, compresi gli effetti che si propagano da un settore\n"
 "all'altro.\n"
 msgstr ""
-"Développé par la **SUPSI** dans le cadre de **SURE — Sustainable and Resilient Energy for "
+"Développé par la [**SUPSI**]({supsi_url}) dans le cadre de **SURE — Sustainable and Resilient Energy for "
 "Switzerland**, le modèle est un outil d’analyse de scénarios. Cette application le rend "
 "accessible : les utilisateurs peuvent tester des politiques ou des changements de facteurs "
 "externes et observer l’évolution possible du système cantonal, y compris les effets qui se "
@@ -3929,3 +3930,81 @@ msgstr "Effet du changement climatique sur les apports aux centrales hydroélect
 
 msgid "Colonne elettriche assenti nel DataFrame. Rilancia una simulazione live dopo l'aggiornamento del modello."
 msgstr "Les colonnes électricité manquent dans les résultats. Relancez une simulation en direct après la mise à jour du modèle."
+
+msgid "Parametri selezionati"
+msgstr "Paramètres sélectionnés"
+
+msgid "Ultima simulazione eseguita"
+msgstr "Dernière simulation effectuée"
+
+msgid "Richiesta di informazioni"
+msgstr "Demande d’informations"
+
+msgid "Segnalazione di un bug"
+msgstr "Signaler un bug"
+
+msgid "Suggerimento di miglioramento"
+msgstr "Proposer une amélioration"
+
+msgid "Tipo di richiesta"
+msgstr "Objet de la demande"
+
+msgid "Nome e cognome (facoltativo)"
+msgstr "Prénom et nom (facultatif)"
+
+msgid "Email per la risposta"
+msgstr "Adresse e-mail pour la réponse"
+
+msgid "Oggetto"
+msgstr "Objet"
+
+msgid "Cosa è successo?"
+msgstr "Que s’est-il passé ?"
+
+msgid "Messaggio"
+msgstr "Message"
+
+msgid "Come si riproduce il problema? (facoltativo)"
+msgstr "Étapes pour reproduire le problème (facultatif)"
+
+msgid "Risultato atteso (facoltativo)"
+msgstr "Résultat attendu (facultatif)"
+
+msgid "Dettagli tecnici inclusi nella segnalazione"
+msgstr "Détails techniques inclus dans le signalement"
+
+msgid "Il team SEneCa riceverà i dati via email. Evita informazioni sensibili. All’invio, Google reCAPTCHA usa un cookie per la verifica antispam."
+msgstr "L’équipe SEneCa recevra ces données par e-mail. Évitez les informations sensibles. Lors de l’envoi, Google reCAPTCHA utilise un cookie pour détecter les spams."
+
+msgid "Invia messaggio"
+msgstr "Envoyer le message"
+
+msgid "Inserisci un indirizzo email valido."
+msgstr "Saisissez une adresse e-mail valide."
+
+msgid "Controlla i campi e compila oggetto e messaggio."
+msgstr "Vérifiez les champs et renseignez l’objet et le message."
+
+msgid "Verifica antispam in corso…"
+msgstr "Vérification antispam en cours…"
+
+msgid "Invio in corso…"
+msgstr "Envoi en cours…"
+
+msgid "Messaggio inviato. Grazie per averci scritto!"
+msgstr "Message envoyé. Merci de nous avoir écrit !"
+
+msgid "Verifica antispam non riuscita. Controlla la connessione e riprova."
+msgstr "La vérification antispam a échoué. Vérifiez votre connexion et réessayez."
+
+msgid "Questo messaggio è già stato inviato o è in fase di invio."
+msgstr "Ce message a déjà été envoyé ou est en cours d’envoi."
+
+msgid "Troppi tentativi. Riprova tra dieci minuti."
+msgstr "Trop de tentatives. Réessayez dans dix minutes."
+
+msgid "Invio non riuscito. Riprova più tardi."
+msgstr "Échec de l’envoi. Réessayez plus tard."
+
+msgid "Contatti e segnalazioni"
+msgstr "Contact et signalements"

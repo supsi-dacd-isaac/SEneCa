@@ -24,6 +24,10 @@ wheels/
 
 # Virtual environments and local secrets
 .env
+*.env
+*.env.*
+**/*.env
+**/*.env.*
 .env.*
 !.env.example
 .venv

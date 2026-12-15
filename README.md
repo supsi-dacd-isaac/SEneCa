@@ -86,7 +86,7 @@ aggiornamenti dei dati vedi [la guida alle release dati](docs/data-releases.md).
 ## Docker
 
 Per provare le modifiche dell'interfaccia con il runtime Julia e i dati della
-release `v0.6.0`, senza ricompilare il modello:
+release `v0.7.1`, senza ricompilare il modello:
 
 ```bash
 docker compose -f docker-compose.local.yml up -d
@@ -155,6 +155,44 @@ modello è condivisa su GHCR per architettura; soltanto release e controlli su
 riutilizzano. Le pagine dell'app vengono copiate dopo la traduzione, così una
 modifica a una pagina non invalida la costruzione del modello.
 
+### Contatti e segnalazioni
+
+Il pulsante nella barra laterale apre un modulo in italiano, inglese, francese
+o tedesco. Rimane nascosto se la configurazione è assente o incompleta.
+Ogni segnalazione di bug include automaticamente pagina, lingua, versioni,
+data e ora e i parametri disponibili dello scenario corrente. L’utente può
+consultare il riepilogo prima dell’invio. Le altre richieste escludono
+questi dettagli.
+
+Fornire le variabili elencate in [.env.example](.env.example) al processo
+Streamlit. I Compose caricano `.env` all’avvio. Conservare i segreti fuori
+dal repository e dalle immagini. Per aggiornare i destinatari riavviare il
+processo con il nuovo ambiente o ricreare il container.
+
+- `CONTACT_RECIPIENTS` accetta indirizzi separati da virgole.
+  `BUG_REPORT_RECIPIENTS` può specificare una lista diversa per i bug.
+  Se è vuota, tutti i messaggi usano la lista generale.
+- `CONTACT_SMTP_SENDER` richiede l’indirizzo autorizzato dal server SMTP.
+  La risposta va all’indirizzo dell’utente tramite `Reply-To`. La lista dei
+  destinatari resta fuori dalle intestazioni. Usare `starttls` per TLS
+  esplicito o `ssl` per TLS implicito.
+- Usare una [chiave web reCAPTCHA a punteggio](https://docs.cloud.google.com/recaptcha/docs/create-key-website)
+  distinta per ambiente con verifica del dominio attiva. `RECAPTCHA_HOSTNAME`
+  è il nome host esatto, senza schema, porta o percorso. La chiave API del
+  server va limitata alla reCAPTCHA Enterprise API. Solo la chiave del sito
+  è pubblica.
+- Lo script di Google viene caricato al primo invio valido. Il server verifica
+  token, dominio, azione `contact_submit` e punteggio (soglia predefinita 0,5).
+  La richiesta di verifica non contiene il testo né l’indirizzo email del modulo.
+  Un errore di verifica o una quota esaurita blocca l’invio.
+- Per processo, in dieci minuti sono consentiti cinque tentativi per indirizzo IP
+  visto da Streamlit e sessanta complessivi. Il controllo dei duplicati usa
+  impronte temporanee in memoria. Verificare l’indirizzo visto dietro un proxy
+  prima della pubblicazione. L’app non salva un archivio delle segnalazioni.
+
+I test in `tests/test_contact.py` simulano Google e SMTP. Una prova completa
+richiede un browser sul dominio autorizzato e una casella di prova.
+
 ### Mappa CARTO
 
 La mappa nella pagina "Approccio System Dynamics" usa una chiave CARTO
@@ -169,6 +207,7 @@ pagina: limita il suo utilizzo nel pannello CARTO.
 | Percorso | Contenuto |
 | --- | --- |
 | `app.py`, `pages/` | Router multipagina e le sette pagine Streamlit |
+| `contact/` | Modulo di contatto, verifica antispam e invio SMTP |
 | `pv_batteries/` | Renderer, configurazioni e lettura degli store |
 | `precomputed/` | Store Parquet installati dalla release dati pinata |
 | `sure_julia/` | Traduttore SURE, runtime persistente, validazione e batch |

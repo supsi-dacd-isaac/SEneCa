@@ -28,6 +28,7 @@ COPY sure_native/src /app/sure_native/src
 RUN julia --startup-file=no --project=/app/sure_native -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
 ARG CODE_VERSION=dev
 ARG DATA_RELEASE_TAG=unknown
+ENV SENECA_VERSION=${CODE_VERSION} SENECA_DATA_RELEASE=${DATA_RELEASE_TAG}
 COPY . /app
 RUN python scripts/data_release.py verify && python scripts/verify_julia_release.py
 LABEL org.opencontainers.image.source="https://github.com/supsi-dacd-isaac/SEneCa" \
