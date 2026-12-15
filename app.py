@@ -6,6 +6,7 @@ simulazione live).
 from __future__ import annotations
 
 import streamlit as st
+from contact.ui import contact_button
 from pv_batteries.i18n import initialize_language, language_selector, tr
 from pv_batteries.responsive import apply_responsive_styles
 
@@ -46,4 +47,5 @@ pg = st.navigation(pages, position="sidebar")
 # Otherwise the initial widget identity can be based on the legacy page context.
 language_selector()
 apply_responsive_styles()
+contact_button(pg.url_path)
 pg.run()

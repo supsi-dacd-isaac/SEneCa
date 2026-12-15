@@ -4105,3 +4105,81 @@ msgstr ""
 
 msgid "Colonne elettriche assenti nel DataFrame. Rilancia una simulazione live dopo l'aggiornamento del modello."
 msgstr "In den Ergebnissen fehlen die Stromspalten. Starten Sie nach der Modellaktualisierung eine neue Live-Simulation."
+
+msgid "Parametri selezionati"
+msgstr "Gewählte Einstellungen"
+
+msgid "Ultima simulazione eseguita"
+msgstr "Zuletzt ausgeführte Simulation"
+
+msgid "Richiesta di informazioni"
+msgstr "Auskunft anfordern"
+
+msgid "Segnalazione di un bug"
+msgstr "Fehler melden"
+
+msgid "Suggerimento di miglioramento"
+msgstr "Verbesserung vorschlagen"
+
+msgid "Tipo di richiesta"
+msgstr "Art der Anfrage"
+
+msgid "Nome e cognome (facoltativo)"
+msgstr "Vor- und Nachname (optional)"
+
+msgid "Email per la risposta"
+msgstr "E-Mail-Adresse für die Antwort"
+
+msgid "Oggetto"
+msgstr "Betreff"
+
+msgid "Cosa è successo?"
+msgstr "Was ist passiert?"
+
+msgid "Messaggio"
+msgstr "Nachricht"
+
+msgid "Come si riproduce il problema? (facoltativo)"
+msgstr "Schritte zum Nachstellen des Problems (optional)"
+
+msgid "Risultato atteso (facoltativo)"
+msgstr "Erwartetes Ergebnis (optional)"
+
+msgid "Dettagli tecnici inclusi nella segnalazione"
+msgstr "Technische Angaben in der Fehlermeldung"
+
+msgid "Il team SEneCa riceverà i dati via email. Evita informazioni sensibili. All’invio, Google reCAPTCHA usa un cookie per la verifica antispam."
+msgstr "Das SEneCa-Team erhält diese Angaben per E-Mail. Bitte keine sensiblen Daten eingeben. Beim Senden verwendet Google reCAPTCHA ein Cookie zur Spamprüfung."
+
+msgid "Invia messaggio"
+msgstr "Nachricht senden"
+
+msgid "Inserisci un indirizzo email valido."
+msgstr "Geben Sie eine gültige E-Mail-Adresse ein."
+
+msgid "Controlla i campi e compila oggetto e messaggio."
+msgstr "Prüfen Sie die Angaben und füllen Sie Betreff und Nachricht aus."
+
+msgid "Verifica antispam in corso…"
+msgstr "Spamprüfung läuft…"
+
+msgid "Invio in corso…"
+msgstr "Nachricht wird gesendet…"
+
+msgid "Messaggio inviato. Grazie per averci scritto!"
+msgstr "Nachricht gesendet. Vielen Dank für Ihre Rückmeldung!"
+
+msgid "Verifica antispam non riuscita. Controlla la connessione e riprova."
+msgstr "Spamprüfung fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+
+msgid "Questo messaggio è già stato inviato o è in fase di invio."
+msgstr "Diese Nachricht wurde bereits gesendet oder wird gerade gesendet."
+
+msgid "Troppi tentativi. Riprova tra dieci minuti."
+msgstr "Zu viele Versuche. Versuchen Sie es in zehn Minuten erneut."
+
+msgid "Invio non riuscito. Riprova più tardi."
+msgstr "Senden fehlgeschlagen. Versuchen Sie es später erneut."
+
+msgid "Contatti e segnalazioni"
+msgstr "Kontakt und Feedback"
