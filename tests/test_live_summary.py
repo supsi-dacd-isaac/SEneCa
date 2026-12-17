@@ -1,8 +1,10 @@
 """Live equity matches the batch definition and keeps all archetype labels."""
 import sys
 import unittest
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import numpy as np
 import pandas as pd
@@ -16,6 +18,8 @@ from sure_julia.batch import gmd as batch_gmd
 from sure_julia.runtime import frame_from_arrays
 from sure_pysd import LIVE_OUTPUTS, OUTPUTS
 from sure_backend import engine_identity
+from sure_julia.catalog import parameters
+from pv_batteries.scenario_export import Scenario
 import pv_batteries_config as pv
 import risanamento_config as ris
 
@@ -57,15 +61,18 @@ class LiveSummaryTests(unittest.TestCase):
         app = AppTest.from_string("""
 import streamlit as st
 from live_summary import render_scenario_data
-render_scenario_data(st.session_state.frame)
+render_scenario_data(st.session_state.frame, st.session_state.scenario)
 """)
         app.session_state["frame"] = frame
-        with patch.object(pd.DataFrame, "to_csv", autospec=True) as export:
+        app.session_state["scenario"] = Scenario.capture(parameters(), "v8", "julia")
+        with patch("pv_batteries.scenario_downloads.scenario_xlsx") as excel, patch("pv_batteries.scenario_downloads.scenario_zip") as archive:
             app.run()
             self.assertFalse(app.exception)
             self.assertFalse(app.dataframe)
-            self.assertTrue(app.download_button[0].proto.deferred_file_id)
-            self.assertTrue(app.download_button[0].proto.ignore_rerun)
+            self.assertEqual(len(app.download_button), 2)
+            for button in app.download_button:
+                self.assertTrue(button.proto.deferred_file_id)
+                self.assertTrue(button.proto.ignore_rerun)
             app.session_state["live_annual_preview"] = True
             app.run()
             self.assertFalse(app.exception)
@@ -77,25 +84,29 @@ render_scenario_data(st.session_state.frame)
             app.run()
             self.assertFalse(app.exception)
             self.assertFalse(app.dataframe)
-            export.assert_not_called()
+            excel.assert_not_called()
+            archive.assert_not_called()
 
     def test_download_uses_all_original_columns_of_the_displayed_scenario(self):
         app = AppTest.from_string("""
 import streamlit as st
 from live_summary import render_scenario_data
-render_scenario_data(st.session_state.frame)
+render_scenario_data(st.session_state.frame, st.session_state.scenario)
 """)
         frame = pd.DataFrame({"Levy Evolution": [.01], "Hourly supply[CH,1]": [7.]},
                              index=pd.Index([2050.], name="Time"))
         with patch("streamlit.download_button", wraps=st.download_button) as download:
-            for scenario in (frame, frame * 2):
-                app.session_state["frame"] = scenario
+            for idx, df in enumerate((frame, frame * 2)):
+                app.session_state["frame"] = df
+                app.session_state["scenario"] = Scenario.capture(parameters({"FiT": idx * .023}), "v8", "julia")
                 app.run()
                 self.assertFalse(app.exception)
-                args = download.call_args.kwargs
-                self.assertEqual(args["file_name"], "scenario_scelto.csv")
-                self.assertEqual(args["mime"], "text/csv")
-                self.assertEqual(args["data"](), scenario.to_csv().encode("utf-8"))
+                excel, archive = [call.kwargs for call in download.call_args_list[-2:]]
+                self.assertEqual(excel["file_name"], "scenario_scelto.xlsx")
+                self.assertEqual(archive["file_name"], "scenario_scelto.zip")
+                self.assertEqual(archive["mime"], "application/zip")
+                with ZipFile(BytesIO(archive["data"]())) as files:
+                    self.assertEqual(files.read("scenario_scelto.csv"), df.to_csv().encode("utf-8"))
 
     def test_live_matches_batch_with_reordered_columns(self):
         df = frame_from_arrays(self.arrays, self.export)

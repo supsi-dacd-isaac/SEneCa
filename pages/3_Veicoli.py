@@ -7,6 +7,7 @@ from pathlib import Path
 
 import streamlit as st
 from pv_batteries.i18n import tr
+from pv_batteries.scenario_downloads import render_trajectories
 
 ROOT = Path(__file__).resolve().parent.parent
 PVBAT = ROOT / "pv_batteries"
@@ -89,7 +90,7 @@ if sim_incomplete(df, cfg.FINAL_YEAR):
     last_ok = int(df.dropna(how="all").index.max())
     st.warning(tr('Simulazione non converge fino al {v0} (ultimo anno: {v1}).', v0=cfg.FINAL_YEAR, v1=last_ok))
 
-st.subheader(tr('Indicatori principali ({v0})', v0=cfg.FINAL_YEAR))
+st.header(tr('Indicatori principali ({v0})', v0=cfg.FINAL_YEAR))
 with st.expander(tr("Cosa misurano questi indicatori")):
     st.markdown(tr(cfg.KPI_EXPLANATION))
 metrics_base_key = base_key if key != base_key else None
@@ -113,6 +114,4 @@ render_section_layout(
 )
 
 with st.expander(tr("Dati grezzi")):
-    st.dataframe(df, width="stretch")
-    st.download_button(tr("Scarica CSV"), df.to_csv().encode("utf-8"),
-                       file_name=f"veicoli_{key}.csv", mime="text/csv")
+    render_trajectories(df, cfg, values, f"veicoli_{key}")

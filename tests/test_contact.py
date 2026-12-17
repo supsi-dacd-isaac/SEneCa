@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import requests
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from contact import service
@@ -147,6 +148,25 @@ class ContactDialogTests(unittest.TestCase):
             app = self.app()
             self.assertFalse(app.exception)
             self.assertNotIn("open_contact", [b.key for b in app.button])
+
+    @patch.dict(os.environ, ENV)
+    def test_contact_available_when_page_stops_early(self):
+        def unavailable_page():
+            st.sidebar.checkbox("Scenario")
+            st.warning("Data unavailable")
+            st.stop()
+
+        with patch.object(st, "navigation") as navigation:
+            navigation.return_value.url_path = "PV_e_Batterie"
+            navigation.return_value.run.side_effect = unavailable_page
+            app = self.app()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.warning[0].value, "Data unavailable")
+            self.assertEqual(app.sidebar.button(key="open_contact").proto.type, "tertiary")
+            app.sidebar.button(key="open_contact").click().run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state["contact_page"], "PV_e_Batterie")
+            self.assertIsNotNone(app.text_area(key="contact_message"))
 
     @patch.dict(os.environ, ENV)
     def test_languages_and_error_preserve_draft(self):

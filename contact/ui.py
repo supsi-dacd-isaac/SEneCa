@@ -152,7 +152,8 @@ def contact_button(page):
     if settings is None:
         return
     title = tr("Contatti e segnalazioni")
-    if st.sidebar.button(title, icon=":material/mail:", width="stretch", key="open_contact"):
+    if st.sidebar.button(title, icon=":material/mail:", type="tertiary",
+                         width="stretch", key="open_contact"):
         _clear()
         st.session_state.contact_page = page
     if st.session_state.get("contact_page") == page:

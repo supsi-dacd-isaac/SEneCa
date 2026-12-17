@@ -6,7 +6,6 @@ pagine Risultati omonime.
 """
 from __future__ import annotations
 
-import hashlib
 import importlib
 import json
 import sys
@@ -15,6 +14,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 from pv_batteries.i18n import tr, display_frame
+from pv_batteries.scenario_export import Scenario
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 PVBAT = PROJECT_DIR / "pv_batteries"
@@ -80,7 +80,7 @@ def run_live(engine_id: str, params_fp: str, params_json: str, _engine, _on_prog
     return _engine.run(json.loads(params_json), outputs=sp.LIVE_OUTPUTS, flatten=True, **options)
 
 
-def get_scenario(ui: dict[str, float], variant: str, title="Scenario") -> tuple[pd.DataFrame, str]:
+def get_scenario(ui: dict[str, float], variant: str, title="Scenario") -> tuple[pd.DataFrame, dict[str, float]]:
     if variant != "v8":
         raise ValueError("Il backend di produzione richiede SURE v8")
     from sure_julia.catalog import parameters
@@ -94,7 +94,7 @@ def get_scenario(ui: dict[str, float], variant: str, title="Scenario") -> tuple[
         with st.spinner(tr("Simulazione in corso...")):
             df = run_live(engine_id, _params_fingerprint(params),
                           json.dumps(params, sort_keys=True, allow_nan=False), get_engine(engine_id))
-    return df, "live"
+    return df, params
 
 
 # =============================================================
@@ -117,6 +117,9 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
     paths.set_variant(variant)
 
     st.sidebar.header(tr("Input di policy"))
+    run_clicked = st.sidebar.button(
+        tr("Simula e confronta vs base"), type="primary", width="stretch", key="run_scenario",
+    )
     n_ok = sum(1 for i in cfg.ALL_INPUTS if i.supported)
     n_tot = len(cfg.ALL_INPUTS)
     st.sidebar.caption(
@@ -205,9 +208,6 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
 
     st.sidebar.button(tr("Ripristina scenario base"), width="stretch", on_click=reset_policy_inputs)
 
-    run_clicked = st.sidebar.button(
-        tr("Simula e confronta vs base"), type="primary", width="stretch",
-    )
     return ui, run_clicked, variant
 
 
@@ -216,10 +216,44 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
 # =============================================================
 
 
+def show_changes(rows):
+    st.markdown("\n".join(f"- **{name}** · {old} → {new}" for name, old, new in rows))
+
+
+def pending_inputs(current, applied):
+    changes = list(cfg.input_rows(current, applied, changes_only=True))
+    if not changes:
+        return False
+    panel = st.empty()
+    with panel.container():
+        st.warning(tr("Parametri modificati. Grafici e download si riferiscono ancora all’ultima simulazione."))
+        if len(changes) > 3:
+            with st.expander(tr("Modifiche da simulare ({count})", count=len(changes))):
+                show_changes(changes)
+        else:
+            show_changes(changes)
+        recalculate = st.button(tr("Ricalcola"), type="primary", key="recalculate")
+    if recalculate:
+        panel.empty()
+    return recalculate
+
+
 def render_results(ui: dict[str, float], user_df: pd.DataFrame, base_df: pd.DataFrame,
-                   src_user: str, src_base: str):
-    st.subheader(tr("Scenario scelto vs scenario base"))
-    st.caption(tr('**Scelta** ({v0}): {v1}', v0=src_user, v1=cfg.format_ui_summary(ui)))
+                   scenario: Scenario):
+    st.header(tr("Scenario scelto vs scenario base"))
+    baseline = cfg.base_ui_values()
+    changes = list(cfg.input_rows(ui, baseline, changes_only=True))
+    if changes:
+        st.markdown(tr("**Differenze rispetto allo scenario base**"))
+        show_changes(changes[:3])
+        if len(changes) > 3:
+            st.caption(tr("Altri parametri modificati rispetto alla base: {count}", count=len(changes) - 3))
+    else:
+        st.markdown(tr("I parametri simulati coincidono con lo scenario base."))
+    with st.expander(tr("Tutti i parametri simulati")):
+        st.table(pd.DataFrame(cfg.input_rows(ui, baseline), columns=[
+            tr("Parametro"), tr("Base"), tr("Scenario")
+        ]), hide_index=True)
     st.caption(
         tr('Confronto con lo scenario Base: linee tratteggiate nei grafici assoluti, pannelli separati nelle viste relative.')
     )
@@ -259,6 +293,10 @@ def render_results(ui: dict[str, float], user_df: pd.DataFrame, base_df: pd.Data
         )
 
     st.divider()
+    render_scenario_tables(user_df, base_df, scenario)
+
+
+def render_scenario_tables(user_df: pd.DataFrame, base_df: pd.DataFrame, scenario: Scenario):
     st.markdown(tr("**Differenza al 2050** (indicatori chiave)"))
     delta = build_comparison_table(base_df, user_df)
     if not delta.empty:
@@ -272,7 +310,7 @@ def render_results(ui: dict[str, float], user_df: pd.DataFrame, base_df: pd.Data
     else:
         st.caption(tr("Nessuna colonna delta disponibile in questo DataFrame."))
 
-    render_scenario_data(user_df)
+    render_scenario_data(user_df, scenario)
 
 
 # =============================================================
@@ -285,23 +323,24 @@ st.caption(
 
 ui, run_clicked, variant = render_sidebar()
 
+if not run_clicked and "exp_ui" in st.session_state:
+    run_clicked = pending_inputs(ui, st.session_state["exp_ui"])
+
 if run_clicked:
     base_ui = cfg.base_ui_values()
-    user_df, src_user = get_scenario(ui, variant, "Scenario scelto")
-    base_df, src_base = get_scenario(base_ui, variant, "Scenario base")
+    user_df, params = get_scenario(ui, variant, "Scenario scelto")
+    base_df, _ = get_scenario(base_ui, variant, "Scenario base")
     st.session_state["exp_user_df"] = user_df
     st.session_state["exp_base_df"] = base_df
     st.session_state["exp_ui"] = ui
-    st.session_state["exp_src_user"] = src_user
-    st.session_state["exp_src_base"] = src_base
+    st.session_state["exp_scenario"] = Scenario.capture(params, variant, backend.backend_name())
 
 if "exp_user_df" in st.session_state:
     render_results(
         st.session_state["exp_ui"],
         st.session_state["exp_user_df"],
         st.session_state["exp_base_df"],
-        st.session_state.get("exp_src_user", ""),
-        st.session_state.get("exp_src_base", ""),
+        st.session_state["exp_scenario"],
     )
 else:
     st.info(

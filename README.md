@@ -235,9 +235,27 @@ script dell'interfaccia e, avviato direttamente, carica il worker alla prima ric
 La simulazione live mostra le fasi di preparazione, calcolo, estrazione e
 verifica dei risultati. La barra segnala le fasi effettive, senza stimare il
 tempo rimanente. L'anteprima dello scenario scelto carica gli indicatori
-annuali solo quando viene aperta. Il pulsante di download genera il CSV
-completo su richiesta, anche con l'anteprima chiusa. Il file conserva tutti
-gli anni, i nomi originali delle colonne e le serie orarie.
+annuali solo quando viene aperta. Entrambi i download vengono generati solo
+su richiesta e conservano i risultati completi, comprese le serie orarie,
+e i parametri dell'ultima simulazione eseguita. Modificare i controlli senza
+rilanciare la simulazione non cambia i dati scaricati.
+
+- **Excel** contiene due fogli. Nei risultati ogni variabile occupa una riga
+  e ogni anno una colonna, perché il numero di variabili supera il limite di
+  colonne di Excel. Il foglio dei parametri riporta i controlli con i valori
+  di base e scelti, le unità e tutti i valori passati al modello.
+- **ZIP** contiene `scenario_scelto.csv` nel formato originale e
+  `parametri.json`. La chiave `parameters` contiene i parametri nelle unità del
+  modello, `controls` i valori visualizzati e `results.sha256` il digest del CSV.
+  Le chiavi tecniche sono indipendenti dalla lingua dell'interfaccia.
+
+Nelle pagine PV e batterie, Riscaldamento e risanamento e Veicoli, i due
+formati esportano le traiettorie complete e i parametri della combinazione
+precalcolata selezionata. Per i policy mix, entrambi includono l'intera
+classifica con i pesi impostati e quelli normalizzati usati per lo score.
+
+L'icona della scheda è la [favicon ufficiale SUPSI](https://www.supsi.ch/o/supsi-v2-theme/images/favicon.ico),
+inclusa in `content/supsi.ico`.
 
 La pagina `Policy mix e incertezza` confronta 128 mix su 100
 campioni comuni: tutti i nove KPI sono disponibili nei grafici e nella

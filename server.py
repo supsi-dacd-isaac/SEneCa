@@ -11,6 +11,12 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 @asynccontextmanager
 async def lifespan(app):
+    # Streamlit 1.64 otherwise treats pages/ as a legacy multipage app until
+    # st.navigation runs. A first visit via a deep link would skip app.py
+    # entirely, including the contact button and shared navigation.
+    from streamlit.runtime.pages_manager import PagesManager
+    PagesManager.uses_pages_directory = False
+
     # Import after Streamlit's runtime is started. The page imports this exact
     # cached factory, so it reuses the warmed worker across browser sessions.
     import sure_backend as backend

@@ -146,7 +146,7 @@ def render_kpi_radar(
     )
     center = st.container()
     with center:
-        render_echarts(options, chart_key=chart_key, height=height)
+        render_echarts(options, title=tr("Confronto con lo scenario Base"), chart_key=chart_key, height=height)
 
 
 def render_configured_summary_metrics(

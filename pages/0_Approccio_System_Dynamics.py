@@ -48,13 +48,13 @@ def _go_to_step(offset: int) -> None:
 
 
 st.title(tr("Metodologia"))
-st.subheader(tr("Approccio System Dynamics"))
+st.header(tr("Approccio System Dynamics"))
 
 render_sd_intro()
 
 st.divider()
 
-st.markdown(tr("### Lo sviluppo del modello in quattro passi"))
+st.header(tr("### Lo sviluppo del modello in quattro passi").removeprefix("### "))
 st.markdown(
     tr("Dalla definizione del problema con gli stakeholder ai modelli "
     "qualitativi, ai dati storici e alla calibrazione. Il percorso prepara "

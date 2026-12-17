@@ -11,6 +11,7 @@ from pathlib import Path
 
 import streamlit as st
 from pv_batteries.i18n import tr
+from pv_batteries.scenario_downloads import render_trajectories
 
 ROOT = Path(__file__).resolve().parent.parent
 PVBAT = ROOT / "pv_batteries"
@@ -132,7 +133,7 @@ if sim_incomplete(df, cfg.FINAL_YEAR):
         tr('Per questa combinazione il modello Vensim non converge fino al {v0}: la simulazione si ferma al {v1}. I valori al {v2} e la misura di equity non sono disponibili.', v0=cfg.FINAL_YEAR, v1=last_ok, v2=cfg.FINAL_YEAR)
     )
 
-st.subheader(tr('Indicatori principali ({v0})', v0=cfg.FINAL_YEAR))
+st.header(tr('Indicatori principali ({v0})', v0=cfg.FINAL_YEAR))
 with st.expander(tr("Cosa misurano questi indicatori")):
     st.markdown(tr(cfg.KPI_EXPLANATION))
 gmd_bounds = gmd_bounds_for_spec(gmd_store, cfg.GMD_SPEC)
@@ -159,7 +160,4 @@ render_section(
 )
 
 with st.expander(tr("Dati grezzi (traiettorie)")):
-    st.dataframe(df, width="stretch")
-    st.download_button(
-        tr("Scarica CSV"), df.to_csv().encode("utf-8"),
-        file_name=f"risanamento_{key}.csv", mime="text/csv")
+    render_trajectories(df, cfg, values, f"risanamento_{key}")

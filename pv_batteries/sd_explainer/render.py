@@ -87,7 +87,7 @@ def _render_echarts_line(
     options = build_line_options(years, series, unit=unit)
     if y_max is not None:
         options["yAxis"]["max"] = y_max
-    render_echarts(options, chart_key=chart_key, height=height)
+    render_echarts(options, title=title, chart_key=chart_key, height=height)
 
 
 def _render_echarts_stacked(
@@ -101,7 +101,7 @@ def _render_echarts_stacked(
 ) -> None:
     st.markdown(tr('**{v0}**', v0=title))
     options = build_stacked_bar_options(categories, series, unit=unit)
-    render_echarts(options, chart_key=chart_key, height=height)
+    render_echarts(options, title=title, chart_key=chart_key, height=height)
 
 
 def _render_echarts_pie(
@@ -116,7 +116,7 @@ def _render_echarts_pie(
     st.markdown(tr('**{v0}**', v0=title))
     options = build_pie_options(categories, values, unit=unit)
     options["tooltip"] = {"trigger": "item", "formatter": "{b}: {c} GWh ({d}%)"}
-    render_echarts(options, chart_key=chart_key, height=height)
+    render_echarts(options, title=title, chart_key=chart_key, height=height)
 
 
 def _render_echarts_grouped(
@@ -134,7 +134,7 @@ def _render_echarts_grouped(
         categories, series, unit=unit, series_order=order,
     )
     options["grid"] = {"bottom": "14%"}
-    render_echarts(options, chart_key=chart_key, height=height)
+    render_echarts(options, title=title, chart_key=chart_key, height=height)
 
 
 def _show_image(path, caption: str) -> None:
@@ -310,7 +310,7 @@ def _render_policy_priorities() -> None:
         ],
     }
     render_echarts(
-        options, chart_key="sd_workshop_priorities", height=760, tooltip_decimals=0,
+        options, title=tr("Priorità delle misure"), chart_key="sd_workshop_priorities", height=760, tooltip_decimals=0,
     )
     st.caption(
         tr("Esito dell'esercizio di prioritizzazione con il gruppo core degli "

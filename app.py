@@ -5,12 +5,17 @@ simulazione live).
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import streamlit as st
 from contact.ui import contact_button
 from pv_batteries.i18n import initialize_language, language_selector, tr
 from pv_batteries.responsive import apply_responsive_styles
 
-st.set_page_config(page_title="SEneCa", layout="wide")
+st.set_page_config(
+    page_title="SEneCa", layout="wide",
+    page_icon=Path(__file__).parent / "content" / "supsi.ico",
+)
 initialize_language()
 
 pages = {
@@ -47,5 +52,10 @@ pg = st.navigation(pages, position="sidebar")
 # Otherwise the initial widget identity can be based on the legacy page context.
 language_selector()
 apply_responsive_styles()
+# Register the pinned footer before pages that may call st.stop() on missing data.
 contact_button(pg.url_path)
-pg.run()
+if pg.url_path in ("", "Approccio_System_Dynamics"):
+    with st.container(key="narrative_method" if pg.url_path else "narrative_home"):
+        pg.run()
+else:
+    pg.run()

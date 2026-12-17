@@ -137,7 +137,7 @@ def render_area_line(
     if len(series) == 1:
         series = {series_label: next(iter(series.values()))}
     options = build_line_options(categories, series, unit=unit, area=True)
-    render_echarts(options, chart_key=chart_key, height=380)
+    render_echarts(options, title=title, chart_key=chart_key, height=380)
 
 
 def render_stacked_bar(
@@ -157,7 +157,7 @@ def render_stacked_bar(
     if use_echarts:
         categories, series = pivot_to_stacked_series(pivot)
         options = build_stacked_bar_options(categories, series, unit=unit)
-        render_echarts(options, chart_key=chart_key, height=380)
+        render_echarts(options, title=title, chart_key=chart_key, height=380)
         return
 
     n = len(pivot.columns)
@@ -169,7 +169,7 @@ def render_stacked_bar(
 
 
 def render_supplier_shares(
-    pivot: pd.DataFrame, *, chart_key: str,
+    pivot: pd.DataFrame, *, chart_key: str, title: str,
     baseline: pd.DataFrame | None = None, bars: bool = False,
     data_zoom: bool = False, height: int = 380,
 ) -> None:
@@ -186,7 +186,7 @@ def render_supplier_shares(
             options["yAxis"].update(min=0, max=100)
         else:
             options = build_share_options(categories, series, data_zoom=data_zoom)
-        render_echarts(options, chart_key=key, height=height)
+        render_echarts(options, title=title + (" — " + tr(caption) if baseline is not None else ""), chart_key=key, height=height)
 
 
 def render_annual_supplier_line(
@@ -225,7 +225,7 @@ def render_annual_supplier_line(
     st.caption(tr(note or "Somma di tutte le ore e mesi dell'anno."))
 
     if relative:
-        render_supplier_shares(annual, baseline=annual_base,
+        render_supplier_shares(annual, title=title, baseline=annual_base,
                                chart_key=f"{meta['base']}_annual_supplier",
                                data_zoom=meta.get("annual_data_zoom", False), height=460)
         return
@@ -247,7 +247,7 @@ def render_annual_supplier_line(
             compare=compare,
         )
         render_echarts(
-            options,
+            options, title=title,
             chart_key=f"{meta['base']}_annual_supplier",
             height=460,
         )
@@ -284,7 +284,7 @@ def render_monthly_supplier_bars(
                     aggregate_monthly_supplier(df_base, meta["base"], year, meta.get("exclude_suppliers"), months=cfg.ALL_MONTHS), cfg,
                 )
                 st.markdown(tr('**{v0}** ({v1})', v0=title, v1="%"))
-                render_supplier_shares(monthly, baseline=baseline, bars=True,
+                render_supplier_shares(monthly, title=title, baseline=baseline, bars=True,
                                        chart_key=f"{meta['base']}_monthly_{year}")
                 continue
             render_stacked_bar(
@@ -323,7 +323,7 @@ def render_hourly_section(
                         hourly_snapshot(df_base, meta["base"], month, year, meta["has_supplier"], meta.get("exclude_suppliers")), cfg,
                     )
                     st.markdown(tr('**{v0}** ({v1})', v0=title, v1="%"))
-                    render_supplier_shares(snap, baseline=baseline, chart_key=chart_key)
+                    render_supplier_shares(snap, title=title, baseline=baseline, chart_key=chart_key)
                     continue
                 if use_area:
                     render_area_line(

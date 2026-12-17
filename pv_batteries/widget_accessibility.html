@@ -1,0 +1,43 @@
+<script>
+(() => {
+  // One observer per page, including when Streamlit replaces a widget on rerun.
+  window.senecaWidgetObserver?.disconnect();
+  const messages = /*messages*/;
+  function refresh() {
+    for (const slider of document.querySelectorAll('.stSlider input[aria-labelledby]')) {
+      const ids = slider.getAttribute('aria-labelledby').split(/\s+/);
+      const group = slider.closest('[role=group]');
+      if (ids.length === 2 && group && ids.includes(group.id) && ids.includes(slider.id)
+          && slider.getAttribute('aria-label')
+          && slider.getAttribute('aria-label') === group.getAttribute('aria-label')) {
+        // Keep the original aria-label on the input and the surrounding group.
+        slider.removeAttribute('aria-labelledby');
+      }
+    }
+    for (const [format, message] of Object.entries(messages)) {
+      const button = document.querySelector('.st-key-scenario_' + format + ' button');
+      if (!button) continue;
+      let status = button.parentElement.querySelector('[data-scenario-status]');
+      if (!status) {
+        status = document.createElement('span');
+        status.setAttribute('role', 'status');
+        status.dataset.scenarioStatus = format;
+        button.after(status);
+      }
+      const text = button.disabled ? message : '';
+      if (status.textContent !== text) status.textContent = text;
+    }
+  }
+  let pending = false;
+  window.senecaWidgetObserver = new MutationObserver(() => {
+    if (!pending) {
+      pending = true;
+      requestAnimationFrame(() => { pending = false; refresh(); });
+    }
+  });
+  window.senecaWidgetObserver.observe(document.body, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ['aria-labelledby', 'disabled']
+  });
+  refresh();
+})();
+</script>
