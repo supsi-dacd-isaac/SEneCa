@@ -52,6 +52,7 @@ pg = st.navigation(pages, position="sidebar")
 # Otherwise the initial widget identity can be based on the legacy page context.
 language_selector()
 apply_responsive_styles()
+# Register the pinned footer before pages that may call st.stop() on missing data.
 contact_button(pg.url_path)
 if pg.url_path in ("", "Approccio_System_Dynamics"):
     with st.container(key="narrative_method" if pg.url_path else "narrative_home"):

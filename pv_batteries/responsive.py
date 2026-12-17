@@ -25,6 +25,35 @@ def apply_responsive_styles():
     [data-testid="stDialog"] [aria-label="Close"] {
         width: 44px; height: 44px; min-width: 44px; display: grid; place-items: center;
     }
+    /* st.bottom is main-only. Anchor the button to the sidebar and reserve
+       its own space outside the scroll area, only when contact is enabled. */
+    .stSidebar [data-testid="stSidebarContent"]:has(.st-key-open_contact) {
+        --contact-space: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+        position: static;
+        height: calc(100% - var(--contact-space));
+    }
+    .stSidebar [data-testid="stSidebarUserContent"]:has(.st-key-open_contact) {
+        padding-bottom: 1.5rem;
+    }
+    /* Match keyboard navigation to the visual order where supported. */
+    .stSidebar .stVerticalBlock:has(> .st-key-open_contact) {
+        reading-flow: source-order;
+    }
+    .stSidebar .st-key-open_contact {
+        reading-order: 1;
+        position: absolute;
+        inset-inline: 1.25rem;
+        bottom: 0;
+        width: auto;
+        height: var(--contact-space);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        display: grid;
+        align-items: center;
+        border-top: 1px solid #D9DEE8;
+    }
+    .stSidebar .st-key-open_contact button {
+        min-height: 2.75rem;
+    }
     /* Cards in a row share the title and body tracks, including wrapped titles. */
     :is([class*="st-key-info_pair_"], [class*="st-key-info_trio_"]) {
         container: info / inline-size;

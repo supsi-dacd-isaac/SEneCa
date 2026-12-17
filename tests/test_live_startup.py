@@ -57,6 +57,7 @@ class LiveStartupTests(unittest.TestCase):
 import threading
 from unittest.mock import Mock, patch
 from starlette.testclient import TestClient
+from streamlit.runtime.pages_manager import PagesManager
 from server import app
 from sure_live import get_engine
 started, release, ready = threading.Event(), threading.Event(), threading.Event()
@@ -69,6 +70,8 @@ errors = []
 def serve():
     try:
         with TestClient(app) as client:
+            # A direct URL must go through app.py even before the first home visit.
+            assert PagesManager.uses_pages_directory is False
             assert engine.run.call_count == 1
             assert get_engine("identity") is engine
             assert client.get("/_stcore/health").status_code == 200
