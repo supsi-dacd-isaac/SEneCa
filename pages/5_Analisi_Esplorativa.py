@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 from pv_batteries.i18n import tr, display_frame
-from pv_batteries.responsive import wrapping_columns
+from pv_batteries.responsive import card_heading, info_cards, wrapping_columns
 from pv_batteries.scenario_downloads import render_downloads
 from pv_batteries.scenario_export import Ranking, Scenario
 
@@ -219,7 +219,7 @@ def _composition_chart(top: pd.DataFrame) -> None:
         "left": "4%", "right": "8%", "top": "8%", "bottom": "16%",
         "containLabel": True,
     }
-    render_echarts(options, chart_key="expl_policy_shares", height=420)
+    render_echarts(options, title=tr("Composizione dei {v0} policy mix migliori", v0=TOP_N), chart_key="expl_policy_shares", height=420)
 
     # Native wrapping keeps each label readable when the available width changes.
     with st.container(key="expl_policy_cards", horizontal=True):
@@ -315,7 +315,7 @@ def _render_inspect_mix(scaled: pd.DataFrame) -> None:
         )
         render_echarts(
             options,
-            chart_key="expl_policy_boxplot",
+            title=tr("Distribuzione degli indicatori"), chart_key="expl_policy_boxplot",
             height=520,
         )
         st.caption(tr("Scatola: 50% centrale; linea: mediana; punti: valori estremi."))
@@ -481,7 +481,7 @@ def _top_radar(top: pd.DataFrame) -> None:
     options = build_multi_radar_options(
         labels, series, axis_max=1.0, series_order=order,
     )
-    render_echarts(options, chart_key="expl_top_radar", height=560)
+    render_echarts(options, title=tr("Profilo dei {v0} mix migliori", v0=TOP_N), chart_key="expl_top_radar", height=560)
 
 
 st.title(tr("Policy mix e incertezza"))
@@ -489,19 +489,19 @@ st.markdown(
     tr("Confronta combinazioni di incentivi e regole in diversi futuri possibili.")
 )
 
-col_mix, col_unc, col_kpi = wrapping_columns(3, key="expl_intro")
-with col_mix.container(border=True):
-    st.markdown(tr("#### :material/tune: Misure"))
+col_mix, col_unc, col_kpi = info_cards(3, key="expl_intro")
+with col_mix:
+    card_heading(tr("#### :material/tune: Misure"))
     st.markdown(
         tr("**7 misure**, ciascuna su due livelli: **128 combinazioni** di incentivi e regole.")
     )
-with col_unc.container(border=True):
-    st.markdown(tr("#### :material/casino: Incertezza"))
+with col_unc:
+    card_heading(tr("#### :material/casino: Incertezza"))
     st.markdown(
         tr("**100 scenari** di costi, domanda, tassi e vita utile, uguali per tutte le combinazioni.")
     )
-with col_kpi.container(border=True):
-    st.markdown(tr("#### :material/analytics: Indicatori"))
+with col_kpi:
+    card_heading(tr("#### :material/analytics: Indicatori"))
     st.markdown(
         tr("**9 indicatori** di costi, equità, emissioni, produzione PV e consumi.")
     )

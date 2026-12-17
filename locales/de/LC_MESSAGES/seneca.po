@@ -4235,3 +4235,51 @@ msgstr "Gewähltes Gewicht"
 
 msgid "Peso normalizzato"
 msgstr "Normiertes Gewicht"
+
+msgid "Parametri modificati. Grafici e download si riferiscono ancora all’ultima simulazione."
+msgstr "Parameter geändert. Diagramme und Downloads beziehen sich noch auf die letzte Simulation."
+
+msgid "Modifiche da simulare ({count})"
+msgstr "Ausstehende Änderungen ({count})"
+
+msgid "Ricalcola"
+msgstr "Neu berechnen"
+
+msgid "**Differenze rispetto allo scenario base**"
+msgstr "**Abweichungen vom Basisszenario**"
+
+msgid "Altri parametri modificati rispetto alla base: {count}"
+msgstr "Weitere Änderungen gegenüber dem Basisszenario: {count}"
+
+msgid "I parametri simulati coincidono con lo scenario base."
+msgstr "Die simulierten Parameter entsprechen dem Basisszenario."
+
+msgid "Tutti i parametri simulati"
+msgstr "Alle simulierten Parameter"
+
+msgid "Preparazione del file Excel…"
+msgstr "Excel-Datei wird erstellt…"
+
+msgid "Preparazione del file ZIP…"
+msgstr "ZIP-Datei wird erstellt…"
+
+msgid "Mostra i dati del grafico"
+msgstr "Diagrammdaten anzeigen"
+
+msgid "Mostra il grafico"
+msgstr "Diagramm anzeigen"
+
+msgid "Estremi"
+msgstr "Ausreißer"
+
+msgid "Priorità delle misure"
+msgstr "Prioritäten der Massnahmen"
+
+msgid "Distribuzione degli indicatori"
+msgstr "Verteilung der Indikatoren"
+
+msgid "Confronto con lo scenario Base"
+msgstr "Vergleich mit dem Basisszenario"
+
+msgid "Calibrazione"
+msgstr "Kalibrierung"

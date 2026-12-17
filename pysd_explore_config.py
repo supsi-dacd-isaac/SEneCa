@@ -149,11 +149,14 @@ def ui_to_pysd_params(ui: dict[str, float]) -> dict[str, float]:
     return params
 
 
-def format_ui_summary(ui: dict[str, float]) -> str:
-    parts = []
+def input_rows(ui: dict[str, float], previous: dict[str, float], *, changes_only=False):
+    """Describe actual input values in sidebar units. Compare before formatting."""
     for inp in ALL_INPUTS:
         if not inp.supported:
             continue
-        v = float(ui.get(inp.name, inp.default))
-        parts.append(f"{tr(inp.label)}={format_value(POLICY_LABELS[inp.name], v)}")
-    return " | ".join(parts)
+        old = previous.get(inp.name, inp.default)
+        new = ui.get(inp.name, inp.default)
+        if changes_only and old == new:
+            continue
+        meta = POLICY_LABELS[inp.name]
+        yield tr(inp.control_label or inp.label), format_value(meta, old), format_value(meta, new)

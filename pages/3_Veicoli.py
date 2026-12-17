@@ -90,7 +90,7 @@ if sim_incomplete(df, cfg.FINAL_YEAR):
     last_ok = int(df.dropna(how="all").index.max())
     st.warning(tr('Simulazione non converge fino al {v0} (ultimo anno: {v1}).', v0=cfg.FINAL_YEAR, v1=last_ok))
 
-st.subheader(tr('Indicatori principali ({v0})', v0=cfg.FINAL_YEAR))
+st.header(tr('Indicatori principali ({v0})', v0=cfg.FINAL_YEAR))
 with st.expander(tr("Cosa misurano questi indicatori")):
     st.markdown(tr(cfg.KPI_EXPLANATION))
 metrics_base_key = base_key if key != base_key else None

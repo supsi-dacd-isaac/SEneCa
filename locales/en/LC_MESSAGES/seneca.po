@@ -4080,3 +4080,51 @@ msgstr "Selected weight"
 
 msgid "Peso normalizzato"
 msgstr "Normalized weight"
+
+msgid "Parametri modificati. Grafici e download si riferiscono ancora all’ultima simulazione."
+msgstr "Parameters changed. Charts and downloads still reflect the last simulation."
+
+msgid "Modifiche da simulare ({count})"
+msgstr "Pending changes ({count})"
+
+msgid "Ricalcola"
+msgstr "Recalculate"
+
+msgid "**Differenze rispetto allo scenario base**"
+msgstr "**Changes from the baseline**"
+
+msgid "Altri parametri modificati rispetto alla base: {count}"
+msgstr "Additional changes from the baseline: {count}"
+
+msgid "I parametri simulati coincidono con lo scenario base."
+msgstr "The simulated parameters match the baseline."
+
+msgid "Tutti i parametri simulati"
+msgstr "All simulated parameters"
+
+msgid "Preparazione del file Excel…"
+msgstr "Preparing the Excel file…"
+
+msgid "Preparazione del file ZIP…"
+msgstr "Preparing the ZIP file…"
+
+msgid "Mostra i dati del grafico"
+msgstr "Show chart data"
+
+msgid "Mostra il grafico"
+msgstr "Show chart"
+
+msgid "Estremi"
+msgstr "Outliers"
+
+msgid "Priorità delle misure"
+msgstr "Policy priorities"
+
+msgid "Distribuzione degli indicatori"
+msgstr "Indicator distributions"
+
+msgid "Confronto con lo scenario Base"
+msgstr "Comparison with the baseline"
+
+msgid "Calibrazione"
+msgstr "Calibration"

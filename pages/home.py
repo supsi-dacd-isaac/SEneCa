@@ -10,7 +10,7 @@ from pathlib import Path
 
 import streamlit as st
 from pv_batteries.i18n import language, tr
-from pv_batteries.responsive import wrapping_columns
+from pv_batteries.responsive import card_heading, info_cards
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCUMENTATION = ROOT / "SEneCa_documentation.pdf"
@@ -119,9 +119,9 @@ Energy for Switzerland**, di cui il caso ticinese è la declinazione cantonale.
 """)
     )
 
-    col_ch, col_ti = wrapping_columns(2, key="home_context")
-    with col_ch.container(border=True):
-        st.markdown(tr("#### :earth_africa: SURE, livello nazionale"))
+    col_ch, col_ti = info_cards(2, key="home_context")
+    with col_ch:
+        card_heading(tr("#### :earth_africa: SURE, livello nazionale"))
         st.markdown(
             tr("""
 Consorzio del programma federale **SWEET** (Call 1-2020), dieci partner di
@@ -136,8 +136,8 @@ obiettivi ambientali, economici e sociali, quanto i percorsi siano vulnerabili
 agli shock e quali strategie reggano in una pluralità di futuri plausibili.
 """)
         )
-    with col_ti.container(border=True):
-        st.markdown(tr("#### :round_pushpin: Il caso Ticino, WP13"))
+    with col_ti:
+        card_heading(tr("#### :round_pushpin: Il caso Ticino, WP13"))
         st.markdown(
             tr("""
 Nella struttura federale svizzera gli obiettivi climatici sono definiti a
@@ -173,11 +173,11 @@ tra scenari.
         tr("""Domande alle quali il modello può e non può contribuire:""")
     )
 
-    col_can, col_cannot = wrapping_columns(2, key="home_scope")
-    with col_can.container(border=True):
+    col_can, col_cannot = info_cards(2, key="home_scope")
+    with col_can:
         st.markdown(tr(":green-badge[:material/check_circle: Può contribuire a rispondere a]"))
         st.markdown(tr("\n".join(f"- {tr(item)}" for item in CAN_ANSWER)))
-    with col_cannot.container(border=True):
+    with col_cannot:
         st.markdown(tr(":red-badge[:material/block: Non è destinato a]"))
         st.markdown(tr("\n".join(f"- {tr(item)}" for item in CANNOT_ANSWER)))
 
@@ -194,23 +194,23 @@ modello, lo rende utilizzabile.
 """)
     )
 
-    for col, (icon, title, body) in zip(wrapping_columns(3, key="home_advantages"), WEBAPP_ADVANTAGES):
-        with col.container(border=True):
-            st.markdown(tr('#### {v0} {v1}', v0=icon, v1=tr(title)))
+    for col, (icon, title, body) in zip(info_cards(3, key="home_advantages"), WEBAPP_ADVANTAGES):
+        with col:
+            card_heading(tr('#### {v0} {v1}', v0=icon, v1=tr(title)))
             st.markdown(tr(body))
 
 with st.expander(tr("Vuoi saperne di più?"), expanded=False):
     with st.container(horizontal=True, key="home_links"):
         col_link, col_doc, col_code = (st.container(border=True) for _ in range(3))
     with col_link:
-        st.markdown(tr("#### :material/link: Il progetto SWEET SURE"))
+        card_heading(tr("#### :material/link: Il progetto SWEET SURE"))
         st.markdown(
             tr("Consorzio, partner di ricerca, pubblicazioni e risultati a livello "
             "nazionale sul sito ufficiale del progetto.")
         )
         st.link_button(tr("Vai a sweet-sure.ch"), SURE_URL)
     with col_doc:
-        st.markdown(tr("#### :material/menu_book: Documentazione tecnica"))
+        card_heading(tr("#### :material/menu_book: Documentazione tecnica"))
         st.markdown(
             tr("Struttura del modello, formulazioni matematiche, dati di input, "
             "calibrazione, architettura della web app e limitazioni (102 pagine).")
@@ -225,7 +225,7 @@ with st.expander(tr("Vuoi saperne di più?"), expanded=False):
         else:
             st.caption(tr("Documentazione non trovata."))
     with col_code:
-        st.markdown(tr("#### :material/code: Codice sorgente"))
+        card_heading(tr("#### :material/code: Codice sorgente"))
         st.markdown(tr("Consulta il codice di SEneCa, le istruzioni per eseguire il modello e le versioni pubblicate."))
         st.link_button(tr("Esplora il codice su GitHub"), REPOSITORY_URL)
 
@@ -263,13 +263,13 @@ st.html(
     }
     div.st-key-scopri_metodologia button {
         background-color: #FFF1E6 !important;
-        color: #C45E12 !important;
+        color: #98420C !important;
         border: 2px solid #E87722 !important;
     }
     div.st-key-scopri_metodologia button:hover,
     div.st-key-scopri_metodologia button:focus {
         background-color: #FDE0CC !important;
-        color: #C45E12 !important;
+        color: #98420C !important;
         border: 2px solid #E87722 !important;
     }
     div.st-key-esplora_simulazioni button {

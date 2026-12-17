@@ -3,7 +3,7 @@ toolbarMode = "viewer"
 
 [theme]
 base = "light"
-primaryColor = "#ff4b4b"
+primaryColor = "#B02338"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F4F5F8"
 textColor = "#1F2937"

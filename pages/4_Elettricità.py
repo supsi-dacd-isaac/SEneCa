@@ -131,7 +131,7 @@ if compare_base:
     else:
         df_base = _combo_df(cfg.SECTION, tuple(base_values))
 
-st.subheader(tr('Indicatori principali ({v0})', v0=cfg.FINAL_YEAR))
+st.header(tr('Indicatori principali ({v0})', v0=cfg.FINAL_YEAR))
 with st.expander(tr("Cosa misurano questi indicatori")):
     st.markdown(tr(cfg.KPI_EXPLANATION))
 metrics_df_base = df_base

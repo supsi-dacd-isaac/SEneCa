@@ -53,4 +53,8 @@ pg = st.navigation(pages, position="sidebar")
 language_selector()
 apply_responsive_styles()
 contact_button(pg.url_path)
-pg.run()
+if pg.url_path in ("", "Approccio_System_Dynamics"):
+    with st.container(key="narrative_method" if pg.url_path else "narrative_home"):
+        pg.run()
+else:
+    pg.run()

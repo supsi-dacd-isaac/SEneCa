@@ -117,6 +117,9 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
     paths.set_variant(variant)
 
     st.sidebar.header(tr("Input di policy"))
+    run_clicked = st.sidebar.button(
+        tr("Simula e confronta vs base"), type="primary", width="stretch", key="run_scenario",
+    )
     n_ok = sum(1 for i in cfg.ALL_INPUTS if i.supported)
     n_tot = len(cfg.ALL_INPUTS)
     st.sidebar.caption(
@@ -205,9 +208,6 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
 
     st.sidebar.button(tr("Ripristina scenario base"), width="stretch", on_click=reset_policy_inputs)
 
-    run_clicked = st.sidebar.button(
-        tr("Simula e confronta vs base"), type="primary", width="stretch",
-    )
     return ui, run_clicked, variant
 
 
@@ -216,10 +216,44 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
 # =============================================================
 
 
+def show_changes(rows):
+    st.markdown("\n".join(f"- **{name}** · {old} → {new}" for name, old, new in rows))
+
+
+def pending_inputs(current, applied):
+    changes = list(cfg.input_rows(current, applied, changes_only=True))
+    if not changes:
+        return False
+    panel = st.empty()
+    with panel.container():
+        st.warning(tr("Parametri modificati. Grafici e download si riferiscono ancora all’ultima simulazione."))
+        if len(changes) > 3:
+            with st.expander(tr("Modifiche da simulare ({count})", count=len(changes))):
+                show_changes(changes)
+        else:
+            show_changes(changes)
+        recalculate = st.button(tr("Ricalcola"), type="primary", key="recalculate")
+    if recalculate:
+        panel.empty()
+    return recalculate
+
+
 def render_results(ui: dict[str, float], user_df: pd.DataFrame, base_df: pd.DataFrame,
                    scenario: Scenario):
-    st.subheader(tr("Scenario scelto vs scenario base"))
-    st.caption(tr('**Scelta** ({v0}): {v1}', v0="live", v1=cfg.format_ui_summary(ui)))
+    st.header(tr("Scenario scelto vs scenario base"))
+    baseline = cfg.base_ui_values()
+    changes = list(cfg.input_rows(ui, baseline, changes_only=True))
+    if changes:
+        st.markdown(tr("**Differenze rispetto allo scenario base**"))
+        show_changes(changes[:3])
+        if len(changes) > 3:
+            st.caption(tr("Altri parametri modificati rispetto alla base: {count}", count=len(changes) - 3))
+    else:
+        st.markdown(tr("I parametri simulati coincidono con lo scenario base."))
+    with st.expander(tr("Tutti i parametri simulati")):
+        st.table(pd.DataFrame(cfg.input_rows(ui, baseline), columns=[
+            tr("Parametro"), tr("Base"), tr("Scenario")
+        ]), hide_index=True)
     st.caption(
         tr('Confronto con lo scenario Base: linee tratteggiate nei grafici assoluti, pannelli separati nelle viste relative.')
     )
@@ -288,6 +322,9 @@ st.caption(
 )
 
 ui, run_clicked, variant = render_sidebar()
+
+if not run_clicked and "exp_ui" in st.session_state:
+    run_clicked = pending_inputs(ui, st.session_state["exp_ui"])
 
 if run_clicked:
     base_ui = cfg.base_ui_values()

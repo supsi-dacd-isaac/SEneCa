@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 import mimetypes
+from threading import Lock
 
 import pandas as pd
 import streamlit as st
@@ -19,9 +20,16 @@ mimetypes.add_type(XLSX_MIME, ".xlsx")
 
 def _session_download(generate, filename, mime):
     ctx = get_script_run_ctx()
+    lock = Lock()
+    data = None
 
     def download():
-        data = generate()
+        # Only reuse bytes for the same rendered button. A new scenario,
+        # language or session always creates a new closure.
+        nonlocal data
+        with lock:
+            if data is None:
+                data = generate()
         # Streamlit 1.64 leaves deferred bytes unreferenced. Other sessions'
         # reruns can therefore evict them between the response and the GET.
         # Keep one reference per format until this session reruns or closes.
@@ -40,7 +48,7 @@ def _session_download(generate, filename, mime):
 
 def render_downloads(frame: pd.DataFrame, scenario: Scenario) -> None:
     lang = language()
-    with st.container(horizontal=True):
+    with st.container(horizontal=True, key="scenario_downloads"):
         for title, export, suffix, mime, icon in (
             (tr("Scarica Excel"), scenario_xlsx, ".xlsx", XLSX_MIME, ":material/table_view:"),
             (tr("Scarica ZIP con CSV e JSON"), scenario_zip, ".zip", "application/zip", ":material/folder_zip:"),
@@ -49,6 +57,7 @@ def render_downloads(frame: pd.DataFrame, scenario: Scenario) -> None:
             st.download_button(
                 title, data=_session_download(partial(export, frame, scenario, lang), filename, mime),
                 file_name=filename, mime=mime, on_click="ignore", icon=icon,
+                key=f"scenario_{suffix[1:]}",
             )
 
 

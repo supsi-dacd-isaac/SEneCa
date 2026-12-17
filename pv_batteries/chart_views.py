@@ -159,4 +159,4 @@ def render_calibration_reference(technology: str, *, key: str) -> None:
                "Il confronto è sul numero di adozioni, non sulla potenza installata."))
     if note:
         st.caption(tr(note))
-    render_echarts(options, chart_key=f"{key}_calibration_chart", height=350)
+    render_echarts(options, title=tr("Calibrazione") + " — " + tr(technology), chart_key=f"{key}_calibration_chart", height=350)

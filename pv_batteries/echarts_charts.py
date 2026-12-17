@@ -4,13 +4,15 @@ from __future__ import annotations
 import importlib
 import json
 import math
+from html import escape
+from pathlib import Path
 import re
 from contextlib import nullcontext
 from copy import deepcopy
 
 import pandas as pd
 import streamlit as st
-from pv_batteries.i18n import tr, chart_text, chart_options
+from pv_batteries.i18n import tr, chart_text, chart_options, language
 
 import ui_colors
 importlib.reload(ui_colors)
@@ -19,6 +21,7 @@ from ui_colors import (
     BASE_GRAY, CHART_TEXT, data_color, line_color, palette_for,
 )
 
+_CHART_ACCESS = Path(__file__).with_name("chart_accessibility.js").read_text(encoding="utf-8")
 _ECHARTS_CDN = "https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"
 
 
@@ -483,7 +486,7 @@ def _categorical_count(options: dict) -> int:
 
 
 def render_echarts(
-    options: dict, *, chart_key: str, height: int = 400, tooltip_decimals: int = 2,
+    options: dict, *, chart_key: str, title: str = "", height: int = 400, tooltip_decimals: int = 2,
 ) -> None:
     """Renderizza ECharts in iframe, animando solo se assi e serie coincidono."""
     options = chart_options(options)
@@ -502,26 +505,56 @@ def render_echarts(
         else None
     ) if previous is not None else None
     st.session_state[state_key] = options
-    dom_id = _safe_dom_id(chart_key)
-    previous_options_json = json.dumps(previous_options)
+    label = chart_text(title or chart_key)
+    dom_id = "plot_" + _safe_dom_id(chart_key)
+    # Labels are data even if a future translation includes a closing script tag.
+    options_json = options_json.replace("<", r"\u003c")
+    previous_options_json = json.dumps(previous_options).replace("<", r"\u003c")
     html = f"""<!DOCTYPE html>
-<html>
+<html lang="{language()}">
 <head>
+  <title>{escape(label)}</title>
   <meta charset="utf-8">
-  <script src="{_ECHARTS_CDN}"></script>
+  <script src="{_ECHARTS_CDN}" defer></script>
   <style>
     html, body {{ margin: 0; padding: 0; overflow: hidden; background: #FFFFFF; }}
-    #{dom_id} {{ width: 100%; height: {height}px; }}
+    [hidden] {{ display: none !important; }}
+    body {{ color: #1F2937; font: 14px/1.4 system-ui, sans-serif; }}
+    #{dom_id}, #values {{ width: 100%; height: {height}px; }}
+    #values {{ overflow: auto; }}
+    table {{ border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }}
+    th, td {{ text-align: right; padding: .4rem; border-bottom: 1px solid #D9DEE8; }}
+    th:first-child {{ text-align: left; }}
+    thead th {{ position: sticky; top: 0; background: #F4F5F8; }}
+    caption, #trend {{ text-align: left; padding: .4rem; }}
+    caption {{ font-weight: 600; }}
+    button {{ color: #0D4CF6; border: 0; background: transparent; padding: 6px 4px;
+              text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }}
+    :focus-visible {{ outline: 2px solid #0D4CF6; outline-offset: -2px; }}
   </style>
 </head>
 <body>
-  <div id="{dom_id}"></div>
+  <div id="{dom_id}" role="img" aria-label="{escape(label)}"></div>
+  <div id="values" role="region" tabindex="0" aria-label="{escape(label)}" hidden>
+    <div id="trend"></div>
+    <table><caption>{escape(label)}</caption></table>
+  </div>
+  <button aria-controls="values" aria-expanded="false">{escape(tr("Mostra i dati del grafico"))}</button>
   <script>
+  document.addEventListener('DOMContentLoaded', () => {{
     const el = document.getElementById({json.dumps(dom_id)});
-    const chart = echarts.init(el);
+    if (window.frameElement) window.frameElement.title = document.title;
     const options = {options_json};
     const previousOptions = {previous_options_json};
     const tooltipDecimals = {tooltip_decimals};
+    const tableLabels = {json.dumps([tr("Mostra il grafico"), tr("Valore"), tr("Indicatore"), tr("Estremi"), tr("Mediana"), tr("Anno")])};
+    {_CHART_ACCESS}
+    if (!window.echarts) {{
+      if (tablePanel.hidden) toggle.click();
+      toggle.hidden = true;
+      return;
+    }}
+    const chart = echarts.init(el);
     options.tooltip = Object.assign({{ trigger: "axis" }}, options.tooltip || {{}}, {{
       valueFormatter: function(value) {{
         if (value == null || value === "" || (typeof value === "number" && isNaN(value))) {{
@@ -531,7 +564,7 @@ def render_echarts(
         return Number.isFinite(n) ? n.toFixed(tooltipDecimals) : String(value);
       }},
     }});
-    if (previousOptions) {{
+    if (previousOptions && !matchMedia("(prefers-reduced-motion: reduce)").matches) {{
       // A Streamlit rerun creates a new iframe. Restore the last visible
       // values first, then animate only the update.
       previousOptions.animation = false;
@@ -547,6 +580,7 @@ def render_echarts(
     }}
     function fitChart() {{
       const width = el.clientWidth;
+      if (!width) return;
       const layout = {{ tooltip: {{confine: true}} }};
       if (options.radar) {{
         const labelWidth = Math.min(135, Math.max(75, width * 0.23));
@@ -569,17 +603,39 @@ def render_echarts(
           layout.xAxis = {{axisLabel: {{interval: 0, overflow: 'break',
             width: Math.max(40, (width - 100) / categories.length - 6), fontSize: 11}}}};
         }}
-        if (options.legend) layout.legend = {{type: 'scroll', top: 'auto', bottom: options.legend.bottom ?? 0, left: 0, right: 0}};
+        if (options.legend) {{
+          const names = options.legend.data || options.series.map(s => s.name);
+          const wrap = options.legend.show !== false && names.length >= 2 && names.length <= 4;
+          layout.legend = {{type: wrap ? 'plain' : 'scroll', top: 'auto',
+            bottom: options.legend.bottom ?? 0, left: 0, right: 0}};
+          if (wrap) {{
+            const zoom = options.dataZoom ? 40 : 0;
+            const minSpace = typeof options.grid.bottom === "number" ? options.grid.bottom : 60 + zoom;
+            const ruler = document.createElement('canvas').getContext('2d');
+            ruler.font = '12px sans-serif';
+            let rows = 1, used = 0;
+            for (const name of names) {{
+              const item = Math.ceil(ruler.measureText(name).width) + 43;
+              if (used && used + item > width - 10) {{ rows++; used = 0; }}
+              used += item;
+            }}
+            layout.grid.bottom = Math.max(minSpace, 22 + zoom + rows * 26);
+            layout.legend.textStyle = {{width: Math.max(100, width - 62), overflow: 'break'}};
+          }} else {{
+            layout.grid.bottom = options.grid.bottom;
+          }}
+        }}
       }}
       chart.resize();
       chart.setOption(layout);
     }}
     fitChart();
     new ResizeObserver(fitChart).observe(el);
+  }});
   </script>
 </body>
 </html>"""
-    st.iframe(html, height=height)
+    st.iframe(html, height=height + 40, tab_index=0)
 
 
 def _series_from_line(df: pd.DataFrame, meta: dict) -> dict[str, list[float | None]]:
@@ -694,7 +750,7 @@ def _render_echarts_series(
         if base_options is not None:
             st.caption(tr("Scenario selezionato"))
         render_echarts(
-            options,
+            options, title=display_title,
             chart_key=chart_key or _chart_key(meta),
             height=meta.get("height", 400),
             tooltip_decimals=meta.get("tooltip_decimals", 2),
@@ -702,7 +758,7 @@ def _render_echarts_series(
         if base_options is not None:
             st.caption(tr("Scenario Base"))
             render_echarts(
-                base_options, chart_key=f"{key}_relative_base",
+                base_options, title=chart_text(display_title) + " — " + tr("Scenario Base"), chart_key=f"{key}_relative_base",
                 height=meta.get("height", 400),
                 tooltip_decimals=meta.get("tooltip_decimals", 2),
             )
@@ -981,7 +1037,7 @@ def render_echarts_bar_category(
     )
     render_chart_header(title, meta["unit"], None, " — " + tr("al {year}", year=year))
     render_echarts(
-        options,
+        options, title=title,
         chart_key=chart_key or _chart_key(meta),
         height=meta.get("height", 400),
         tooltip_decimals=meta.get("tooltip_decimals", 2),
@@ -1100,7 +1156,7 @@ def render_echarts_bar_grouped(
     render_chart_header(
         title, meta["unit"], None, " — " + tr("al {year}", year=meta.get('year', 2050)))
     render_echarts(
-        options,
+        options, title=title,
         chart_key=chart_key or _chart_key(meta),
         height=meta.get("height", 450),
         tooltip_decimals=meta.get("tooltip_decimals", 2),
