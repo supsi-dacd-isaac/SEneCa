@@ -1104,9 +1104,6 @@ msgstr "Résultats pour la discussion"
 msgid "Salva immagine"
 msgstr "Enregistrer l’image"
 
-msgid "Scarica CSV"
-msgstr "Télécharger le CSV"
-
 msgid "Scarica la documentazione (PDF)"
 msgstr "Télécharger la documentation (PDF)"
 
@@ -1339,9 +1336,6 @@ msgstr "Aucune colonne d’écart disponible dans ce DataFrame."
 msgid "Anteprima degli indicatori annuali dello scenario scelto"
 msgstr "Aperçu des indicateurs annuels du scénario choisi"
 
-msgid "Scarica il CSV completo dello scenario scelto"
-msgstr "Télécharger le CSV complet du scénario choisi"
-
 msgid "Anno"
 msgstr "Année"
 
@@ -1571,9 +1565,6 @@ msgstr ""
 
 msgid "Tutti i 128 policy mix ordinati per score"
 msgstr "Les 128 combinaisons classées par score"
-
-msgid "Scarica classifica CSV"
-msgstr "Télécharger le classement CSV"
 
 #, python-brace-format
 msgid "Dataset dell'analisi esplorativa non valido: {v0}"
@@ -4011,3 +4002,60 @@ msgstr "Échec de l’envoi. Réessayez plus tard."
 
 msgid "Contatti e segnalazioni"
 msgstr "Contact et signalements"
+
+msgid "#### :material/code: Codice sorgente"
+msgstr "#### :material/code: Code source"
+
+msgid "Consulta il codice di SEneCa, le istruzioni per eseguire il modello e le versioni pubblicate."
+msgstr "Consultez le code de SEneCa, les instructions pour exécuter le modèle et les versions publiées."
+
+msgid "Esplora il codice su GitHub"
+msgstr "Voir le code sur GitHub"
+
+msgid "Scarica ZIP con CSV e JSON"
+msgstr "Télécharger le ZIP avec CSV et JSON"
+
+msgid "Parametri dello scenario"
+msgstr "Paramètres du scénario"
+
+msgid "I valori evidenziati differiscono dallo scenario base."
+msgstr "Les valeurs en surbrillance diffèrent du scénario de référence."
+
+msgid "Risultati"
+msgstr "Résultats"
+
+msgid "Parametri"
+msgstr "Paramètres"
+
+msgid "Sezione"
+msgstr "Section"
+
+msgid "Parametro"
+msgstr "Paramètre"
+
+msgid "Nome nel modello"
+msgstr "Nom dans le modèle"
+
+msgid "Valore nel modello"
+msgstr "Valeur dans le modèle"
+
+msgid "Scarica Excel"
+msgstr "Télécharger le fichier Excel"
+
+msgid "Entrambi i formati includono tutti i risultati e i parametri dell’ultima simulazione."
+msgstr "Les deux formats incluent tous les résultats et paramètres de la dernière simulation."
+
+msgid "Parametri tecnici"
+msgstr "Paramètres techniques"
+
+msgid "Entrambi i formati includono le traiettorie e i parametri dello scenario selezionato."
+msgstr "Les deux formats incluent les trajectoires et les paramètres du scénario sélectionné."
+
+msgid "Entrambi i formati includono la classifica completa e i pesi degli indicatori."
+msgstr "Les deux formats incluent le classement complet et les poids des indicateurs."
+
+msgid "Peso scelto"
+msgstr "Poids choisi"
+
+msgid "Peso normalizzato"
+msgstr "Poids normalisé"

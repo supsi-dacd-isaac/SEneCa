@@ -14,6 +14,8 @@ import pandas as pd
 import streamlit as st
 from pv_batteries.i18n import tr, display_frame
 from pv_batteries.responsive import wrapping_columns
+from pv_batteries.scenario_downloads import render_downloads
+from pv_batteries.scenario_export import Ranking, Scenario
 
 ROOT = Path(__file__).resolve().parent.parent
 PVBAT = ROOT / "pv_batteries"
@@ -447,8 +449,9 @@ def _render_best_mixes(scaled: pd.DataFrame) -> None:
         pretty = show[keep].rename(columns={
             "score": "Score", "score_std": "σ score", "n_samples": "N scenari",
         })
+        table = display_frame(pretty)
         st.dataframe(
-            display_frame(pretty), width="stretch", hide_index=True,
+            table, width="stretch", hide_index=True,
             column_config={
                 tr(meta["label"]): st.column_config.TextColumn(
                     tr(meta["short_label"]), help=tr('{v0}. {v1}', v0=meta['label'], v1=meta.get('help', '')),
@@ -456,12 +459,12 @@ def _render_best_mixes(scaled: pd.DataFrame) -> None:
                 for meta in cfg.POLICY_META.values()
             },
         )
-        st.download_button(
-            tr("Scarica classifica CSV"),
-            display_frame(pretty).to_csv(index=False).encode("utf-8"),
-            file_name="exploratory_ranking.csv",
-            mime="text/csv",
+        ranking = Ranking(
+            MODE_RELATIVE if _is_relative() else MODE_ABSOLUTE,
+            {key: cfg.KPI_SPEC[key]["label"] for key in cfg.KPI_ORDER}, _raw_weights(),
         )
+        st.caption(tr("Entrambi i formati includono la classifica completa e i pesi degli indicatori."))
+        render_downloads(table, Scenario.precomputed(w, "exploratory_ranking", ranking))
 
 
 def _top_radar(top: pd.DataFrame) -> None:

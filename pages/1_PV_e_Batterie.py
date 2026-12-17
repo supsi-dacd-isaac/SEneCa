@@ -12,6 +12,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 from pv_batteries.i18n import tr
+from pv_batteries.scenario_downloads import render_trajectories
 
 ROOT = Path(__file__).resolve().parent.parent
 PVBAT = ROOT / "pv_batteries"
@@ -174,7 +175,4 @@ st.divider()
 render_topic_sections(df, df_base=df_base, section_selector=True)
 
 with st.expander(tr("Dati grezzi (traiettorie)")):
-    st.dataframe(df, width="stretch")
-    st.download_button(
-        tr("Scarica CSV"), df.to_csv().encode("utf-8"),
-        file_name=f"pv_batterie_{key}.csv", mime="text/csv")
+    render_trajectories(df, _cfg, values, f"pv_batterie_{key}")

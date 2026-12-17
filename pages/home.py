@@ -15,6 +15,7 @@ from pv_batteries.responsive import wrapping_columns
 ROOT = Path(__file__).resolve().parent.parent
 DOCUMENTATION = ROOT / "SEneCa_documentation.pdf"
 SURE_URL = "https://sweet-sure.ch/"
+REPOSITORY_URL = "https://github.com/supsi-dacd-isaac/SEneCa"
 SUPSI_URL = (
     "https://www.isaac.supsi.ch/sistemi-energetici"
     if language() == "it"
@@ -199,7 +200,7 @@ modello, lo rende utilizzabile.
             st.markdown(tr(body))
 
 with st.expander(tr("Vuoi saperne di più?"), expanded=False):
-    col_link, col_doc = wrapping_columns(2, key="home_links")
+    col_link, col_doc, col_code = wrapping_columns(3, key="home_links", metrics=True)
     with col_link.container(border=True):
         st.markdown(tr("#### :material/link: Il progetto SWEET SURE"))
         st.markdown(
@@ -222,6 +223,10 @@ with st.expander(tr("Vuoi saperne di più?"), expanded=False):
             )
         else:
             st.caption(tr("Documentazione non trovata."))
+    with col_code.container(border=True):
+        st.markdown(tr("#### :material/code: Codice sorgente"))
+        st.markdown(tr("Consulta il codice di SEneCa, le istruzioni per eseguire il modello e le versioni pubblicate."))
+        st.link_button(tr("Esplora il codice su GitHub"), REPOSITORY_URL)
 
 st.html(
     """

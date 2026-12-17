@@ -7,6 +7,7 @@ from pathlib import Path
 
 import streamlit as st
 from pv_batteries.i18n import tr
+from pv_batteries.scenario_downloads import render_trajectories
 
 ROOT = Path(__file__).resolve().parent.parent
 PVBAT = ROOT / "pv_batteries"
@@ -113,6 +114,4 @@ render_section_layout(
 )
 
 with st.expander(tr("Dati grezzi")):
-    st.dataframe(df, width="stretch")
-    st.download_button(tr("Scarica CSV"), df.to_csv().encode("utf-8"),
-                       file_name=f"veicoli_{key}.csv", mime="text/csv")
+    render_trajectories(df, cfg, values, f"veicoli_{key}")

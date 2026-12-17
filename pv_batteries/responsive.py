@@ -18,6 +18,9 @@ def apply_responsive_styles():
         font-size: clamp(1.5rem, 2.3vw, 2rem);
         white-space: normal; overflow-wrap: anywhere; text-overflow: clip;
     }
+    /* The grid's CSV omits the scenario parameters and can contain only
+       a preview. Keep search and fullscreen available. */
+    .stDataFrame button[aria-label="Download as CSV"] { display: none; }
     @media (max-width: 900px) {
         .stMainBlockContainer { padding-left: 1.25rem; padding-right: 1.25rem; }
     }

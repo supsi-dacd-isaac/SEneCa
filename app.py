@@ -5,12 +5,17 @@ simulazione live).
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import streamlit as st
 from contact.ui import contact_button
 from pv_batteries.i18n import initialize_language, language_selector, tr
 from pv_batteries.responsive import apply_responsive_styles
 
-st.set_page_config(page_title="SEneCa", layout="wide")
+st.set_page_config(
+    page_title="SEneCa", layout="wide",
+    page_icon=Path(__file__).parent / "content" / "supsi.ico",
+)
 initialize_language()
 
 pages = {

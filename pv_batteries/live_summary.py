@@ -5,6 +5,8 @@ import streamlit as st
 import pandas as pd
 from pv_batteries.display_labels import LIVE_INDICATORS
 from pv_batteries.i18n import tr
+from pv_batteries.scenario_export import Scenario
+from pv_batteries.scenario_downloads import render_downloads
 
 import pv_batteries_config as pv
 import risanamento_config as ris
@@ -72,17 +74,15 @@ def build_comparison_table(base_df: pd.DataFrame, user_df: pd.DataFrame) -> pd.D
     return pd.DataFrame(rows)
 
 
+def render_scenario_data(user_df: pd.DataFrame, scenario: Scenario) -> None:
+    st.caption(tr("Entrambi i formati includono tutti i risultati e i parametri dell’ultima simulazione."))
+    render_downloads(user_df, scenario)
+    _annual_preview(user_df)
+
+
 @st.fragment
-def render_scenario_data(user_df: pd.DataFrame) -> None:
-    """Keep the full model output on the server until the CSV is requested."""
-    st.download_button(
-        tr("Scarica il CSV completo dello scenario scelto"),
-        data=lambda: user_df.to_csv().encode("utf-8"),
-        file_name="scenario_scelto.csv",
-        mime="text/csv",
-        on_click="ignore",
-        icon=":material/download:",
-    )
+def _annual_preview(user_df: pd.DataFrame) -> None:
+    # Keep deferred download IDs stable while opening or closing this fragment.
     with st.expander(tr("Anteprima degli indicatori annuali dello scenario scelto"),
                      key="live_annual_preview", on_change="rerun") as preview:
         if not preview.open:
