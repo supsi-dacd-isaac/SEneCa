@@ -200,15 +200,16 @@ modello, lo rende utilizzabile.
             st.markdown(tr(body))
 
 with st.expander(tr("Vuoi saperne di più?"), expanded=False):
-    col_link, col_doc, col_code = wrapping_columns(3, key="home_links", metrics=True)
-    with col_link.container(border=True):
+    with st.container(horizontal=True, key="home_links"):
+        col_link, col_doc, col_code = (st.container(border=True) for _ in range(3))
+    with col_link:
         st.markdown(tr("#### :material/link: Il progetto SWEET SURE"))
         st.markdown(
             tr("Consorzio, partner di ricerca, pubblicazioni e risultati a livello "
             "nazionale sul sito ufficiale del progetto.")
         )
         st.link_button(tr("Vai a sweet-sure.ch"), SURE_URL)
-    with col_doc.container(border=True):
+    with col_doc:
         st.markdown(tr("#### :material/menu_book: Documentazione tecnica"))
         st.markdown(
             tr("Struttura del modello, formulazioni matematiche, dati di input, "
@@ -223,7 +224,7 @@ with st.expander(tr("Vuoi saperne di più?"), expanded=False):
             )
         else:
             st.caption(tr("Documentazione non trovata."))
-    with col_code.container(border=True):
+    with col_code:
         st.markdown(tr("#### :material/code: Codice sorgente"))
         st.markdown(tr("Consulta il codice di SEneCa, le istruzioni per eseguire il modello e le versioni pubblicate."))
         st.link_button(tr("Esplora il codice su GitHub"), REPOSITORY_URL)
@@ -231,6 +232,35 @@ with st.expander(tr("Vuoi saperne di più?"), expanded=False):
 st.html(
     """
     <style>
+    /* Share title, description and action rows even when translations wrap. */
+    .st-key-home_links {
+        container: home-links / inline-size;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+    }
+    .st-key-home_links > [data-testid="stLayoutWrapper"] {
+        display: contents;
+    }
+    .st-key-home_links > [data-testid="stLayoutWrapper"] > .stVerticalBlock {
+        display: grid;
+        grid-row: span 3;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr auto;
+        grid-template-rows: subgrid;
+        align-items: stretch;
+    }
+    /* Let a two-line label set the height for all actions in its row. */
+    .st-key-home_links :is(.stLinkButton, .stDownloadButton),
+    .st-key-home_links :is(.stLinkButton, .stDownloadButton) > :is(a, button) {
+        height: 100%;
+        text-wrap: balance;
+    }
+    @container home-links (width < 48rem) {
+        .st-key-home_links > [data-testid="stLayoutWrapper"] > .stVerticalBlock {
+            grid-column: 1 / -1;
+        }
+    }
     div.st-key-scopri_metodologia button {
         background-color: #FFF1E6 !important;
         color: #C45E12 !important;
