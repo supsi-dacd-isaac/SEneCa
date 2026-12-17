@@ -1336,11 +1336,14 @@ msgstr ""
 msgid "Nessuna colonna delta disponibile in questo DataFrame."
 msgstr "Aucune colonne d’écart disponible dans ce DataFrame."
 
-msgid "Tabella completa scenario scelto"
-msgstr "Tableau complet du scénario sélectionné"
+msgid "Anteprima degli indicatori annuali dello scenario scelto"
+msgstr "Aperçu des indicateurs annuels du scénario choisi"
 
-msgid "Scarica CSV scenario scelto"
-msgstr "Télécharger le CSV du scénario sélectionné"
+msgid "Scarica il CSV completo dello scenario scelto"
+msgstr "Télécharger le CSV complet du scénario choisi"
+
+msgid "Anno"
+msgstr "Année"
 
 msgid "Simulazione in corso..."
 msgstr "Simulation en cours…"

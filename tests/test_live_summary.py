@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pv_batteries"))
@@ -45,6 +46,56 @@ class LiveSummaryTests(unittest.TestCase):
         self.assertEqual(surcharge["Variazione"], .0105)
         self.assertTrue(pd.isna(surcharge["Variazione [%]"]))
         self.assertTrue(base.eq(0).all().all())
+
+    def test_annual_preview_is_lazy_and_only_sends_key_indicators(self):
+        from pv_batteries.display_labels import LIVE_INDICATORS
+        years = pd.Index(range(2011, 2051), name="Time", dtype=float)
+        frame = pd.DataFrame(1., index=years, columns=list(LIVE_INDICATORS) + [
+            f"Hourly supply[{n}]" for n in range(24000)
+        ])
+        frame.loc[2050, "Levy Evolution"] = .0105
+        app = AppTest.from_string("""
+import streamlit as st
+from live_summary import render_scenario_data
+render_scenario_data(st.session_state.frame)
+""")
+        app.session_state["frame"] = frame
+        with patch.object(pd.DataFrame, "to_csv", autospec=True) as export:
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertFalse(app.dataframe)
+            self.assertTrue(app.download_button[0].proto.deferred_file_id)
+            self.assertTrue(app.download_button[0].proto.ignore_rerun)
+            app.session_state["live_annual_preview"] = True
+            app.run()
+            self.assertFalse(app.exception)
+            preview = app.dataframe[0].value
+            self.assertEqual(preview.shape, (40, len(LIVE_INDICATORS)))
+            self.assertEqual(preview.index.tolist(), list(range(2011, 2051)))
+            self.assertEqual(preview.loc[2050, "Supplemento federale in bolletta [CHF/kWh]"], .0105)
+            app.session_state["live_annual_preview"] = False
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertFalse(app.dataframe)
+            export.assert_not_called()
+
+    def test_download_uses_all_original_columns_of_the_displayed_scenario(self):
+        app = AppTest.from_string("""
+import streamlit as st
+from live_summary import render_scenario_data
+render_scenario_data(st.session_state.frame)
+""")
+        frame = pd.DataFrame({"Levy Evolution": [.01], "Hourly supply[CH,1]": [7.]},
+                             index=pd.Index([2050.], name="Time"))
+        with patch("streamlit.download_button", wraps=st.download_button) as download:
+            for scenario in (frame, frame * 2):
+                app.session_state["frame"] = scenario
+                app.run()
+                self.assertFalse(app.exception)
+                args = download.call_args.kwargs
+                self.assertEqual(args["file_name"], "scenario_scelto.csv")
+                self.assertEqual(args["mime"], "text/csv")
+                self.assertEqual(args["data"](), scenario.to_csv().encode("utf-8"))
 
     def test_live_matches_batch_with_reordered_columns(self):
         df = frame_from_arrays(self.arrays, self.export)

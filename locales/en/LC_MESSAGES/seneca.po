@@ -1327,11 +1327,14 @@ msgstr "Set the inputs in the sidebar (sections 1–4), then click **Simulate an
 msgid "Nessuna colonna delta disponibile in questo DataFrame."
 msgstr "No difference columns are available in this DataFrame."
 
-msgid "Tabella completa scenario scelto"
-msgstr "Full table for the selected scenario"
+msgid "Anteprima degli indicatori annuali dello scenario scelto"
+msgstr "Preview annual indicators for the selected scenario"
 
-msgid "Scarica CSV scenario scelto"
-msgstr "Download selected scenario CSV"
+msgid "Scarica il CSV completo dello scenario scelto"
+msgstr "Download the full CSV for the selected scenario"
+
+msgid "Anno"
+msgstr "Year"
 
 msgid "Simulazione in corso..."
 msgstr "Simulation in progress..."
