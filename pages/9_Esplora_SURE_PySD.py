@@ -42,7 +42,7 @@ from explore_results_charts import (  # noqa: E402
     render_veicoli_section,
 )
 from section_ui import render_section_picker  # noqa: E402
-from live_summary import render_live_summary, build_comparison_table  # noqa: E402
+from live_summary import build_comparison_table, render_live_summary, render_scenario_data  # noqa: E402
 import risanamento_config as ris_cfg  # noqa: E402
 import veicoli_config as vei_cfg  # noqa: E402
 
@@ -272,14 +272,7 @@ def render_results(ui: dict[str, float], user_df: pd.DataFrame, base_df: pd.Data
     else:
         st.caption(tr("Nessuna colonna delta disponibile in questo DataFrame."))
 
-    with st.expander(tr("Tabella completa scenario scelto")):
-        st.dataframe(user_df, width="stretch")
-        st.download_button(
-            tr("Scarica CSV scenario scelto"),
-            user_df.to_csv().encode("utf-8"),
-            file_name="scenario_scelto.csv",
-            mime="text/csv",
-        )
+    render_scenario_data(user_df)
 
 
 # =============================================================

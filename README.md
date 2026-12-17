@@ -234,7 +234,12 @@ script dell'interfaccia e, avviato direttamente, carica il worker alla prima ric
 
 La simulazione live mostra le fasi di preparazione, calcolo, estrazione e
 verifica dei risultati. La barra segnala le fasi effettive, senza stimare il
-tempo rimanente. La pagina `Policy mix e incertezza` confronta 128 mix su 100
+tempo rimanente. L'anteprima dello scenario scelto carica gli indicatori
+annuali solo quando viene aperta. Il pulsante di download genera il CSV
+completo su richiesta, anche con l'anteprima chiusa. Il file conserva tutti
+gli anni, i nomi originali delle colonne e le serie orarie.
+
+La pagina `Policy mix e incertezza` confronta 128 mix su 100
 campioni comuni: tutti i nove KPI sono disponibili nei grafici e nella
 classifica pesata. Il nuovo KPI mostra la domanda elettrica coperta dal FV
 autoconsumato al 2050. Definizioni e campionamento sono descritti nella

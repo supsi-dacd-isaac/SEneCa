@@ -70,3 +70,28 @@ def build_comparison_table(base_df: pd.DataFrame, user_df: pd.DataFrame) -> pd.D
             "Variazione [%]": rel * 100.0,
         })
     return pd.DataFrame(rows)
+
+
+@st.fragment
+def render_scenario_data(user_df: pd.DataFrame) -> None:
+    """Keep the full model output on the server until the CSV is requested."""
+    st.download_button(
+        tr("Scarica il CSV completo dello scenario scelto"),
+        data=lambda: user_df.to_csv().encode("utf-8"),
+        file_name="scenario_scelto.csv",
+        mime="text/csv",
+        on_click="ignore",
+        icon=":material/download:",
+    )
+    with st.expander(tr("Anteprima degli indicatori annuali dello scenario scelto"),
+                     key="live_annual_preview", on_change="rerun") as preview:
+        if not preview.open:
+            return
+        # Slice before sending data to Streamlit. Hiding columns in the grid
+        # would still transfer the whole frame, including the hourly series.
+        labels = {
+            name: f"{tr(label)} [{tr(unit)}]"
+            for name, (label, unit) in LIVE_INDICATORS.items() if name in user_df
+        }
+        annual = user_df[list(labels)].rename(columns=labels, index=int)
+        st.dataframe(annual.rename_axis(tr("Anno")), width="stretch")
