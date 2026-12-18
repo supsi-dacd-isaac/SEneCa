@@ -1,0 +1,175 @@
+# Calibration {#sec-calibrazione}
+
+## Overview {#sec-impostazione-generale}
+
+SEneCa has two categories of parameters. The first comprises observable or documented technical and economic quantities (investment costs, efficiencies, service lives, areas and tariffs). These are taken directly from the sources described in Chapter [-@sec-dati-input] and remain unchanged during calibration. The second comprises the behavioural parameters of the utility functions in the discrete choice modules introduced in Chapter [-@sec-descrizione-moduli]. These parameters are estimated by comparing simulated model behaviour with observed historical series.
+
+Calibration uses annual observations from 2011 to 2025. For batteries and vehicles, data end in 2024, so the period is 2011–2024. Calibration proceeds in two stages. First, the modules are calibrated by sector, covering PV, heat pumps and heating systems, batteries, renovation, vehicles, non-residential PV and the energy component of the electricity price. For each sector the objective function sums the log-likelihoods across the corresponding strata and years. Closely coupled sectors such as PV and heat pumps are calibrated together even at this stage. In the second stage the resulting parameters serve as starting values for joint calibration. The objective function sums the log-likelihoods of all sectors with equal weights so that each parameter reflects feedback between modules.
+
+## Observed data and fitting criteria {#sec-dati-osservati}
+
+Table [-@tbl-calibration-targets] lists the observed reference series and the statistical criterion for each. All annual adoption quantities use maximum log-likelihood, with a binomial distribution for binary decisions, a multinomial distribution for choices among several alternatives and a negative binomial distribution for counts of non-residential installations. The observations count discrete decisions, so each year's weight in the likelihood depends on the number of decisions observed and is independent of the variable's scale. Only the energy component of the electricity price, which is not a count, uses the minimum sum of squared relative deviations.
+
+| Observed quantity | Breakdown | Period | Criterion |
+| -------------------------------- | -------------------------------- | ----------- | ------------------------- |
+| Annual residential PV adoptions | Building type, district, efficiency, presence of a heat pump | 2011–2025 | Binomial likelihood |
+| Annual heat pump adoptions | Building type, district, efficiency, presence of PV | 2011–2025 | Binomial likelihood |
+| Annual heating system installations | Technology $j \in J$ | 2011–2025 | Multinomial likelihood |
+| Annual residential battery adoptions | Building type, district | 2011–2024 | Binomial likelihood |
+| Annual renovations | Initial and final efficiency, building type | 2011–2025 | Multinomial likelihood |
+| Annual vehicle registrations | District, powertrain | 2011–2024 | Multinomial likelihood |
+| New non-residential PV systems (annual counts) | Capacity class | 2011–2025 | Negative binomial likelihood |
+| Mean energy component of the electricity price | Cantonal, annual | 2011–2025 | Least squares on the ratio |
+
+: Observed series used for calibration and corresponding fitting criteria. {#tbl-calibration-targets}
+
+### Likelihood for binary decisions {#sec-likelihood-binary}
+
+For residential PV, heat pumps and battery storage the decision is binary. Each year, each eligible building either adopts the technology or does not. Let $s$ denote a calibration stratum (a building type, district or efficiency level), $A_{s,t}$ the number of adoptions observed in year $t$, $N_{s,t}$ the number of buildings facing the decision that year and $p_{s,t}$ the probability of adoption from the binary logit model. The contribution to the log-likelihood is
+
+$$
+\ell_{s,t} = A_{s,t}\,\ln p_{s,t}
++ \left(N_{s,t}-A_{s,t}\right)\ln\!\left(1-p_{s,t}\right),
+$$ {#eq-loglik-binomiale}
+
+and the objective function for the stratum sums these contributions over the calibration years
+
+$$
+\mathcal{L}_{s} = \sum_{t} \ell_{s,t}.
+$$ {#eq-loglik-binomiale-somma}
+
+The second term in ([-@eq-loglik-binomiale]) is essential. It penalises parameter combinations that overestimate the propensity to adopt, accounting for information lost if only the number of adopters were compared. For PV, $N_{s,t}$ is the observed number of buildings in the stratum without a PV system. For batteries, it is the observed number of new PV systems without a battery. For heat pumps, the decision concerns heating system replacements. Here $N_{s,t}$ is the observed number of replacements in the stratum and $p_{s,t}$ is the simulated share of heat pumps among replacements. PV calibration uses several overlapping marginal breakdowns (building type, district, efficiency and presence of a heat pump). Each adoption contributes to more than one stratum. The resulting objective function is a composite likelihood suitable for parameter estimation but cannot be interpreted as the likelihood of a single statistical model. The same applies to heat pumps and batteries.
+
+### Likelihood for multinomial decisions {#sec-likelihood-multinomial}
+
+The choice among all heating technologies, the renovation decision and the vehicle decision are multinomial. The decision-maker chooses one of several mutually exclusive alternatives. Let $n_{j,s,t}$ denote the observed number of choices of alternative $j$ and $\rho_{j,s,t}$ the corresponding share from the multinomial logit model. The contribution is
+
+$$
+\ell_{s,t} = \sum_{j \in J} n_{j,s,t}\,\ln \rho_{j,s,t}.
+$$ {#eq-loglik-multinomiale}
+
+For renovations, a building can only move to an energy class equal to or better than its initial class. A separate likelihood is defined for each initial class $c$ and building type $b$, covering only permissible destinations
+
+$$
+\ell^{\mathrm{RET}}_{c,b,t}
+= \sum_{c' \succeq c} R_{c \rightarrow c',\,b,\,t}\;
+\ln \mathrm{MS}_{c \rightarrow c',\,b,\,t},
+$$ {#eq-loglik-retrofit}
+
+where $R_{c \rightarrow c',b,t}$ is the observed number of buildings moving from class $c$ to class $c'$ and $\mathrm{MS}$ is the simulated share of the same transition. The relation $c' \succeq c$ includes remaining in the initial class, meaning no renovation takes place.
+
+For vehicles the formulation becomes
+
+$$
+\ell^{\mathrm{V}}_{d,t}
+= \sum_{v} n_{v,d,t}\, \ln\!\rho_{v,d,t}
+$$ {#eq-loglik-veicoli}
+
+### Negative binomial likelihood {#sec-likelihood-binomiale-negativa}
+
+For non-residential systems there is no defined population of potential adopters, but annual counts of new installations by capacity class are available. Calibration maximises the negative binomial likelihood, which accounts for overdispersion in the counts
+
+$$
+\ell^{NR}_{k,t} = \ln\Gamma(y_{k,t}+\kappa_k) - \ln\Gamma(\kappa_k) - \ln\Gamma(y_{k,t}+1) + \kappa_k \ln\frac{\kappa_k}{\kappa_k+\mu_{k,t}} + y_{k,t}\ln\frac{\mu_{k,t}}{\kappa_k+\mu_{k,t}}
+$$ {#eq-c5-6}
+
+where $y_{k,t}$ is the observed number of new systems in class $k$ in year $t$, $\mu_{k,t}$ the simulated number and $\kappa_k$ the dispersion parameter for the class.
+
+### Least squares {#sec-minimi-quadrati}
+
+The average cost of imported electricity cannot be observed directly at the resolution the model requires. It is therefore treated as a free parameter, expressed as a deviation $\Delta^{\mathrm{imp}}$ from historical import prices. The objective function uses the *ratio* of the simulated to the observed energy component, in place of the absolute difference
+
+$$
+\mathcal{S}^{\mathrm{E}}
+= \sum_{t}
+\left(\frac{\bar{p}^{\,\mathrm{E}}_{t}}
+{\bar{p}^{\,\mathrm{E,mkt}}_{t}} - 1\right)^{2},
+$$ {#eq-ls-energy}
+
+where $\bar{p}^{\,\mathrm{E}}_{t}$ is the weighted average cost resulting from dispatch, calculated as total electricity cost divided by total district demand, and $\bar{p}^{\,\mathrm{E,mkt}}_{t}$ is the corresponding observed market value. Normalisation makes the criterion independent of the absolute price level and thus comparable across years with very different market conditions, such as 2023 and 2024. Joint calibration subtracts this term from the sum of log-likelihoods in the objective function.
+
+## Numerical aspects {#sec-aspetti-numerici}
+
+Optimisation uses Powell's algorithm as implemented in Vensim DSS. It requires no derivatives of the objective function, which are unavailable in analytical form for a simulation model. Lower and upper bounds restrict the search for each parameter to a plausible range and ensure that economic coefficients have the expected sign. For example, the weights of cost variables (annualised costs of heating systems and vehicles) must be non-positive, while the weight of the return on PV investment must be non-negative. This ensures that lower economic attractiveness always reduces the probability of choice. The overall objective function for joint calibration is
+
+$$
+\mathcal{L} = \mathcal{L}^{PV} + \mathcal{L}^{HP} + \mathcal{L}^{HS} + \mathcal{L}^{BAT} + \mathcal{L}^{RET} + \mathcal{L}^{V} + \mathcal{L}^{NR} - S^{E},
+$$ {#eq-c5-8}
+
+where each term sums over the years in the calibration period for its sector.
+
+|  | $r^2$ PV | $r^2$ HP |
+| ------------------------------------------------------------- | ------------------- | ------------------- |
+| *(a) By building type* |  |  |
+| SFH | 0.947 | 0.652 |
+| DFH | 0.931 | 0.742 |
+| MFH | 0.936 | 0.780 |
+| *(b) By energy efficiency class* |  |  |
+| Very low | 0.962 | 0.776 |
+| Low | 0.958 | 0.648 |
+| Moderate | 0.922 | 0.710 |
+| High | 0.899 | 0.664 |
+| Very high | 0.878 | 0.550 |
+| *(c) By district* |  |  |
+| Bellinzona | 0.948 | 0.654 |
+| Blenio | 0.851 | 0.698 |
+| Leventina | 0.892 | 0.732 |
+| Locarno | 0.964 | 0.708 |
+| Lugano | 0.936 | 0.665 |
+| Mendrisio | 0.914 | 0.731 |
+| Riviera | 0.884 | 0.719 |
+| Vallemaggia | 0.865 | 0.749 |
+
+: Coefficient of determination $r^2$ for annual flows of PV and heat pump adoption. {#tbl-calib-r2-pv-hp}
+
+|  | $r^2$ batteries |
+| ---------------------------------------------------- | ------------------------------------------------ |
+| *(a) By building type* |  |
+| SFH/DFH | 0.946 |
+| MFH | 0.897 |
+| *(b) By district* |  |
+| Bellinzona | 0.949 |
+| Blenio | 0.935 |
+| Leventina | 0.945 |
+| Locarno | 0.944 |
+| Lugano | 0.945 |
+| Mendrisio | 0.942 |
+| Riviera | 0.940 |
+| Vallemaggia | 0.930 |
+|  | $r^2$ non-residential PV |
+| *By capacity class* |  |
+| $30-100 \, kW$ | 0.685 |
+| $>\,100 \, kW$ | 0.465 |
+| $r^2$ Energy price | 0.349 |
+
+: Coefficient of determination $r^2$ for annual residential battery and non-residential PV adoption flows and the energy component of the electricity price. {#tbl-calib-r2-battery}
+
+| (a) Heating | $r^2$ | (b) Powertrain | $r^2$ |
+| --------------------------------- | ---------------- | ----------------------------------- | ---------------- |
+| Heating oil | 0.705 | BEV | 0.969 |
+| Gas | 0.106 | Diesel HEV | 0.952 |
+| Direct electric heating | 0.255 | Petrol HEV | 0.958 |
+| Wood | 0.189 | Diesel | 0.512 |
+| ST | 0.828 | Petrol | 0.496 |
+| Heat pump | 0.741 | Diesel PHEV | 0.632 |
+| Pellets | 0.106 | Petrol PHEV | 0.854 |
+| District heating | 0.690 |  |  |
+
+: Coefficient of determination $r^2$ for annual adoption flows by heating technology and powertrain. {#tbl-calib-r2-hs-vehicles}
+
+| Initial class / type | Remain $r^2$ | Upgrade $r^2$ |
+| ------------------------------------------- | ---------------------------- | ----------------------------- |
+| Very low / SFH-DFH | 0.958 | 0.433 |
+| Low / SFH-DFH | 0.020 | 0.022 |
+| Moderate / SFH-DFH | 0.978 | 0.909 |
+| High / SFH-DFH | 0.984 | 0.357 |
+| Very low / MFH | 0.453 | 0.192 |
+| Low / MFH | 0.670 | 0.170 |
+| Moderate / MFH | 0.941 | 0.827 |
+| High / MFH | 0.966 | 0.362 |
+
+: Coefficient of determination $r^2$ for annual renovation flows by initial class and building type. *Remain* indicates the share remaining in the initial class, while *Upgrade* combines all transitions to higher classes. {#tbl-calib-r2-retrofit}
+
+The $r^2$ tables measure aggregate fit. Figure [-@fig-calib-obs-sim] compares observed and simulated annual flows for four calibration aggregates over 2011–2024.
+
+![Observed and simulated annual adoption flows. (a) Residential PV. (b) Electric vehicles. (c) Heat pumps. (d) Residential batteries. Values are cantonal totals without a breakdown by building type.](figures/calib-obs-sim.png){#fig-calib-obs-sim width="100%"}

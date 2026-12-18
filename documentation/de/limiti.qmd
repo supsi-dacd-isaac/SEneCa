@@ -1,0 +1,79 @@
+# Grenzen und Schlussfolgerungen {#sec-limiti-e-conclusioni}
+
+## Annahmen und Einschränkungen {#sec-limitations}
+
+SEneCa ist ein Instrument zur explorativen Analyse langfristiger Szenarien. Die Ergebnisse ergeben sich aus den dargestellten Annahmen, Anfangsbedingungen und Kausalzusammenhängen. Sie sind keine Prognosen für eine einzige erwartete Zukunft. Die wichtigsten Einschränkungen ergeben sich aus dem gewählten Aggregationsgrad, der vereinfachten Darstellung der Entscheidungsprozesse und des Stromsystems, der zeitlichen und räumlichen Auflösung sowie der Notwendigkeit, bestimmte künftige Entwicklungen exogen vorzugeben. Diese Aspekte werden im Folgenden erläutert.
+
+**Aggregation und Darstellung der Heterogenität.**
+
+Die Darstellung anhand von Archetypen ist ein Kompromiss zwischen Detailgrad und Rechenaufwand. Da die für Entscheidungen herangezogenen Eigenschaften Mittelwerte für Gebäudegruppen sind, bildet das Modell individuelle Merkmale wie die Geometrie einzelner Gebäude, die tatsächliche Qualität der Gebäudehülle, den verfügbaren Raum für technische Anlagen oder die finanziellen Verhältnisse einzelner Eigentümer nicht ab. Die Ergebnisse eignen sich daher für aggregierte und räumliche Auswertungen. Sie ersetzen keine technisch-wirtschaftliche Analyse einzelner Gebäude.
+
+Auch die räumliche Darstellung ist aggregiert. Die acht Bezirke ermöglichen es, die wichtigsten räumlichen Unterschiede innerhalb des Kantons zu berücksichtigen. Gemeinden, Parzellen, einzelne Gebäude oder konkrete Infrastrukturanlagen werden nicht explizit abgebildet. Manche lokalen Gegebenheiten fliessen daher als Anteil geeigneter Gebäude, Mittelwert oder bezirksspezifischer Parameter ein.
+
+**Darstellung von Entscheidungen.**
+
+Aggregierte Wahrscheinlichkeitsmodelle bilden die Entscheidungen über die Einführung von Technologien ab. Die für PV, Batterien, Heizsysteme, Sanierungen und Verkehrstechnologien verwendeten binären und multinomialen Logit-Modelle leiten aus wirtschaftlichen, technischen und verhaltensbezogenen Attributen die Anteile der jeweiligen Technologie auf Ebene der Archetypen oder Segmente ab. Weder einzelne Haushalte noch die gesamte Vielfalt möglicher Beweggründe einer realen Entscheidung werden explizit simuliert.
+
+Variablen wie der Einfluss des sozialen Umfelds, der wirtschaftliche Wert, die Verfügbarkeit von Infrastruktur und die Gebäudemerkmale sind daher als aggregierte Näherungsgrössen zu verstehen. Die Verhaltenskoeffizienten werden anhand der verfügbaren historischen Daten kalibriert und für die Simulation der Zukunft beibehalten. Dahinter steht die Annahme, dass sich die im Kalibrierungszeitraum beobachteten Zusammenhänge hinreichend gut auf die Zukunft übertragen lassen. Strukturelle Veränderungen der Präferenzen, der Wahrnehmung von Technologien oder der Entscheidungsprozesse könnten diese Zusammenhänge jedoch verändern.
+
+Auch die Bildung von Energiegemeinschaften ist vereinfacht dargestellt. Das Modell bestimmt nicht explizit, welche einzelnen Gebäude einen ZEV oder vZEV bilden. Ebenso wenig simuliert es Verhandlungen zwischen den Beteiligten, Verträge oder detaillierte Netzkonfigurationen. Die Teilnahmeberechtigung und die Verbreitung ergeben sich aus aggregierten Bedingungen, die dem Detailgrad des Modells entsprechen.
+
+**Zeitliche Auflösung.**
+
+Das Modell simuliert die strukturelle Entwicklung in Jahresschritten. Diese Auflösung eignet sich für mehrjährige Prozesse wie den Ersatz von Anlagen, die Erneuerung des Fahrzeugbestands, Gebäudesanierungen und die Verbreitung von Technologien. Kurzfristige Vorgänge wie tägliche Preisschwankungen, betriebliche Entscheidungen, Nachfragereaktionen auf stündliche Signale oder kurzzeitige Netzereignisse sind nicht direkt abgebildet.
+
+Für die Strombilanz ergänzt das Modell eine unterjährige Zeitebene mit einem repräsentativen Tag pro Monat sowie stündlichen Nachfrage- und Erzeugungsprofilen. Dadurch lassen sich die wichtigsten saisonalen Unterschiede und die Gleichzeitigkeit von Nachfrage und Erzeugung bei begrenztem Rechenaufwand darstellen. Die lückenlose Abfolge der 8'760 Stunden eines Jahres wird dabei nicht nachgebildet. Phänomene, die von anhaltenden Wetterlagen, Extremereignissen oder aufeinanderfolgenden Überschuss- und Defizitperioden abhängen, können daher vereinfacht erscheinen.
+
+**Stromsystem und Netz.**
+
+Das Strommodul gleicht Nachfrage und Erzeugung durch einen vereinfachten Dispatch auf Grundlage von Zeitprofilen und Grenzkosten aus. Es simuliert weder die Einsatzplanung der Kraftwerke (Unit Commitment) noch Rampenbeschränkungen, Angebotsstrategien, Regelenergiemärkte, Betriebsreserven oder Systemdienstleistungen. Kurzfristig gilt die Nachfrage als preisunelastisch.
+
+Das Stromnetz ist ohne physische Topologie abgebildet. Die Verteilnetzbetreiber sind zu repräsentativen Betreibern zusammengefasst. Netzinvestitionen infolge der zunehmenden Verbreitung von PV, Wärmepumpen und Elektrofahrzeugen fliessen als mittlere Anpassungskosten ein. Damit lassen sich weder lokale Engpässe, Spannungsniveaus noch die Kapazitäten einzelner Leitungen oder Transformatoren prüfen. Auch optimale Standorte für Netzinvestitionen lassen sich daraus nicht ableiten.
+
+Das Modell setzt voraus, dass Importe zu den im Szenario festgelegten Kosten und Bedingungen das verbleibende Defizit des Kantons decken können. Mögliche physische Grenzen der Verbindungsleitungen oder Situationen, in denen auf dem externen Markt kein Strom verfügbar ist, sind nicht explizit abgebildet. Die Selbstversorgungsgrade sind deshalb als energetische Kennzahlen zu verstehen. Sie erfassen die Versorgungssicherheit nur teilweise.
+
+**Exogen abgebildete Sektoren.**
+
+Der Grad der Endogenität variiert je nach Sektor. Im Wohnsektor und im Verkehr sind der Ersatz und die Einführung von Technologien explizit modelliert. Für Industrie, Dienstleistungen und einige weitere Verbrauchskategorien sind die Verläufe exogen vorgegeben. Das Modell simuliert Veränderungen der Wirtschaftsstruktur, Betriebseröffnungen oder -schliessungen, die Weiterentwicklung industrieller Prozesse oder makroökonomisch bedingte Nachfrageänderungen nicht endogen.
+
+Auch bestimmte technologische Entwicklungen und Veränderungen des Gesamtsystems sind durch Szenarien vorgegeben. Die Ergebnisse hängen somit von den angenommenen künftigen Verläufen dieser Variablen ab. Bei ihrer Bewertung sind die endogene Dynamik des Modells und die im Szenario festgelegten äusseren Bedingungen gemeinsam zu berücksichtigen.
+
+Im Verkehr bildet das Modell hauptsächlich den Wechsel zwischen verschiedenen Personenwagenplattformen ab. Die Verkehrsmittelwahl, die gesamte Mobilitätsnachfrage, Verkehrsstaus und der Wechsel zwischen privatem Auto, öffentlichem Verkehr und aktiver Mobilität werden nicht endogen modelliert. Auch die Verfügbarkeit öffentlicher Ladepunkte hängt vom Bestand aufladbarer Fahrzeuge ab. Sie ergibt sich nicht aus eigenständigen Investitionsentscheidungen der Betreiber.
+
+**Politische Massnahmen und Finanzierungsmechanismen.**
+
+Das Modell bildet politische Instrumente anhand der wirtschaftlichen und institutionellen Regeln ab, die für die untersuchten Entwicklungen besonders wichtig sind. Die administrativen, rechtlichen und steuerlichen Einzelheiten der tatsächlichen Programme sind nur teilweise berücksichtigt. Förderbeiträge werden nach durchschnittlichen Kriterien gewährt. Vorschriften legen fest, welche Alternativen zulässig sind und welchen Einschränkungen sie unterliegen.
+
+Die Finanzierung bildet Rückkopplungen zwischen der Einführung von Technologien, den Bemessungsgrundlagen für Abgaben und der Verfügbarkeit öffentlicher Mittel ab. Sie vereinfacht dabei die tatsächliche Rechnungsführung. Insbesondere die Entwicklung der Netzzuschläge, der FER-Mittel, der Überweisungen aus dem Gebäudeprogramm und eines allfälligen Beitrags aus dem kantonalen Haushalt hängt von den implementierten Regeln und den Annahmen zu künftigen Einnahmen und Ausgaben ab.
+
+**Daten, Kalibrierung und Unsicherheit.**
+
+Die im Modell zusammengeführten Quellen unterscheiden sich hinsichtlich Zeitraum, räumlicher Auflösung und Detailgrad. Teilweise müssen Daten daher aggregiert, interpoliert, räumlich verteilt oder zwischen Datensätzen harmonisiert werden. Die Qualität der Ergebnisse hängt von der Qualität der Daten ab, die für die Initialisierung und Kalibrierung der einzelnen Module verwendet werden.
+
+Durch die Kalibrierung lassen sich die wichtigsten historischen Entwicklungen nachbilden. Unsicherheiten hinsichtlich der Parameter, der Kausalstrukturen und der künftigen Bedingungen bleiben jedoch bestehen. Eine gute Übereinstimmung mit historischen Daten gewährleistet keine gleich hohe Genauigkeit langfristiger Projektionen. Insbesondere Technologiekosten, Energiepreise, politische Massnahmen, die Verfügbarkeit von Infrastruktur und das Verhalten der Akteure können sich anders entwickeln als angenommen.
+
+Deshalb geben Szenariovergleiche und Sensitivitätsanalysen in der Regel mehr Aufschluss als der Absolutwert einer einzelnen Simulation. Auch Unterschiede zwischen Szenarien sind jedoch im Rahmen der im Modell berücksichtigten Unsicherheiten und Annahmen zu interpretieren.
+
+**Umsetzung in der Webanwendung.**
+
+Die Webanwendung stellt bewusst nur einen Teil der Ein- und Ausgaben des vollständigen Modells bereit. Das erleichtert die Erkundung der Szenarien und richtet sie auf die als relevant eingestuften politischen Fragen aus. Eine Variable, die in der Benutzeroberfläche fehlt, kann daher im Modell durchaus vorhanden sein.
+
+Die Anwendung bietet zwei Betriebsarten. Sie verwendet mit Julia offline vorberechnete Szenarien und führt auf Anfrage interaktive Simulationen mit demselben Julia-Backend aus. Das Vensim-Modell bleibt das Ausgangsmodell und die einzige Referenz für die Validierung. Das Julia-Modell wird für jede neue Version automatisch erzeugt und anhand von Vensim überprüft.
+
+## Schlussfolgerungen {#sec-conclusions}
+
+SEneCa bildet die kantonale Energiewende als zusammenhängendes System ab. Das Modell verknüpft die Entwicklung des Wohnsektors, des Verkehrs, weiterer Verbrauchssektoren, der Stromerzeugung, der Verteilnetze und der staatlichen Massnahmen. Die Kombination aus differenzierter Darstellung durch Archetypen und aggregierten Rückkopplungen auf Systemebene ermöglicht es, neben der Verbreitung einzelner Technologien auch die Wechselwirkungen zwischen Technologieübernahme, Energienachfrage, dezentraler Erzeugung, Preisen, Infrastruktur und verfügbaren öffentlichen Mitteln zu untersuchen.
+
+Das Modell dient vor allem dem Vergleich von Szenarien. Durch Änderungen der Förderung, der Vorschriften, der Besteuerung, der technologischen Rahmenbedingungen und weiterer Annahmen lassen sich langfristige Folgen für Technologieverbreitung, Verbrauch, Emissionen, Kosten, Stromerzeugung, Importe, Selbstversorgung und Verteilungsindikatoren beobachten. Der System-Dynamics-Ansatz erlaubt es zudem, die zugrunde liegenden Mechanismen zu untersuchen. Er macht Rückkopplungen sichtbar, die in voneinander unabhängigen Sektoranalysen schwer zu erkennen wären.
+
+Die Webanwendung macht diese Analysemöglichkeiten zugänglich. Mit ausgewählten Eingaben, vorberechneten Szenarien und interaktiven Simulationen können auch Personen ohne direkten Zugriff auf das Vensim-Modell die Folgen unterschiedlicher Annahmen erkunden und die Ergebnisse anhand einheitlicher Kennzahlen und Darstellungen vergleichen. Die Anwendung dient als Benutzeroberfläche des Modells. Die in dieser Dokumentation beschriebenen Kausalstrukturen, Annahmen und Grenzen gelten daher auch für die dort angezeigten Ergebnisse.
+
+Der besondere Nutzen des Instruments liegt darin, Vorgänge gemeinsam zu bewerten, die in der Energieplanung oft getrennt betrachtet werden. Eine Massnahme zur Förderung von Wärmepumpen verändert beispielsweise gleichzeitig den Verbrauch fossiler Energieträger, die Stromnachfrage, die Emissionen und die Netzkosten. Ebenso verändert der PV-Ausbau die Erzeugung, den Eigenverbrauch und den von den Verteilnetzbetreibern gedeckten Bedarf. Er beeinflusst auch den Strompreis und die Finanzierung der Förderinstrumente. Die Analyse dieser Abhängigkeiten ist einer der wichtigsten Beiträge des Modells zur kantonalen Planung.
+
+Die Ergebnisse eignen sich nicht als Punktprognosen für das künftige Energiesystem. Sie hängen von den Szenarioannahmen, den verfügbaren Daten und den für die Systemdarstellung notwendigen Vereinfachungen ab. Am sinnvollsten ist es daher, in sich stimmige Szenarien zu vergleichen, Richtung und relative Stärke der Auswirkungen zu untersuchen, Zielkonflikte und unerwartete Folgen zu erkennen und zu prüfen, inwieweit die Schlussfolgerungen bei veränderten Rahmenbedingungen Bestand haben.
+
+Die Dokumentation dient auch als Referenz für die Modellpflege. Regelmässig zu aktualisieren sind insbesondere Technologie- und Gebäudebestände, Energiepreise, Technologiekosten, Stromtarife, Förderinstrumente, Vorschriften sowie Erzeugungs- und Nachfrageverläufe. Nach jeder wesentlichen Änderung der Struktur oder der Eingaben sollten die Kalibrierung und die Konsistenz der Bilanzen erneut überprüft, neue Referenzsimulationen in Vensim durchgeführt und die Julia-Implementierung damit verglichen werden. Erst danach sollten die vorberechneten Datensätze neu erzeugt und die Webanwendung aktualisiert werden.
+
+Mögliche Weiterentwicklungen umfassen eine erweiterte Darstellung der heute überwiegend exogen abgebildeten Sektoren, eine detailliertere Beschreibung von Flexibilität und Stromnetzen, zusätzliche Formen der Nachfragereaktion und Speicherung, eine explizitere Charakterisierung der Unsicherheit sowie eine Aktualisierung der Entscheidungsprozesse, sobald neue historische Zeitreihen verfügbar sind. Massgeblich bleibt der Hauptzweck des Instruments. Das Modell soll die für die kantonale Politik relevanten Wechselwirkungen hinreichend detailliert abbilden und zugleich transparent und verständlich bleiben sowie die rasche Untersuchung zahlreicher Szenarien ermöglichen.
+
+In ihrem heutigen Umfang unterstützen das Modell und die zugehörige Webanwendung als exploratives Instrument den Vergleich möglicher Wege der Energiewende im Kanton Tessin. Ihr wesentlicher Beitrag liegt darin, die Konsequenzen der untersuchten Annahmen offenzulegen und eine gemeinsame quantitative Grundlage für den Austausch zwischen öffentlichen Verwaltungen, Energieversorgern, Forschenden und weiteren Interessengruppen zu schaffen. Eine einzelne Zukunft als vorzuziehen oder unausweichlich auszuweisen, ist nicht ihr Zweck.

@@ -1,0 +1,98 @@
+# Model purpose, context and scope {#sec-scopo-contesto-e-perimetro-del-modello}
+
+## The SURE project context {#sec-contesto}
+
+Switzerland's energy transition requires fundamental changes in how energy is produced, distributed and consumed. Meeting national climate targets depends both on introducing new low-emission technologies and on the energy system's ability to ensure security of supply, economic sustainability, responsible use of natural resources and social acceptance throughout the transition.
+
+The SURE project – Sustainable and Resilient Energy for Switzerland – addresses the need to assess the sustainability and resilience of the Swiss energy transition together. SURE's overall objective is to analyse possible pathways towards a low-emission economy. Its integrated assessment covers environmental impacts, natural resource use, public health, economic costs and benefits, security of supply and social welfare. The project combines different energy models and quantitative tools to build and evaluate long-term scenarios, including unexpected events and disruptions that could alter the course of the transition.
+
+Alongside identifying possible future configurations of the energy system, SURE investigates four questions.
+
+- What dynamics could lead to these configurations?
+- What trade-offs might arise between environmental, economic and social objectives?
+- How vulnerable are different pathways to shocks and external conditions?
+- Which strategies perform satisfactorily across a range of plausible futures?
+
+### The role of the Ticino case study {#sec-caso-studio}
+
+Work Package 13 of SURE covers the Canton of Ticino case study. It connects the national analytical framework with the practical needs of regional energy planning. The starting point is Switzerland's federal structure. The federal government sets overall climate and energy objectives, while the cantons have considerable powers to implement policies.
+
+Cantonal authorities must translate national objectives into decarbonisation pathways compatible with local conditions, available resources and infrastructure, institutional responsibilities and levels of political and social acceptance. They need tools that reflect both developments in the national energy system and the specific characteristics of Ticino. The WP13 case study was designed to fulfil this role by complementing the national models with a tool tailored to the questions regional decision-makers face.
+
+The cantonal model was developed through a participatory process involving regular meetings with stakeholders who have a strong interest in and considerable influence over the cantonal energy system. They helped define the problem, identify the most relevant variables, discuss scenarios and shocks, select indicators and assess the model's assumptions and simulated behaviour. This process aims to close the gap between what the model can represent technically and the information needed for decisions. The resulting model combines regionalised national data and scenarios with a design shaped by Ticino's institutions, infrastructure, geography and society.
+
+### Using the model to support public policy {#sec-supporto}
+
+SEneCa is designed to analyse scenarios and support informed decisions. It aims neither to predict precisely how the energy system will evolve nor to identify an optimal policy automatically. Users can conduct what-if experiments by changing policies, regulations, technological conditions and contextual assumptions and observing the resulting dynamics.
+
+Modelling interactions across sectors makes it possible to study indirect effects that would otherwise be difficult to assess. For example, the uptake of heat pumps and electric vehicles changes electricity demand, while wider PV adoption reduces purchases from the grid. These changes may affect distribution costs and electricity prices, which in turn influence future adoption decisions. Likewise, the effectiveness of incentives may depend on their size, how they are funded and how the corresponding tax base changes over time.
+
+The model therefore helps users
+
+- compare different combinations of policy instruments
+- examine interactions between incentives, taxation and regulations
+- identify potential unintended consequences
+- highlight trade-offs between emissions, consumption, costs, technology adoption, self-sufficiency and distributional effects
+- explore strategies that maintain acceptable performance across different plausible futures.
+
+This exploratory role aligns with the objectives of the Ticino case study. The model does not minimise or maximise an objective function or assume that decision-makers have perfect information about the future. It simulates how the system evolves over time and allows comparisons of outcomes under different policies and external conditions. It can therefore support discussions among public authorities, energy companies, researchers and other stakeholders by making the assumptions underlying decisions and the causal links between interventions and observed outcomes more explicit.
+
+The model's main value lies in providing a structured, transparent environment to explore alternatives, understand why scenarios differ and assess the robustness of possible cantonal strategies. It does not prescribe a single “correct” pathway.
+
+## Rationale for the web application {#sec-motivazione}
+
+The SEneCa model (Sistema Energetico Cantonale, Cantonal Energy System) was developed in Vensim to simulate and analyse the cantonal energy transition. Using the model directly requires knowledge of its internal structure and access to the relevant software environment. The web application (<https://seneca2050.isaac.supsi.ch/>) makes the model's analytical capabilities accessible to non-specialists without requiring them to work directly with simulation files.
+
+A guided interface lets users define scenarios by changing selected policies and assumptions, run simulations and compare results using standardised indicators and visualisations. Users can compare combinations of incentives and regulatory measures, explore different technological and economic assumptions and assess their effects on consumption, emissions, technology adoption, costs and energy production.
+
+The web application provides access to the underlying model and communicates its results. It limits changes to inputs relevant to the analysis, automates simulation runs and presents results in an accessible form. Compared with using Vensim directly, it offers three main advantages.
+
+- Running the model requires less technical expertise.
+- Defining scenarios is simpler and more reproducible.
+- Users with different levels of expertise can compare and discuss results more easily.
+
+## Purpose of the documentation {#sec-obiettivi}
+
+This document is the technical reference for understanding and using SEneCa and its web application. It covers
+
+- the model's conceptual and computational structure
+- its main modules, causal relationships and mathematical formulations
+- input data, sources and initialisation procedures
+- technological, economic and behavioural assumptions and parameters
+- the calibration procedure
+- software implementation and integration with the web application
+- key assumptions and limitations.
+
+The next section defines the model's analytical scope, distinguishing questions the simulations can address from those outside its intended use.
+
+## Questions the model can help answer {#sec-scope-model}
+
+SEneCa is designed for long-term scenario analysis. Results should therefore be interpreted primarily through comparisons. The aim is to understand how different assumptions, policies and contextual conditions might change the course of the cantonal energy system relative to a reference scenario or alternative configurations.
+
+The model can help answer questions such as the following.
+
+- How might the uptake of PV, heat pumps, renovation measures, batteries and electric vehicles evolve over the long term under different regulatory conditions?
+- How might different combinations of incentives, taxes, grid surcharges and regulations affect technology adoption?
+- How might electrifying heating and transport change cantonal electricity demand and its distribution across sectors?
+- How might growth in decentralised generation and self-consumption affect demand served by the grid, distribution costs and electricity prices?
+- How might cantonal electricity generation, imports, exports and self-sufficiency evolve under different supply and demand scenarios?
+- What interactions might arise between policy instruments and their funding mechanisms, for example between PV incentives and electricity surcharges or between the CO$_2$ levy, the Buildings Programme and cantonal spending?
+- How might different policy mixes affect energy consumption, emissions, costs borne by users and indicators of distributional equity?
+- What geographical differences might emerge between districts given the composition of their building stock, technology adoption and local conditions?
+
+The model can also help investigate the mechanisms behind these outcomes. Its System Dynamics structure makes it possible to trace feedback between technology adoption, energy demand, prices, infrastructure costs and the availability of public funds. Users can therefore observe differences between scenarios and analyse the causal relationships that help explain them.
+
+**Questions the model is not designed to answer.**
+
+The model is not designed for point forecasts. Simulated values for 2030, 2040 or 2050 reflect each scenario's assumptions and relationships. They do not describe an inevitable future configuration of the energy system. In particular, the model is not intended to
+
+- predict the precise year or exact number of future technology installations
+- identify an “optimal” combination of technologies or policies automatically by minimising an objective function
+- represent individual decisions by specific households, businesses or building owners
+- perform technical and economic assessments for individual buildings or provide detailed sizing for specific installations
+- verify local electrical feasibility by analysing power flows, congestion, voltages or the capacity of individual lines or transformers
+- simulate electricity market operations or power plant unit commitment
+- model macroeconomic changes, structural transformations in industry or changes in demand driven by economic activity endogenously
+- estimate non-energy effects in detail, such as employment and macroeconomic impacts or distributional effects at individual household level.
+
+These boundaries do not imply that the issues are unimportant. They define the scope within which model results should be interpreted. Section [-@sec-limitations] discusses the key assumptions and limitations of the individual representations in more detail.

@@ -111,7 +111,6 @@ def build_line_options(
         "toolbox": {
             "feature": {
                 "saveAsImage": {},
-                "dataView": {"readOnly": True},
                 "restore": {},
                 "magicType": {"type": ["line", "bar"]},
             }
@@ -209,7 +208,6 @@ def build_stacked_bar_options(
         "toolbox": {
             "feature": {
                 "saveAsImage": {},
-                "dataView": {"readOnly": True},
                 "restore": {},
             }
         },
@@ -242,7 +240,6 @@ def build_pie_options(
         "toolbox": {
             "feature": {
                 "saveAsImage": {},
-                "dataView": {"readOnly": True},
                 "restore": {},
             }
         },
@@ -286,7 +283,6 @@ def build_radar_options(
         "toolbox": {
             "feature": {
                 "saveAsImage": {},
-                "dataView": {"readOnly": True},
                 "restore": {},
             }
         },
@@ -359,7 +355,6 @@ def build_boxplot_options(
         "toolbox": {
             "feature": {
                 "saveAsImage": {},
-                "dataView": {"readOnly": True},
                 "restore": {},
             }
         },
@@ -393,7 +388,6 @@ def build_multi_radar_options(
         "toolbox": {
             "feature": {
                 "saveAsImage": {},
-                "dataView": {"readOnly": True},
                 "restore": {},
             }
         },
@@ -489,6 +483,8 @@ def render_echarts(
     options: dict, *, chart_key: str, title: str = "", height: int = 400, tooltip_decimals: int = 2,
 ) -> None:
     """Renderizza ECharts in iframe, animando solo se assi e serie coincidono."""
+    x_axis = options.get("xAxis")
+    monthly = isinstance(x_axis, dict) and x_axis.get("data") == [f"M{i}" for i in range(1, 13)]
     options = chart_options(options)
     options.setdefault("color", list(palette_for(_categorical_count(options))))
     options.setdefault("backgroundColor", "#FFFFFF")
@@ -519,39 +515,82 @@ def render_echarts(
   <style>
     html, body {{ margin: 0; padding: 0; overflow: hidden; background: #FFFFFF; }}
     [hidden] {{ display: none !important; }}
-    body {{ color: #1F2937; font: 14px/1.4 system-ui, sans-serif; }}
-    #{dom_id}, #values {{ width: 100%; height: {height}px; }}
-    #values {{ overflow: auto; }}
+    body {{ color: #1F2937; font: 14px/1.4 system-ui, sans-serif; --action: 36px; }}
+    #{dom_id} {{ width: 100%; height: {height}px; }}
+    #values {{ overflow: auto; height: calc({height}px - var(--action)); margin-top: var(--action); }}
+    button[hidden] ~ #values {{ height: {height}px; margin: 0; }}
     table {{ border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }}
-    th, td {{ text-align: right; padding: .4rem; border-bottom: 1px solid #D9DEE8; }}
-    th:first-child {{ text-align: left; }}
-    thead th {{ position: sticky; top: 0; background: #F4F5F8; }}
-    caption, #trend {{ text-align: left; padding: .4rem; }}
-    caption {{ font-weight: 600; }}
-    button {{ color: #0D4CF6; border: 0; background: transparent; padding: 6px 4px;
-              text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }}
+    th, td {{ text-align: right; padding: .4rem .5rem; border-bottom: 1px solid #D9DEE8; }}
+    th:first-child {{ text-align: left; padding-right: .25rem; }}
+    thead th {{
+      position: sticky; top: 0; background: #F4F5F8;
+      padding-block: .5rem; text-wrap: balance;
+    }}
+    button {{
+      position: absolute; top: 0; right: 0; z-index: 1;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      min-width: var(--action); height: var(--action); padding: 0 8px;
+      color: #536075; border: 0; border-radius: 6px; background: transparent;
+      cursor: pointer; font: inherit; font-weight: 500;
+    }}
+    button svg {{ width: 20px; height: 20px; fill: none; stroke: currentColor;
+                  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }}
+    button[aria-expanded=false] .plot-icon, button[aria-expanded=true] .table-icon,
+    button span {{ display: none; }}
+    button:is(:hover, :focus-visible) {{ background: #EFF4FA; color: #154EB1; }}
+    @media (hover: hover) and (pointer: fine) {{
+      button:is(:hover, :focus-visible)::after {{
+        position: absolute; top: 100%; right: 0; pointer-events: none;
+        content: attr(aria-label); white-space: nowrap; padding: 5px 9px;
+        border-radius: 4px; background: #263046; color: white; font: 12px/1.4 system-ui, sans-serif;
+      }}
+      button[aria-expanded=true]::after {{ top: auto; right: 100%; }}
+    }}
+    /* A narrow iframe can also be a chart in a multi-column desktop layout. */
+    @media (pointer: coarse), (hover: none) {{
+      body {{ --action: 44px; }}
+      button {{ padding: 0 11px; background: #F0F3F7; color: #38475C; }}
+      button span {{ display: inline; }}
+    }}
     :focus-visible {{ outline: 2px solid #0D4CF6; outline-offset: -2px; }}
   </style>
 </head>
 <body>
+  <button type="button" aria-controls="values" aria-expanded="false" hidden
+          aria-label="{escape(tr("Mostra i dati del grafico"))}">
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <g class="table-icon"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10H21M3 15H21M10 10V20"/></g>
+      <path class="plot-icon" d="M3 3V21H21M6 15L11 10L15 13L21 6"/>
+    </svg>
+    <span>{escape(tr("Tabella"))}</span>
+  </button>
   <div id="{dom_id}" role="img" aria-label="{escape(label)}"></div>
   <div id="values" role="region" tabindex="0" aria-label="{escape(label)}" hidden>
-    <div id="trend"></div>
-    <table><caption>{escape(label)}</caption></table>
+    <table aria-label="{escape(label)}"></table>
   </div>
-  <button aria-controls="values" aria-expanded="false">{escape(tr("Mostra i dati del grafico"))}</button>
   <script>
-  document.addEventListener('DOMContentLoaded', () => {{
     const el = document.getElementById({json.dumps(dom_id)});
     if (window.frameElement) window.frameElement.title = document.title;
     const options = {options_json};
     const previousOptions = {previous_options_json};
     const tooltipDecimals = {tooltip_decimals};
-    const tableLabels = {json.dumps([tr("Mostra il grafico"), tr("Valore"), tr("Indicatore"), tr("Estremi"), tr("Mediana"), tr("Anno")])};
+    const monthly = {json.dumps(monthly)};
+    const tableLabels = {json.dumps([tr("Mostra il grafico"), tr("Grafico"), tr("Valore"), tr("Indicatore"), tr("Estremi"), tr("Mediana"), tr("Anno")])};
     {_CHART_ACCESS}
+    // The data and table controls are ready even while the deferred library loads.
+    toggle.hidden = false;
+    document.addEventListener('DOMContentLoaded', initChart);
+  function initChart() {{
     if (!window.echarts) {{
-      if (tablePanel.hidden) toggle.click();
+      populate();
+      tablePanel.hidden = false;
+      el.hidden = true;
       toggle.hidden = true;
+      return;
+    }}
+    // ECharts needs a visible container. Keep an already opened table in place.
+    if (el.hidden) {{
+      toggle.addEventListener("click", initChart, {{once: true}});
       return;
     }}
     const chart = echarts.init(el);
@@ -581,12 +620,28 @@ def render_echarts(
     function fitChart() {{
       const width = el.clientWidth;
       if (!width) return;
-      const layout = {{ tooltip: {{confine: true}} }};
+      const layout = {{ tooltip: {{confine: true}}, toolbox: toolboxLayout(width) }};
       if (options.radar) {{
         const labelWidth = Math.min(135, Math.max(75, width * 0.23));
-        const radius = Math.max(45, Math.min({height} * 0.28, width / 2 - labelWidth - 18));
-        layout.radar = {{ radius, axisName: {{width: labelWidth, overflow: 'break', fontSize: 11}} }};
-        layout.legend = {{type: 'scroll', top: 'auto', left: 0, right: 0, bottom: 0}};
+        const topSpace = width < 500 ? {height} * 0.46 - toggle.offsetHeight - 40 : Infinity;
+        const radius = Math.max(45, Math.min({height} * 0.28, width / 2 - labelWidth - 18, topSpace));
+        // Radar ignores axisLabel. Wrap long indicator names in the plot only.
+        const ruler = document.createElement('canvas').getContext('2d');
+        ruler.font = '11px sans-serif';
+        const formatter = name => {{
+          if (width >= 500) return name;
+          const [first, ...words] = name.split(/\\s+/);
+          const lines = [first];
+          for (const word of words) {{
+            const phrase = lines.at(-1) + ' ' + word;
+            if (ruler.measureText(phrase).width <= labelWidth) lines[lines.length - 1] = phrase;
+            else lines.push(word);
+          }}
+          return lines.join('\\n');
+        }};
+        layout.radar = {{radius, axisName: {{formatter, fontSize: 11}}}};
+        layout.legend = {{type: options.series[0].data.length === 2 ? 'plain' : 'scroll',
+          top: 'auto', left: 0, right: 0, bottom: 0}};
       }} else if (options.series?.[0]?.type === 'pie') {{
         layout.legend = {{type: 'scroll', top: 'auto', left: 0, right: 0, bottom: 0}};
         layout.series = [{{radius: width < 500 ? '48%' : '60%',
@@ -594,11 +649,19 @@ def render_echarts(
           labelLayout: {{hideOverlap: true}}}}];
       }} else if (options.grid) {{
         layout.grid = {{containLabel: true, left: 8, right: 20}};
+        const minimumTop = toggle.offsetHeight + (options.yAxis?.type === 'category' ? 8 : 32);
+        layout.grid.top = Math.max(minimumTop, Number(options.grid.top) || 0);
         if (options.yAxis && options.yAxis.type === 'category') {{
           layout.yAxis = {{axisLabel: {{width: Math.min(170, width * 0.34), overflow: 'break', interval: 0}}}};
         }}
         const categories = options.xAxis?.data;
-        if (options.xAxis?.type === 'category' && categories?.length <= 12 &&
+        if (monthly) {{
+          // Shorten only the axis. Keep full names in the tooltip and data table.
+          const short = new Intl.DateTimeFormat(document.documentElement.lang, {{month: 'short'}});
+          layout.xAxis = {{axisLabel: {{interval: 0, fontSize: 11, rotate: width < 450 ? 55 : 0,
+            formatter: (label, i) => width >= 900 ? label : short.format(new Date(2000, i, 1))
+          }}}};
+        }} else if (options.xAxis?.type === 'category' && categories?.length <= 12 &&
             categories.some(value => !/^\\d{{4}}$/.test(String(value)))) {{
           layout.xAxis = {{axisLabel: {{interval: 0, overflow: 'break',
             width: Math.max(40, (width - 100) / categories.length - 6), fontSize: 11}}}};
@@ -630,12 +693,16 @@ def render_echarts(
       chart.setOption(layout);
     }}
     fitChart();
-    new ResizeObserver(fitChart).observe(el);
-  }});
+    // Restore resets ECharts to its original options, including toolbox offsets.
+    chart.on('restore', () => requestAnimationFrame(fitChart));
+    const resize = new ResizeObserver(fitChart);
+    resize.observe(el);
+    resize.observe(toggle);
+  }}
   </script>
 </body>
 </html>"""
-    st.iframe(html, height=height + 40, tab_index=0)
+    st.iframe(html, height=height, tab_index=0)
 
 
 def _series_from_line(df: pd.DataFrame, meta: dict) -> dict[str, list[float | None]]:
@@ -920,7 +987,6 @@ def build_district_combo_options(
         "toolbox": {
             "feature": {
                 "saveAsImage": {},
-                "dataView": {"readOnly": True},
                 "restore": {},
             }
         },
@@ -969,7 +1035,6 @@ def build_category_bar_options(
         "toolbox": {
             "feature": {
                 "saveAsImage": {},
-                "dataView": {"readOnly": True},
                 "restore": {},
             }
         },
@@ -1065,7 +1130,6 @@ def build_grouped_bar_options(
         "toolbox": {
             "feature": {
                 "saveAsImage": {},
-                "dataView": {"readOnly": True},
                 "restore": {},
             }
         },

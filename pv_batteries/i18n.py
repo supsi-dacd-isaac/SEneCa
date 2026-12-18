@@ -71,7 +71,7 @@ def language_selector():
     # its running indicator, Stop control and menu cannot overlap the selector.
     # Only the stable semantic toolbar class is used, never generated classes.
     st.html("""<style>
-        .stAppToolbar { padding-right: 2.5rem; }
+        .stAppToolbar { padding-right: 4rem; }
         .st-key-language_toolbar {
             position: fixed;
             top: 0;
@@ -84,7 +84,7 @@ def language_selector():
     </style>""")
     with st.container(key="language_toolbar", horizontal=True, horizontal_alignment="right"):
         with st.popover(
-            ":material/language:", type="tertiary", key="language_menu",
+            f":material/language: {language().upper()}", type="tertiary", key="language_menu",
         ):
             with st.container(width=200):
                 st.radio(
@@ -155,9 +155,6 @@ def chart_options(options):
     for key, label in (("saveAsImage", "Salva immagine"), ("restore", "Ripristina")):
         if key in features:
             features[key]["title"] = tr(label)
-    if "dataView" in features:
-        features["dataView"].update(title=tr("Dati"),
-                                  lang=[tr("Dati"), tr("Chiudi"), tr("Aggiorna")])
     if "magicType" in features:
         features["magicType"]["title"] = {"line": tr("Linee"), "bar": tr("Barre")}
     return result

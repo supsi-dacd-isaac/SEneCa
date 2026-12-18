@@ -6,20 +6,30 @@ modello e motivazione dell'applicazione web.
 """
 from __future__ import annotations
 
+from base64 import b64encode
+from html import escape
+import json
+import os
 from pathlib import Path
 
 import streamlit as st
 from pv_batteries.i18n import language, tr
-from pv_batteries.responsive import card_heading, info_cards
+from pv_batteries.responsive import explanation_columns
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCUMENTATION = ROOT / "SEneCa_documentation.pdf"
+DOCS_SITE = ROOT / "documentation" / "_site"
+LEGACY_PDF = ROOT / "SEneCa_documentation.pdf"
 SURE_URL = "https://sweet-sure.ch/"
 REPOSITORY_URL = "https://github.com/supsi-dacd-isaac/SEneCa"
 SUPSI_URL = (
     "https://www.isaac.supsi.ch/sistemi-energetici"
     if language() == "it"
     else "https://www.isaac.supsi.ch/en/energy-systems"
+)
+SUPSI_PRIVACY_LINK = (
+    "[Informativa privacy SUPSI ↗](https://www.supsi.ch/informativa-privacy)"
+    if language() == "it"
+    else "[SUPSI Privacy Policy ↗](https://www.supsi.ch/en/privacy-policy)"
 )
 
 CAN_ANSWER = [
@@ -59,19 +69,19 @@ CANNOT_ANSWER = [
 
 WEBAPP_ADVANTAGES = [
     (
-        ":material/school:",
+        "school",
         "Meno competenze tecniche",
         "Eseguire il modello non richiede più di conoscerne la struttura interna "
         "né di disporre dell'ambiente Vensim.",
     ),
     (
-        ":material/replay:",
+        "replay",
         "Scenari riproducibili",
         "La definizione di uno scenario si riduce a un insieme di leve "
         "selezionate, semplice da ricostruire e condividere.",
     ),
     (
-        ":material/forum:",
+        "forum",
         "Risultati discutibili",
         "Indicatori e visualizzazioni standardizzate facilitano il confronto tra "
         "utenti con competenze differenti.",
@@ -80,15 +90,123 @@ WEBAPP_ADVANTAGES = [
 
 
 @st.cache_data(show_spinner=False)
-def _documentation_bytes(path: str) -> bytes:
+def _documentation_bytes(path: str, modified_ns: int) -> bytes:
     return Path(path).read_bytes()
 
 
-st.title(tr("Modello SEneCa per il Ticino"))
-st.markdown(
-    tr("**La chiave per comprendere la transizione energetica del Canton Ticino**")
+CONTENT = ROOT / "content"
+
+
+def _logo_link(filename: str, label: str, url: str) -> str:
+    image = b64encode((CONTENT / filename).read_bytes()).decode("ascii")
+    return (
+        f'<a href="{escape(url)}" target="_blank" rel="noopener">'
+        f'<img src="data:image/png;base64,{image}" alt="{escape(label)}"></a>'
+    )
+
+
+def _explanation(key, heading, icon):
+    """Align each heading with its paragraph and any associated resource link."""
+    with st.container(horizontal=True, key=f"home_row_{key}"):
+        st.subheader(heading, icon=f":material/{icon}:", anchor=False)
+        return st.container(gap=None)
+
+
+def _topic(page, icon, title, description):
+    """Keep the title and its description in a single keyboard-accessible link."""
+    st.page_link(
+        page, label=f"**{title}** {description}", icon=f":material/{icon}:", width="stretch",
+    )
+
+
+def _scenario_charts(data):
+    """Two small extracts keep the landing page independent of the full scenario stores."""
+    template = (CONTENT / "home-chart.html").read_text(encoding="utf-8")
+    labels = {
+        "high": tr("Incentivi più alti"),
+        "base": tr("Scenario base"),
+        "low": tr("Incentivi più bassi"),
+    }
+    payload = {
+        "lang": language(), "start": data["start_year"], "labels": labels,
+        "year": tr("Anno simulato"),
+        "pause": tr("Metti in pausa l’alternanza"),
+        "play": tr("Riprendi l’alternanza"),
+        "charts": [
+            {
+                "title": tr("Produzione fotovoltaica"), "unit": tr("GWh all’anno"),
+                "show": tr("Mostra la produzione fotovoltaica"),
+                "series": data["pv"]["series"], "domain": [200, 1400],
+                "ticks": [400, 800, 1200], "decimals": 0,
+            },
+            {
+                "title": tr("Consumi per il riscaldamento"), "unit": tr("kWh/m² all’anno"),
+                "show": tr("Mostra i consumi per il riscaldamento"),
+                "series": data["heat"]["series"], "domain": [45, 70],
+                "ticks": [50, 60, 70], "decimals": 1,
+            },
+        ],
+    }
+    encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False).replace("<", r"\u003c")
+    st.html(template.replace("/*series*/", encoded), unsafe_allow_javascript=True)
+    st.html(
+        '<div class="seneca-legend">'
+        + "".join(f'<span class="seneca-{key}">{escape(text)}</span>' for key, text in labels.items())
+        + "</div>"
+    )
+
+
+st.set_page_config(page_title=f"{tr('Home')} · SEneCa")
+st.html(CONTENT / "home.css")
+# Original project logo from the header of https://sweet-sure.ch/
+st.html(
+    '<div class="seneca-masthead">'
+    + _logo_link("supsi.png", "SUPSI", SUPSI_URL)
+    + _logo_link("sweet-sure.png", "SWEET SURE", SURE_URL)
+    + '</div>'
 )
-st.markdown(
+data = json.loads((CONTENT / "home-scenarios.json").read_text(encoding="utf-8"))
+release = os.getenv("SENECA_DATA_RELEASE") or json.loads((ROOT / "data-release.json").read_text())["tag"]
+
+with st.container(horizontal=True, key="home_hero", vertical_alignment="top"):
+    with st.container(key="home_lead"):
+        st.title(tr("Scenari energetici per il Ticino al 2050"), anchor=False)
+        st.markdown(tr("**Esplora la transizione energetica con SEneCa, il simulatore sviluppato dalla SUPSI.**"))
+        st.caption(tr("Confronta gli effetti delle politiche pubbliche sulla produzione e sui consumi di energia, sulle emissioni e sui costi per le famiglie."))
+        with st.container(horizontal=True, key="home_actions", vertical_alignment="center"):
+            with st.container(width="content"):
+                st.html(
+                    '<a class="seneca-primary" href="#ambiti" target="_self">'
+                    + escape(tr("Esplora le simulazioni"))
+                    + '<span aria-hidden="true">↓</span></a>'
+                )
+            st.page_link("pages/0_Approccio_System_Dynamics.py", label=tr("Scopri la metodologia"))
+    if release == data["release"]:
+        with st.container(key="home_chart"):
+            _scenario_charts(data)
+
+with st.container(key="home_topics"):
+    st.header(tr("Scegli un ambito"), anchor="ambiti")
+    with st.container(horizontal=True, key="home_routes"):
+        _topic(
+            "pages/1_PV_e_Batterie.py", "light_mode", tr("PV e batterie"),
+            tr("Produzione solare, accumulo e autoconsumo."),
+        )
+        _topic(
+            "pages/2_Riscaldamento_e_Risanamento.py", "house", tr("Riscaldamento e risanamento"),
+            tr("Effetti dei risanamenti sui consumi e sulle emissioni."),
+        )
+        _topic(
+            "pages/3_Veicoli.py", "directions_car", tr("Veicoli"),
+            tr("Quota di auto elettriche ed emissioni di CO₂."),
+        )
+        _topic(
+            "pages/4_Elettricità.py", "bolt", tr("Elettricità"),
+            tr("Produzione locale e importazioni ora per ora."),
+        )
+
+intro = st.container(horizontal=True, key="home_intro")
+intro.markdown(
     tr("""
 **SEneCa** (Sistema Energetico Cantonale) è il simulatore con cui si esplora
 la transizione energetica ticinese. Mostra come le politiche e i fattori
@@ -97,15 +215,15 @@ fotovoltaico, risanamento degli edifici, mobilità elettrica, domanda di
 elettricità, costi per gli utenti ed equità tra distretti.
 """)
 )
-st.markdown(
+intro.markdown(
     tr("""
-Sviluppato da [**SUPSI**]({supsi_url}) nell'ambito del progetto **SURE — Sustainable and
+Sviluppato da [**SUPSI**]({supsi_url}) nell'ambito del progetto [**SURE**]({sure_url}) **— Sustainable and
 Resilient Energy for Switzerland**, il modello è uno strumento di analisi di
 scenari. Questa webapp lo rende consultabile: si provano nuove politiche o
 cambiamenti dei fattori esterni e si osserva come il sistema cantonale
 potrebbe evolvere, compresi gli effetti che si propagano da un settore
 all'altro.
-""", supsi_url=SUPSI_URL)
+""", supsi_url=SUPSI_URL, sure_url=SURE_URL)
 )
 
 with st.expander(tr("Contesto del progetto SURE"), expanded=False):
@@ -114,14 +232,12 @@ with st.expander(tr("Contesto del progetto SURE"), expanded=False):
 La transizione energetica svizzera non dipende soltanto dall'introduzione di
 tecnologie a basse emissioni: richiede che il sistema resti sicuro,
 economicamente sostenibile e socialmente accettabile lungo l'intero percorso.
-È la domanda a cui risponde il progetto **SURE — Sustainable and Resilient
+È la domanda a cui risponde il progetto [**SURE**]({sure_url}) **— Sustainable and Resilient
 Energy for Switzerland**, di cui il caso ticinese è la declinazione cantonale.
-""")
+""", sure_url=SURE_URL)
     )
 
-    col_ch, col_ti = info_cards(2, key="home_context")
-    with col_ch:
-        card_heading(tr("#### :earth_africa: SURE, livello nazionale"))
+    with _explanation("ch", tr("SURE, livello nazionale"), "map"):
         st.markdown(
             tr("""
 Consorzio del programma federale **SWEET** (Call 1-2020), dieci partner di
@@ -136,8 +252,7 @@ obiettivi ambientali, economici e sociali, quanto i percorsi siano vulnerabili
 agli shock e quali strategie reggano in una pluralità di futuri plausibili.
 """)
         )
-    with col_ti:
-        card_heading(tr("#### :round_pushpin: Il caso Ticino, WP13"))
+    with _explanation("ti", tr("Il caso Ticino, WP13"), "location_on"):
         st.markdown(
             tr("""
 Nella struttura federale svizzera gli obiettivi climatici sono definiti a
@@ -156,7 +271,7 @@ quindi una semplice regionalizzazione di dati nazionali.
 with st.expander(
     tr("Il modello SEneCa - Sistema Energetico Cantonale"), expanded=False,
 ):
-    st.info(
+    st.markdown(
         tr("""
 **Il modello simula, non prevede e non ottimizza.** Permette di formulare
 esperimenti *what-if*: si modificano politiche, regolamentazioni e ipotesi di
@@ -166,19 +281,20 @@ un unico percorso «corretto», ma nel fornire un ambiente trasparente in cui
 confrontare alternative e capire quali relazioni causali generano le differenze
 tra scenari.
 """),
-        icon=":material/lightbulb:",
     )
 
     st.markdown(
         tr("""Domande alle quali il modello può e non può contribuire:""")
     )
 
-    col_can, col_cannot = info_cards(2, key="home_scope")
+    col_can, col_cannot = explanation_columns(
+        "home_scope",
+        (tr("Può contribuire a rispondere a"), "check_circle"),
+        (tr("Non è destinato a"), "block"),
+    )
     with col_can:
-        st.markdown(tr(":green-badge[:material/check_circle: Può contribuire a rispondere a]"))
         st.markdown(tr("\n".join(f"- {tr(item)}" for item in CAN_ANSWER)))
     with col_cannot:
-        st.markdown(tr(":red-badge[:material/block: Non è destinato a]"))
         st.markdown(tr("\n".join(f"- {tr(item)}" for item in CANNOT_ANSWER)))
 
 with st.expander(tr("Perché una web application"), expanded=False):
@@ -194,110 +310,62 @@ modello, lo rende utilizzabile.
 """)
     )
 
-    for col, (icon, title, body) in zip(info_cards(3, key="home_advantages"), WEBAPP_ADVANTAGES):
-        with col:
-            card_heading(tr('#### {v0} {v1}', v0=icon, v1=tr(title)))
+    for index, (icon, title, body) in enumerate(WEBAPP_ADVANTAGES):
+        with _explanation(index, tr(title), icon):
             st.markdown(tr(body))
 
 with st.expander(tr("Vuoi saperne di più?"), expanded=False):
-    with st.container(horizontal=True, key="home_links"):
-        col_link, col_doc, col_code = (st.container(border=True) for _ in range(3))
-    with col_link:
-        card_heading(tr("#### :material/link: Il progetto SWEET SURE"))
+    with _explanation("link", tr("Il progetto SWEET SURE"), "link"):
         st.markdown(
             tr("Consorzio, partner di ricerca, pubblicazioni e risultati a livello "
             "nazionale sul sito ufficiale del progetto.")
         )
-        st.link_button(tr("Vai a sweet-sure.ch"), SURE_URL)
-    with col_doc:
-        card_heading(tr("#### :material/menu_book: Documentazione tecnica"))
+        st.link_button(
+            tr("Vai a sweet-sure.ch"), SURE_URL,
+            type="tertiary", icon=":material/north_east:", icon_position="right",
+        )
+    with _explanation("doc", tr("Documentazione tecnica"), "menu_book"):
         st.markdown(
             tr("Struttura del modello, formulazioni matematiche, dati di input, "
-            "calibrazione, architettura della web app e limitazioni (102 pagine).")
+            "calibrazione, architettura della web app e limitazioni.")
         )
-        if DOCUMENTATION.exists():
+        lang = language()
+        localized = DOCS_SITE / lang
+        if (DOCS_SITE / "index.html").is_file() and (localized / "index.html").is_file():
+            st.link_button(
+                tr("Consulta la documentazione online"), f"/docs/{lang}/",
+                type="tertiary", icon=":material/north_east:", icon_position="right",
+            )
+            pdf = localized / f"SEneCa_documentation_{lang.upper()}.pdf"
+        else:
+            pdf = LEGACY_PDF
+        if pdf.is_file():
             st.download_button(
                 tr("Scarica la documentazione (PDF)"),
-                data=_documentation_bytes(str(DOCUMENTATION)),
-                file_name=DOCUMENTATION.name,
+                data=_documentation_bytes(str(pdf), pdf.stat().st_mtime_ns),
+                on_click="ignore",
+                file_name=pdf.name,
                 mime="application/pdf",
+                type="tertiary", icon=":material/download:", icon_position="right",
             )
         else:
             st.caption(tr("Documentazione non trovata."))
-    with col_code:
-        card_heading(tr("#### :material/code: Codice sorgente"))
+    with _explanation("code", tr("Codice sorgente"), "code"):
         st.markdown(tr("Consulta il codice di SEneCa, le istruzioni per eseguire il modello e le versioni pubblicate."))
-        st.link_button(tr("Esplora il codice su GitHub"), REPOSITORY_URL)
+        st.link_button(
+            tr("Esplora il codice su GitHub"), REPOSITORY_URL,
+            type="tertiary", icon=":material/north_east:", icon_position="right",
+        )
 
-st.html(
-    """
-    <style>
-    /* Share title, description and action rows even when translations wrap. */
-    .st-key-home_links {
-        container: home-links / inline-size;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        align-items: stretch;
-    }
-    .st-key-home_links > [data-testid="stLayoutWrapper"] {
-        display: contents;
-    }
-    .st-key-home_links > [data-testid="stLayoutWrapper"] > .stVerticalBlock {
-        display: grid;
-        grid-row: span 3;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto 1fr auto;
-        grid-template-rows: subgrid;
-        align-items: stretch;
-    }
-    /* Let a two-line label set the height for all actions in its row. */
-    .st-key-home_links :is(.stLinkButton, .stDownloadButton),
-    .st-key-home_links :is(.stLinkButton, .stDownloadButton) > :is(a, button) {
-        height: 100%;
-        text-wrap: balance;
-    }
-    @container home-links (width < 48rem) {
-        .st-key-home_links > [data-testid="stLayoutWrapper"] > .stVerticalBlock {
-            grid-column: 1 / -1;
-        }
-    }
-    div.st-key-scopri_metodologia button {
-        background-color: #FFF1E6 !important;
-        color: #98420C !important;
-        border: 2px solid #E87722 !important;
-    }
-    div.st-key-scopri_metodologia button:hover,
-    div.st-key-scopri_metodologia button:focus {
-        background-color: #FDE0CC !important;
-        color: #98420C !important;
-        border: 2px solid #E87722 !important;
-    }
-    div.st-key-esplora_simulazioni button {
-        background-color: #E8EEFF !important;
-        color: #0D4CF6 !important;
-        border: 2px solid #0D4CF6 !important;
-    }
-    div.st-key-esplora_simulazioni button:hover,
-    div.st-key-esplora_simulazioni button:focus {
-        background-color: #D6E0FF !important;
-        color: #0D4CF6 !important;
-        border: 2px solid #0D4CF6 !important;
-    }
-    </style>
-    """
-)
-col_metodo, col_sim = st.columns(2)
-with col_metodo:
-    if st.button(
-        tr("Scopri la metodologia"),
-        key="scopri_metodologia",
-        width="stretch",
-    ):
-        st.switch_page("pages/0_Approccio_System_Dynamics.py")
-with col_sim:
-    if st.button(
-        tr("Esplora le simulazioni"),
-        key="esplora_simulazioni",
-        width="stretch",
-    ):
-        st.switch_page("pages/1_PV_e_Batterie.py")
+with st.container(key="home_funding"):
+    st.header(tr("Contesto e finanziamenti"), anchor=False)
+    with st.container(horizontal=True, key="home_credits"):
+        with st.container():
+            st.markdown(tr("Il progetto SURE è coordinato dal Paul Scherrer Institut e finanziato dall’Ufficio federale dell’energia (UFE) attraverso il programma SWEET (contratto n. SI/502266-01)."))
+            st.markdown(tr("Lo sviluppo di SEneCa ha beneficiato anche del sostegno della Fondazione Aldo e Cele Daccò attraverso il finanziamento dell’Area strategica transdisciplinare [LowCarbon](https://www.supsi.ch/tlcs) della SUPSI."))
+        with st.container():
+            st.markdown(f"[{tr('Dati delle simulazioni')} {release.removeprefix('data-')} ↗]({REPOSITORY_URL}/releases/tag/{release})")
+            if release == data["release"]:
+                st.markdown(tr("pubblicati il 15 novembre 2026"))
+                st.markdown(tr("Calibrazione del modello dell’11 novembre 2026"))
+            st.markdown(SUPSI_PRIVACY_LINK)

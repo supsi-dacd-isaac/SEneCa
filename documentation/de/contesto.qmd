@@ -1,0 +1,98 @@
+# Zweck, Kontext und Systemgrenzen des Modells {#sec-scopo-contesto-e-perimetro-del-modello}
+
+## Kontext des SURE-Projekts {#sec-contesto}
+
+Die Energiewende in der Schweiz verändert grundlegend, wie Energie erzeugt, verteilt und verbraucht wird. Um die nationalen Klimaziele zu erreichen, braucht es neben neuen emissionsarmen Technologien ein Energiesystem, das während des gesamten Übergangs die Versorgungssicherheit, die wirtschaftliche Tragfähigkeit, einen verantwortungsvollen Umgang mit natürlichen Ressourcen und die gesellschaftliche Akzeptanz gewährleistet.
+
+Hier setzt das Projekt SURE – Sustainable and Resilient Energy for Switzerland an. Es untersucht Nachhaltigkeit und Resilienz der Schweizer Energiewende gemeinsam. Übergeordnetes Ziel von SURE ist es, mögliche Wege zu einer emissionsarmen Wirtschaft zu analysieren. Dabei berücksichtigt das Projekt die Auswirkungen auf die Umwelt, die Nutzung natürlicher Ressourcen, die öffentliche Gesundheit, wirtschaftliche Kosten und Nutzen, die Versorgungssicherheit und das gesellschaftliche Wohlergehen im Zusammenhang. Es verbindet verschiedene Energiemodelle und quantitative Methoden, um langfristige Szenarien zu entwickeln und zu bewerten. Dazu gehören auch unerwartete Ereignisse oder Störungen, die den Verlauf der Energiewende verändern könnten.
+
+Neben möglichen künftigen Konfigurationen des Energiesystems untersucht SURE folgende Fragen.
+
+- Welche Prozesse könnten zu diesen Konfigurationen führen?
+- Welche Zielkonflikte können zwischen Umwelt, Wirtschaft und Gesellschaft entstehen?
+- Wie anfällig sind die verschiedenen Entwicklungspfade für Schocks und äussere Einflüsse?
+- Welche Strategien liefern unter verschiedenen plausiblen künftigen Bedingungen weiterhin zufriedenstellende Ergebnisse?
+
+### Rolle der Tessiner Fallstudie {#sec-caso-studio}
+
+Die Fallstudie zum Kanton Tessin entsteht im Work Package 13 des Projekts SURE. Sie verknüpft den auf nationaler Ebene entwickelten Analyserahmen mit den konkreten Bedürfnissen der regionalen Energieplanung. Ausgangspunkt ist der föderale Aufbau der Schweiz. Der Bund legt die übergeordneten Klima- und Energieziele fest, während die Kantone über wichtige Kompetenzen bei der Umsetzung der Massnahmen verfügen.
+
+Die kantonalen Behörden müssen aus den nationalen Zielen Wege zur Dekarbonisierung ableiten, die mit den örtlichen Gegebenheiten, den verfügbaren Ressourcen und Infrastrukturen, den institutionellen Zuständigkeiten und dem Grad der politischen und gesellschaftlichen Akzeptanz vereinbar sind. Dazu brauchen sie Instrumente, die sowohl mit der Entwicklung des nationalen Energiesystems im Einklang stehen als auch die Besonderheiten des Tessins abbilden. Genau diese Verbindung schafft die Fallstudie WP13. Sie ergänzt die nationalen Modelle um ein Instrument, das auf die Fragen regionaler Entscheidungsträger ausgerichtet ist.
+
+Das kantonale Modell entstand in einem Beteiligungsprozess mit regelmässigen Treffen einer Gruppe von Akteuren, die ein starkes Interesse am kantonalen Energiesystem haben und grossen Einfluss darauf ausüben. Sie wirkten schrittweise an der Problemdefinition, der Bestimmung der wichtigsten Variablen, der Diskussion von Szenarien und Schocks sowie der Auswahl der Kennzahlen mit und beurteilten die Annahmen und das simulierte Systemverhalten. Ziel dieses Vorgehens ist es, die technischen Darstellungsmöglichkeiten des Modells besser auf den tatsächlichen Informationsbedarf für Entscheidungen abzustimmen. Das Modell geht damit über eine Regionalisierung nationaler Daten und Szenarien hinaus. Es orientiert sich an den institutionellen, infrastrukturellen, räumlichen und sozialen Gegebenheiten des Kantons Tessin.
+
+### Das Modell als Entscheidungshilfe für die öffentliche Hand {#sec-supporto}
+
+SEneCa dient der Szenarioanalyse und unterstützt fundierte Entscheidungen. Es soll weder die künftige Entwicklung des Energiesystems präzise vorhersagen noch automatisch eine optimale Politik bestimmen. Mit dem Modell lassen sich Was-wäre-wenn-Experimente durchführen. Dazu werden politische Massnahmen, Vorschriften, technologische Voraussetzungen und Annahmen zu den Rahmenbedingungen variiert und ihre Auswirkungen im Zeitverlauf beobachtet.
+
+Die Darstellung der Wechselwirkungen zwischen den Sektoren ermöglicht es, indirekte Effekte zu untersuchen, die sonst schwer abzuschätzen wären. Beispielsweise verändern Wärmepumpen und Elektrofahrzeuge mit zunehmender Verbreitung die Stromnachfrage. Der Ausbau der Photovoltaik verringert den Strombezug aus dem Netz. Diese Veränderungen können die Verteilkosten und Strompreise beeinflussen und damit wiederum künftige Entscheidungen für eine Technologie. Ebenso kann die Wirksamkeit von Förderbeiträgen neben ihrer Höhe auch von der Art ihrer Finanzierung und der Entwicklung der jeweiligen Bemessungsgrundlage abhängen.
+
+Das Modell unterstützt damit folgende Aufgaben.
+
+- Unterschiedliche Kombinationen politischer Instrumente vergleichen.
+- Wechselwirkungen zwischen Förderung, Besteuerung und Regulierung untersuchen.
+- Mögliche unerwartete Folgen erkennen.
+- Zielkonflikte zwischen Emissionen, Verbrauch, Kosten, Technologieverbreitung, Selbstversorgung und Verteilungswirkungen aufzeigen.
+- Strategien ermitteln, die unter unterschiedlichen plausiblen künftigen Bedingungen weiterhin akzeptable Ergebnisse erzielen.
+
+Diese explorative Funktion entspricht den Zielen der Tessiner Fallstudie. Das Modell minimiert oder maximiert keine Zielfunktion und setzt keine vollständige Kenntnis der Zukunft durch die Akteure voraus. Es simuliert die dynamische Entwicklung des Systems und erlaubt es, die Ergebnisse unterschiedlicher politischer Massnahmen und äusserer Bedingungen zu vergleichen. Damit kann es die Diskussion zwischen Verwaltungen, Energieunternehmen, Forschenden und weiteren Interessengruppen unterstützen. Es legt die Annahmen hinter den Entscheidungen offen und verdeutlicht die Kausalzusammenhänge zwischen den Massnahmen und den beobachteten Ergebnissen.
+
+Der wesentliche Nutzen des Modells liegt darin, einen strukturierten, transparenten Rahmen für die Prüfung von Alternativen zu schaffen. Darin lassen sich die Gründe für Unterschiede zwischen Szenarien nachvollziehen und die Robustheit möglicher kantonaler Strategien prüfen, ohne einen einzigen Weg als «richtig» vorzugeben.
+
+## Warum eine Webanwendung {#sec-motivazione}
+
+Das Modell SEneCa (Sistema Energetico Cantonale) wurde in Vensim als Simulationsinstrument zur Analyse der kantonalen Energiewende entwickelt. Die direkte Nutzung setzt Kenntnisse des internen Aufbaus und Zugang zur entsprechenden Softwareumgebung voraus. Die Webanwendung (<https://seneca2050.isaac.supsi.ch/>) macht die Analysemöglichkeiten des Modells auch Personen ohne Fachkenntnisse zugänglich, die dadurch nicht direkt mit den Simulationsdateien arbeiten müssen.
+
+Eine geführte Benutzeroberfläche ermöglicht es, Szenarien durch Änderung ausgewählter Massnahmen und Annahmen zu definieren, Simulationen zu starten und die Ergebnisse anhand standardisierter Kennzahlen und Darstellungen zu vergleichen. Insbesondere lassen sich Kombinationen aus Förderung und Regulierung vergleichen, unterschiedliche technologische und wirtschaftliche Annahmen untersuchen und ihre Auswirkungen auf Verbrauch, Emissionen, Technologieverbreitung, Kosten und Energieerzeugung bewerten.
+
+Die Webanwendung dient als Zugang zum Modell und zur Vermittlung der Ergebnisse. Sie beschränkt Änderungen auf die für die Analyse relevanten Eingaben, automatisiert die Simulationen und stellt die Ergebnisse leicht verständlich dar. Gegenüber der direkten Nutzung von Vensim bietet sie damit drei wesentliche Vorteile.
+
+- Für die Ausführung des Modells sind weniger technische Kenntnisse erforderlich.
+- Szenarien lassen sich einfacher und reproduzierbar festlegen.
+- Personen mit unterschiedlichem Fachwissen können die Ergebnisse leichter vergleichen und diskutieren.
+
+## Ziele der Dokumentation {#sec-obiettivi}
+
+Diese Dokumentation dient als technische Referenz für das Verständnis und die Nutzung des SEneCa-Modells und der zugehörigen Webanwendung. Sie behandelt folgende Themen.
+
+- Konzeptioneller Aufbau und Berechnungsstruktur des Modells
+- Wichtigste Module, Kausalzusammenhänge und mathematische Formulierungen
+- Eingabedaten, Quellen und Initialisierungsverfahren
+- Technologische, wirtschaftliche und verhaltensbezogene Annahmen und Parameter
+- Kalibrierungsverfahren
+- Softwareimplementierung und Einbindung in die Webanwendung
+- Wichtigste Annahmen und Einschränkungen
+
+Der folgende Abschnitt grenzt den Analysebereich des Modells ab und erläutert, welche Fragen sich mit den Simulationen untersuchen lassen und welche ausserhalb des Anwendungsbereichs liegen.
+
+## Fragen, zu deren Beantwortung das Modell beitragen kann {#sec-scope-model}
+
+SEneCa dient der Analyse langfristiger Szenarien. Die Ergebnisse sind daher vor allem im Vergleich zu interpretieren. Ziel ist es, zu verstehen, wie unterschiedliche Annahmen, politische Massnahmen und Rahmenbedingungen die Entwicklung des kantonalen Energiesystems gegenüber einem Referenzszenario oder anderen Alternativen verändern können.
+
+Das Modell kann beispielsweise zur Beantwortung folgender Fragen beitragen.
+
+- Wie können sich Photovoltaik, Wärmepumpen, Sanierungsmassnahmen, Batterien und Elektrofahrzeuge unter verschiedenen regulatorischen Bedingungen langfristig verbreiten?
+- Wie können unterschiedliche Kombinationen von Förderbeiträgen, Abgaben, Netzzuschlägen und Vorschriften die Verbreitung der Technologien beeinflussen?
+- Wie kann die Elektrifizierung von Heizung und Verkehr die kantonale Stromnachfrage und deren Verteilung auf die Sektoren verändern?
+- Wie können zunehmende dezentrale Erzeugung und steigender Eigenverbrauch den Netzbezug, die Verteilkosten und den Strompreis beeinflussen?
+- Wie können sich die kantonale Stromerzeugung, Importe, Exporte und der Selbstversorgungsgrad unter verschiedenen Angebots- und Nachfrageszenarien entwickeln?
+- Welche Wechselwirkungen können zwischen politischen Instrumenten und ihrer Finanzierung entstehen, etwa zwischen PV-Förderung und Netzzuschlägen oder zwischen CO$_2$-Abgabe, Gebäudeprogramm und kantonalen Ausgaben?
+- Wie können sich unterschiedliche Massnahmenkombinationen auf Energieverbrauch, Emissionen, Kosten für die Nutzerinnen und Nutzer und Indikatoren der Verteilungsgerechtigkeit auswirken?
+- Welche räumlichen Unterschiede können sich zwischen den Bezirken aufgrund des Gebäudebestands, der Technologieverbreitung und der örtlichen Gegebenheiten ergeben?
+
+Darüber hinaus lassen sich die Mechanismen untersuchen, die zu diesen Ergebnissen führen. Mit dem System-Dynamics-Ansatz lassen sich die Rückkopplungen zwischen Technologieübernahme, Energienachfrage, Preisen, Infrastrukturkosten und verfügbaren öffentlichen Mitteln nachverfolgen. Bei abweichenden Ergebnissen zweier Szenarien kann somit auch untersucht werden, welche Kausalzusammenhänge zu den Unterschieden beitragen.
+
+**Fragen ausserhalb des Anwendungsbereichs des Modells.**
+
+Das Modell ist nicht für Punktprognosen ausgelegt. Die simulierten Werte für 2030, 2040 oder 2050 ergeben sich aus den Annahmen und Zusammenhängen des jeweiligen Szenarios. Sie beschreiben keinen Zustand, den das Energiesystem zwangsläufig erreichen wird. Insbesondere ist das Modell für folgende Aufgaben nicht vorgesehen.
+
+- Das genaue Jahr oder die exakte Zahl künftiger Installationen vorhersagen.
+- Durch Minimierung einer Zielfunktion automatisch die «optimale» Kombination von Technologien oder politischen Massnahmen ermitteln.
+- Individuelle Entscheidungen einzelner Haushalte, Unternehmen oder Gebäudeeigentümer abbilden.
+- Einzelne Gebäude technisch und wirtschaftlich bewerten oder bestimmte Anlagen im Detail dimensionieren.
+- Die lokale elektrotechnische Machbarkeit anhand von Lastflüssen, Engpässen, Spannungen oder Kapazitäten einzelner Leitungen oder Transformatoren prüfen.
+- Den operativen Strommarktbetrieb oder die Einsatzplanung einzelner Kraftwerke (Unit Commitment) simulieren.
+- Makroökonomische Veränderungen, den Strukturwandel der Industrie oder konjunkturbedingte Nachfrageveränderungen endogen abbilden.
+- Nichtenergetische Folgen wie Beschäftigungseffekte, makroökonomische Auswirkungen oder Verteilungswirkungen auf der Ebene einzelner Haushalte im Detail schätzen.
+
+Diese Abgrenzungen stellen die Bedeutung der genannten Aspekte nicht infrage. Sie geben den Rahmen für die Interpretation der Modellergebnisse vor. Abschnitt [-@sec-limitations] erörtert die wichtigsten Annahmen und Einschränkungen der einzelnen Darstellungen im Detail.

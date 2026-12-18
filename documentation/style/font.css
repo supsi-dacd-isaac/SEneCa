@@ -1,0 +1,26 @@
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("vendor/source-sans-3-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+
+/* The sidebars change the available measure independently of the viewport. */
+@media screen {
+  main > section.level2 {
+    container: chapter / inline-size;
+  }
+
+  @container chapter (min-width: 36rem) {
+    /* Quarto also wraps standalone equations and bold subheadings in paragraphs. */
+    section > p:not(:has(> [id^="eq-"], > .math.display:only-child, > strong:only-child)) {
+      text-align: justify;
+      text-align-last: left;
+      line-height: 1.68;
+      -webkit-hyphens: auto;
+      hyphens: auto;
+      hyphenate-limit-chars: 6 3 3;
+    }
+  }
+}

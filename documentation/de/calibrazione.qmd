@@ -1,0 +1,175 @@
+# Kalibrierung {#sec-calibrazione}
+
+## Allgemeiner Ansatz {#sec-impostazione-generale}
+
+Das SEneCa-Modell enthält zwei Kategorien von Parametern. Zur ersten gehören beobachtbare oder dokumentierte technische und wirtschaftliche Grössen wie Investitionskosten, Wirkungsgrade, Nutzungsdauern, Flächen und Tarife. Sie werden direkt aus den in Kapitel [-@sec-dati-input] beschriebenen Quellen übernommen und bei der Kalibrierung nicht verändert. Zur zweiten Kategorie gehören die Verhaltensparameter der Nutzenfunktionen in den Modulen für diskrete Entscheidungen aus Kapitel [-@sec-descrizione-moduli]. Diese Parameter werden durch Vergleich des simulierten Verhaltens mit beobachteten historischen Zeitreihen geschätzt.
+
+Die Kalibrierung beruht auf jährlichen Beobachtungen von 2011 bis 2025. Bei Batterien und Fahrzeugen reichen die verfügbaren Daten bis 2024, der Zeitraum ist daher 2011–2024. Die Kalibrierung erfolgt in zwei Schritten. Zunächst werden die Module bereichsweise kalibriert. Die Bereiche umfassen Photovoltaik, Wärmepumpen und Heizsysteme, Batteriespeicher, Sanierung, Fahrzeuge, Photovoltaik im Nichtwohnbereich und die Energiekomponente des Strompreises. Die Zielfunktion jedes Bereichs ist die Summe der Log-Likelihoods über die jeweiligen Schichten und Jahre. Eng gekoppelte Bereiche wie Photovoltaik und Wärmepumpen werden bereits in dieser Phase gemeinsam kalibriert. Im zweiten Schritt dienen die ermittelten Parameter als Ausgangspunkt einer gemeinsamen Kalibrierung. Die Zielfunktion summiert die Log-Likelihoods aller Bereiche mit gleichem Gewicht. Damit berücksichtigt die Schätzung jedes Parameters die Rückkopplungen zwischen den Modulen.
+
+## Beobachtungsdaten und Anpassungskriterien {#sec-dati-osservati}
+
+Tabelle [-@tbl-calibration-targets] zeigt die als Referenz verwendeten Beobachtungsreihen und die zugehörigen statistischen Kriterien. Für alle jährlichen Zubaugrössen wird die Log-Likelihood maximiert. Bei binären Entscheidungen ist sie binomial, bei der Wahl zwischen mehreren Alternativen multinomial und für die Anzahl der Anlagen im Nichtwohnbereich negativ binomial. Erfasst wird die Anzahl diskreter Entscheidungen. Die Likelihood gewichtet jedes Jahr anhand der Zahl der beobachteten Entscheidungen, unabhängig von der Skala der Variablen. Nur die Energiekomponente des Strompreises ist keine Zählgrösse. Hier wird die Summe der quadrierten relativen Abweichungen minimiert.
+
+| Beobachtete Grösse | Aufschlüsselung | Zeitraum | Kriterium |
+| -------------------------------- | -------------------------------- | ----------- | ------------------------- |
+| Jährliche PV-Neuinstallationen in Wohngebäuden | Gebäudetyp, Bezirk, Effizienz, Wärmepumpe vorhanden | 2011–2025 | Binomiale Likelihood |
+| Jährliche Wärmepumpen-Neuinstallationen | Gebäudetyp, Bezirk, Effizienz, PV vorhanden | 2011–2025 | Binomiale Likelihood |
+| Jährlich installierte Heizsysteme | Technologie $j \in J$ | 2011–2025 | Multinomiale Likelihood |
+| Jährlich neue Speicher in Wohngebäuden | Gebäudetyp, Bezirk | 2011–2024 | Binomiale Likelihood |
+| Jährliche Sanierungen | Ausgangs- und Zieleffizienz, Gebäudetyp | 2011–2025 | Multinomiale Likelihood |
+| Jährliche Fahrzeugzulassungen | Bezirk, Antrieb | 2011–2024 | Multinomiale Likelihood |
+| Neue PV-Anlagen im Nichtwohnbereich (Anzahl pro Jahr) | Leistungsklasse | 2011–2025 | Negative binomiale Likelihood |
+| Mittlere Energiekomponente des Strompreises | Kantonal, jährlich | 2011–2025 | Kleinste Quadrate der Verhältnisabweichung |
+
+: Beobachtungsreihen für die Kalibrierung und jeweiliges Anpassungskriterium. {#tbl-calibration-targets}
+
+### Likelihood für binäre Entscheidungen {#sec-likelihood-binary}
+
+Bei Photovoltaik und Wärmepumpen in Wohngebäuden sowie bei Speichern ist die Entscheidung binär. In jedem Jahr erhält ein geeignetes Gebäude die Technologie oder nicht. Dabei bezeichnet $s$ eine Kalibrierungsschicht (Gebäudetyp, Bezirk oder Effizienz), $A_{s,t}$ die beobachtete Anzahl Installationen im Jahr $t$, $N_{s,t}$ die Anzahl Gebäude, die im selben Jahr vor der Entscheidung stehen, und $p_{s,t}$ die vom binären Logit-Modell berechnete Installationswahrscheinlichkeit. Der Beitrag zur Log-Likelihood beträgt
+
+$$
+\ell_{s,t} = A_{s,t}\,\ln p_{s,t}
++ \left(N_{s,t}-A_{s,t}\right)\ln\!\left(1-p_{s,t}\right),
+$$ {#eq-loglik-binomiale}
+
+und die Zielfunktion der Schicht ist die Summe über die Jahre des Kalibrierungszeitraums.
+
+$$
+\mathcal{L}_{s} = \sum_{t} \ell_{s,t}.
+$$ {#eq-loglik-binomiale-somma}
+
+Der zweite Term in ([-@eq-loglik-binomiale]) ist wesentlich. Er bestraft Parameterkonfigurationen, die die Bereitschaft zur Installation überschätzen. Beim alleinigen Vergleich der Anzahl Installationen ginge diese Information verloren. Bei Photovoltaik ist $N_{s,t}$ die beobachtete Anzahl Gebäude der Schicht ohne Anlage. Bei Batteriespeichern ist es die beobachtete Anzahl neuer PV-Anlagen ohne Batterie. Bei Wärmepumpen geht es um den Heizungsersatz. Hier ist $N_{s,t}$ die beobachtete Anzahl Heizungswechsel in der Schicht und $p_{s,t}$ der simulierte Wärmepumpenanteil an diesen Wechseln. Die PV-Kalibrierung nutzt mehrere sich überschneidende Randverteilungen (Gebäudetyp, Bezirk, Effizienz, Vorhandensein einer Wärmepumpe). Jede Installation trägt zu mehreren Schichten bei. Die Zielfunktion ist damit eine zusammengesetzte Likelihood. Sie eignet sich zur Parameterschätzung, lässt sich aber nicht als Likelihood eines einzigen statistischen Modells interpretieren. Dasselbe gilt für Wärmepumpen und Batteriespeicher.
+
+### Likelihood für multinomiale Entscheidungen {#sec-likelihood-multinomial}
+
+Bei der Wahl aus allen Heiztechnologien, bei Sanierungen und bei Fahrzeugen ist die Entscheidung multinomial. Die Entscheidungseinheit wählt eine von mehreren einander ausschliessenden Alternativen. Bezeichnet $n_{j,s,t}$ die beobachtete Anzahl der Entscheidungen für Alternative $j$ und $\rho_{j,s,t}$ den entsprechenden Anteil aus dem multinomialen Logit-Modell, so beträgt der Beitrag
+
+$$
+\ell_{s,t} = \sum_{j \in J} n_{j,s,t}\,\ln \rho_{j,s,t}.
+$$ {#eq-loglik-multinomiale}
+
+Bei einer Sanierung kann ein Gebäude nur in derselben Energieklasse bleiben oder in eine bessere wechseln. Für jede Ausgangsklasse $c$ und jeden Gebäudetyp $b$ wird daher eine separate Likelihood über die zulässigen Zielklassen definiert.
+
+$$
+\ell^{\mathrm{RET}}_{c,b,t}
+= \sum_{c' \succeq c} R_{c \rightarrow c',\,b,\,t}\;
+\ln \mathrm{MS}_{c \rightarrow c',\,b,\,t},
+$$ {#eq-loglik-retrofit}
+
+Dabei ist $R_{c \rightarrow c',b,t}$ die beobachtete Anzahl der Gebäude, die von Klasse $c$ in Klasse $c'$ wechseln, und $\mathrm{MS}$ der simulierte Anteil desselben Übergangs. Die Relation $c' \succeq c$ schliesst den Verbleib in der Ausgangsklasse ein. Dieser steht für das Ausbleiben der Sanierung.
+
+Für Fahrzeuge gilt entsprechend
+
+$$
+\ell^{\mathrm{V}}_{d,t}
+= \sum_{v} n_{v,d,t}\, \ln\!\rho_{v,d,t}
+$$ {#eq-loglik-veicoli}
+
+### Negative binomiale Likelihood {#sec-likelihood-binomiale-negativa}
+
+Bei Anlagen im Nichtwohnbereich ist keine Grundgesamtheit potenzieller Nutzer definiert. Verfügbar ist jedoch die jährliche Anzahl neuer Anlagen je Leistungsklasse. Die Kalibrierung maximiert eine negative binomiale Likelihood, die der Überdispersion der Zähldaten Rechnung trägt.
+
+$$
+\ell^{NR}_{k,t} = \ln\Gamma(y_{k,t}+\kappa_k) - \ln\Gamma(\kappa_k) - \ln\Gamma(y_{k,t}+1) + \kappa_k \ln\frac{\kappa_k}{\kappa_k+\mu_{k,t}} + y_{k,t}\ln\frac{\mu_{k,t}}{\kappa_k+\mu_{k,t}}
+$$ {#eq-c5-6}
+
+Dabei ist $y_{k,t}$ die beobachtete Anzahl neuer Anlagen der Klasse $k$ im Jahr $t$, $\mu_{k,t}$ die simulierte Anzahl und $\kappa_k$ der Streuungsparameter der Klasse.
+
+### Kriterium der kleinsten Quadrate {#sec-minimi-quadrati}
+
+Die mittleren Kosten des importierten Stroms lassen sich in der vom Modell benötigten Auflösung nicht direkt beobachten und werden daher als freier Parameter behandelt. Sie gehen als Abweichung $\Delta^{\mathrm{imp}}$ von der historischen Zeitreihe der Importpreise ein. Massgebend für die Zielfunktion ist das *Verhältnis* zwischen simulierter und beobachteter Energiekomponente anstelle der absoluten Differenz.
+
+$$
+\mathcal{S}^{\mathrm{E}}
+= \sum_{t}
+\left(\frac{\bar{p}^{\,\mathrm{E}}_{t}}
+{\bar{p}^{\,\mathrm{E,mkt}}_{t}} - 1\right)^{2},
+$$ {#eq-ls-energy}
+
+Dabei sind $\bar{p}^{\,\mathrm{E}}_{t}$ die gewichteten mittleren Kosten aus dem Dispatch, berechnet als Quotient aus den gesamten Stromkosten und der Gesamtnachfrage der Bezirke, und $\bar{p}^{\,\mathrm{E,mkt}}_{t}$ der entsprechende beobachtete Marktwert. Durch die Normierung ist das Kriterium vom absoluten Preisniveau unabhängig und daher auch zwischen Jahren mit sehr unterschiedlichen Marktbedingungen wie 2023 und 2024 vergleichbar. Bei der gemeinsamen Kalibrierung geht der Term mit negativem Vorzeichen in dieselbe Zielfunktion wie die Log-Likelihoods ein.
+
+## Numerische Aspekte {#sec-aspetti-numerici}
+
+Die Optimierung verwendet den in Vensim DSS implementierten Powell-Algorithmus. Er benötigt keine Ableitungen der Zielfunktion, die bei einem Simulationsmodell nicht analytisch vorliegen. Unter- und Obergrenzen beschränken die Suche für jeden Parameter auf einen plausiblen Bereich. Bei wirtschaftlichen Koeffizienten berücksichtigen sie auch das erwartete Vorzeichen. So dürfen die Gewichte der Kostenvariablen (annualisierte Kosten der Heizsysteme und Fahrzeuge) höchstens null betragen, das Gewicht der Rendite einer PV-Investition hingegen mindestens null. Eine geringere Wirtschaftlichkeit reduziert damit stets die Wahlwahrscheinlichkeit. Für die gemeinsame Kalibrierung ergibt sich die Gesamtzielfunktion
+
+$$
+\mathcal{L} = \mathcal{L}^{PV} + \mathcal{L}^{HP} + \mathcal{L}^{HS} + \mathcal{L}^{BAT} + \mathcal{L}^{RET} + \mathcal{L}^{V} + \mathcal{L}^{NR} - S^{E},
+$$ {#eq-c5-8}
+
+wobei jeder Term die Summe über die Jahre des Kalibrierungszeitraums des jeweiligen Bereichs darstellt.
+
+|  | $r^2$ PV | $r^2$ HP |
+| ------------------------------------------------------------- | ------------------- | ------------------- |
+| *(a) Nach Gebäudetyp* |  |  |
+| SFH | 0.947 | 0.652 |
+| DFH | 0.931 | 0.742 |
+| MFH | 0.936 | 0.780 |
+| *(b) Nach Energieeffizienzklasse* |  |  |
+| Sehr niedrig | 0.962 | 0.776 |
+| Niedrig | 0.958 | 0.648 |
+| Mittel | 0.922 | 0.710 |
+| Hoch | 0.899 | 0.664 |
+| Sehr hoch | 0.878 | 0.550 |
+| *(c) Nach Bezirk* |  |  |
+| Bellinzona | 0.948 | 0.654 |
+| Blenio | 0.851 | 0.698 |
+| Leventina | 0.892 | 0.732 |
+| Locarno | 0.964 | 0.708 |
+| Lugano | 0.936 | 0.665 |
+| Mendrisio | 0.914 | 0.731 |
+| Riviera | 0.884 | 0.719 |
+| Vallemaggia | 0.865 | 0.749 |
+
+: Bestimmtheitsmass $r^2$ für die jährlichen Neuinstallationen von PV-Anlagen und Wärmepumpen. {#tbl-calib-r2-pv-hp}
+
+|  | $r^2$ Batteriespeicher |
+| ---------------------------------------------------- | ------------------------------------------------ |
+| *(a) Nach Gebäudetyp* |  |
+| SFH/DFH | 0.946 |
+| MFH | 0.897 |
+| *(b) Nach Bezirk* |  |
+| Bellinzona | 0.949 |
+| Blenio | 0.935 |
+| Leventina | 0.945 |
+| Locarno | 0.944 |
+| Lugano | 0.945 |
+| Mendrisio | 0.942 |
+| Riviera | 0.940 |
+| Vallemaggia | 0.930 |
+|  | $r^2$ PV im Nichtwohnbereich |
+| *Nach Leistungsklasse* |  |
+| $30-100 \, kW$ | 0.685 |
+| $>\,100 \, kW$ | 0.465 |
+| $r^2$ Energiepreis | 0.349 |
+
+: Bestimmtheitsmass $r^2$ für die jährlichen Neuinstallationen von Speichern in Wohngebäuden und PV-Anlagen im Nichtwohnbereich sowie für die Energiekomponente des Strompreises. {#tbl-calib-r2-battery}
+
+| (a) Heizung | $r^2$ | (b) Antrieb | $r^2$ |
+| --------------------------------- | ---------------- | ----------------------------------- | ---------------- |
+| Heizöl | 0.705 | BEV | 0.969 |
+| Gas | 0.106 | Diesel-HEV | 0.952 |
+| Elektrodirektheizung | 0.255 | Benzin-HEV | 0.958 |
+| Holz | 0.189 | Diesel | 0.512 |
+| ST | 0.828 | Benzin | 0.496 |
+| Wärmepumpe | 0.741 | Diesel-PHEV | 0.632 |
+| Pellets | 0.106 | Benzin-PHEV | 0.854 |
+| Fernwärme | 0.690 |  |  |
+
+: Bestimmtheitsmass $r^2$ für die jährlichen Neuinstallationen nach Heiztechnologie und die Neuzulassungen nach Antrieb. {#tbl-calib-r2-hs-vehicles}
+
+| Ausgangsklasse / Typ | Verbleib $r^2$ | Verbesserung $r^2$ |
+| ------------------------------------------- | ---------------------------- | ----------------------------- |
+| Sehr niedrig / SFH-DFH | 0.958 | 0.433 |
+| Niedrig / SFH-DFH | 0.020 | 0.022 |
+| Mittel / SFH-DFH | 0.978 | 0.909 |
+| Hoch / SFH-DFH | 0.984 | 0.357 |
+| Sehr niedrig / MFH | 0.453 | 0.192 |
+| Niedrig / MFH | 0.670 | 0.170 |
+| Mittel / MFH | 0.941 | 0.827 |
+| Hoch / MFH | 0.966 | 0.362 |
+
+: Bestimmtheitsmass $r^2$ für die jährlichen Sanierungen nach Ausgangsklasse und Gebäudetyp. *Verbleib* bezeichnet den Anteil, der in der Ausgangsklasse bleibt. *Verbesserung* fasst alle Wechsel in höhere Klassen zusammen. {#tbl-calib-r2-retrofit}
+
+Die Tabellen mit $r^2$ messen die Anpassungsgüte auf aggregierter Ebene. Abbildung [-@fig-calib-obs-sim] vergleicht für vier Kalibrierungsaggregate die beobachteten und simulierten jährlichen Flüsse im Zeitraum 2011–2024.
+
+![Beobachtete und simulierte jährliche Neuinstallationen bzw. Neuzulassungen. (a) Photovoltaik in Wohngebäuden. (b) Elektrofahrzeuge. (c) Wärmepumpen. (d) Batterien in Wohngebäuden. Dargestellt sind die kantonalen Gesamtwerte ohne Aufschlüsselung nach Gebäudetyp.](figures/calib-obs-sim.png){#fig-calib-obs-sim width="100%"}

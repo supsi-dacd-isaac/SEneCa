@@ -1,5 +1,6 @@
 """Italian/English pilot: locale isolation, stable choices and identical data."""
 from copy import deepcopy
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -13,6 +14,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'pv_batteries')]
 from pv_batteries import i18n
 from pv_batteries.policy_labels import POLICY_LABELS
 import pv_batteries_config as cfg
+import risanamento_config as heat_cfg
 
 
 def numeric_chart(options):
@@ -85,23 +87,132 @@ class TranslationTests(unittest.TestCase):
         at = AppTest.from_file(str(ROOT/'app.py'), default_timeout=30).run()
         at.radio(key='ui_language').set_value('en').run()
         self.assertFalse(at.exception)
-        self.assertEqual(at.title[0].value, 'The SEneCa model for Ticino')
+        self.assertEqual(at.title[0].value, 'Energy scenarios for Ticino through 2050')
         at.radio(key='ui_language').set_value('it').run()
-        self.assertEqual(at.title[0].value, 'Modello SEneCa per il Ticino')
+        self.assertEqual(at.title[0].value, 'Scenari energetici per il Ticino al 2050')
 
-    def test_home_supsi_link_follows_selected_language(self):
+    def test_home_supsi_and_sure_links_in_all_languages(self):
         at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
         for lang in ("en", "de", "fr", "it"):
             with self.subTest(lang=lang):
                 at.radio(key="ui_language").set_value(lang).run()
                 self.assertFalse(at.exception)
+                self.assertEqual(len(at.expander), 4)
+                self.assertEqual(len(at.get("page_link")), 5)
+                translate = i18n.catalog(lang).gettext
+                for link, (page, title, description) in zip(at.get("page_link")[1:], (
+                    ("PV_e_Batterie", "PV e batterie", "Produzione solare, accumulo e autoconsumo."),
+                    ("Riscaldamento_e_Risanamento", "Riscaldamento e risanamento",
+                     "Effetti dei risanamenti sui consumi e sulle emissioni."),
+                    ("Veicoli", "Veicoli", "Quota di auto elettriche ed emissioni di CO₂."),
+                    ("Elettricità", "Elettricità", "Produzione locale e importazioni ora per ora."),
+                ), strict=True):
+                    self.assertEqual(link.proto.page, page)
+                    self.assertEqual(link.proto.label, f"**{translate(title)}** {translate(description)}")
+                    if lang != "it":
+                        self.assertNotEqual(translate(description), description)
+                self.assertEqual(at.title[0].value, translate("Scenari energetici per il Ticino al 2050"))
+                self.assertIn("2050", at.title[0].value)
+                self.assertEqual(at.markdown[0].value, translate(
+                    "**Esplora la transizione energetica con SEneCa, il simulatore sviluppato dalla SUPSI.**"
+                ))
+                self.assertEqual(at.caption[0].value, translate(
+                    "Confronta gli effetti delle politiche pubbliche sulla produzione e sui consumi di energia, sulle emissioni e sui costi per le famiglie."
+                ))
+                self.assertEqual([h.value for h in at.header], [
+                    translate("Scegli un ambito"),
+                    translate("Contesto e finanziamenti"),
+                ])
+                self.assertEqual([(h.value, h.proto.icon) for h in at.subheader[:2]], [
+                    (translate("SURE, livello nazionale"), ":material/map:"),
+                    (translate("Il caso Ticino, WP13"), ":material/location_on:"),
+                ])
+                self.assertTrue(all(h.proto.icon.startswith(":material/") for h in at.subheader))
+                links = [el.proto for el in at.get("link_button")]
+                site = ROOT / "documentation" / "_site"
+                online = (site / "index.html").is_file() and (site / lang / "index.html").is_file()
+                self.assertEqual([el.icon for el in links], [":material/north_east:"] * (3 if online else 2))
+                if online:
+                    self.assertEqual(links[1].url, f"/docs/{lang}/")
+                    self.assertEqual(links[1].label, translate("Consulta la documentazione online"))
+                if online or (ROOT / "SEneCa_documentation.pdf").exists():
+                    pdf, = at.get("download_button")
+                    self.assertEqual(pdf.proto.label, translate("Scarica la documentazione (PDF)"))
+                    self.assertEqual(pdf.proto.icon, ":material/download:")
+                charts = [el.proto.body for el in at.get("html")
+                          if el.proto.body.startswith('<div class="seneca-rotation">')]
+                self.assertEqual(len(charts), 1)
+                self.assertEqual(charts[0].count('type="range"'), 1)
+                for message in (
+                    "Produzione fotovoltaica", "Consumi per il riscaldamento",
+                    "GWh all’anno", "kWh/m² all’anno", "Anno simulato",
+                    "Metti in pausa l’alternanza", "Riprendi l’alternanza",
+                    "Mostra la produzione fotovoltaica", "Mostra i consumi per il riscaldamento",
+                ):
+                    self.assertIn(translate(message), charts[0])
+                    if lang != "it":
+                        self.assertNotEqual(translate(message), message)
+                legends = [el.proto.body for el in at.get("html")
+                           if el.proto.body.startswith('<div class="seneca-legend">')]
+                self.assertEqual(len(legends), 1)
+                for label in ("Incentivi più alti", "Scenario base", "Incentivi più bassi"):
+                    self.assertIn(translate(label), legends[0])
+                    if lang != "it":
+                        self.assertNotEqual(translate(label), label)
+                masthead = next(el.proto.body for el in at.get("html")
+                                if el.proto.body.startswith('<div class="seneca-masthead">'))
+                self.assertEqual(masthead.count('<img src="data:image/png;base64,'), 2)
+                self.assertIn('alt="SUPSI"', masthead)
+                self.assertIn('alt="SWEET SURE"', masthead)
+                self.assertIn('href="https://sweet-sure.ch/"', masthead)
+                privacy = [md.value for md in at.markdown if "privacy" in md.value.lower()]
+                if lang == "it":
+                    self.assertEqual(privacy, ["[Informativa privacy SUPSI ↗](https://www.supsi.ch/informativa-privacy)"])
+                else:
+                    self.assertEqual(privacy, ["[SUPSI Privacy Policy ↗](https://www.supsi.ch/en/privacy-policy)"])
                 path = "sistemi-energetici" if lang == "it" else "en/energy-systems"
                 link = f"[**SUPSI**](https://www.isaac.supsi.ch/{path})"
-                intro = [md.value for md in at.markdown if "SURE — Sustainable" in md.value]
-                self.assertEqual(sum(text.count(link) for text in intro), 1)
+                project = [md.value for md in at.markdown if "SURE" in md.value and "Sustainable" in md.value]
+                self.assertEqual(len(project), 2)
+                self.assertIn(link, project[0])
+                for text in project:
+                    self.assertEqual(text.count("[**SURE**](https://sweet-sure.ch/)"), 1)
+
+    def test_home_chart_release(self):
+        data = json.loads((ROOT / "content/home-scenarios.json").read_text())
+        self.assertEqual(data["release"], json.loads((ROOT / "data-release.json").read_text())["tag"])
+        self.assertEqual(data["start_year"], 2025)
+        for key, variable, parameter, levels in (
+            ("pv", "Total PV electricity production", "PV rebate cantonal", (0, .1, .2)),
+            ("heat", "Specific final consumption", "Retrofit incentive input", (25, 50, 75)),
+        ):
+            chart = data[key]
+            self.assertEqual((chart["variable"], chart["input"]), (variable, parameter))
+            self.assertEqual(chart["levels"], dict(zip(("low", "base", "high"), levels)))
+            self.assertEqual(chart["series"].keys(), chart["levels"].keys())
+            for values in chart["series"].values():
+                self.assertEqual(len(values), 26)
+
+    @unittest.skipUnless(cfg.CONSOLIDATED_TRAJ.exists() and heat_cfg.CONSOLIDATED_TRAJ.exists(),
+                         "Install the pinned data release to verify both Home charts")
+    def test_home_charts_change_only_the_indicated_incentive(self):
+        data = json.loads((ROOT / "content/home-scenarios.json").read_text())
+        for key, config in (("pv", cfg), ("heat", heat_cfg)):
+            chart = data[key]
+            self.assertEqual(chart["levels"]["base"], config.BASE_SCENARIO[chart["input"]])
+            for level, value in chart["levels"].items():
+                with self.subTest(chart=key, level=level):
+                    params = {**config.BASE_SCENARIO, chart["input"]: value}
+                    frame = pd.read_parquet(
+                        config.CONSOLIDATED_TRAJ, columns=["Time", chart["variable"]],
+                        filters=[(name, "=", v) for name, v in params.items()] +
+                                [("Time", ">=", data["start_year"])],
+                    ).sort_values("Time")
+                    self.assertEqual(frame["Time"].tolist(), list(range(2025, 2051)))
+                    self.assertEqual(chart["series"][level], frame[chart["variable"]].tolist())
 
     def test_browser_language_on_first_visit_and_manual_override(self):
-        home_title = "Modello SEneCa per il Ticino"
+        home_title = "Scenari energetici per il Ticino al 2050"
         for locale, expected in (("it-CH", "it"), ("de-CH", "de"), ("fr-CH", "fr"),
                                  ("en-GB", "en"), ("es-ES", "it"), (None, "it")):
             with self.subTest(locale=locale), patch.object(

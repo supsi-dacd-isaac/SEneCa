@@ -1,0 +1,340 @@
+# Implementierung, Simulation und Webanwendung {#sec-implementazione}
+
+## Softwarearchitektur {#sec-software}
+
+Die Implementierung von SEneCa (<https://github.com/supsi-dacd-isaac/SEneCa>) trennt das System-Dynamics-Modell von der Softwareschicht, die Simulationen ausführt, Szenarien erzeugt und die Ergebnisse in der Webanwendung darstellt. Das Modell wird in Vensim entwickelt und gepflegt. Für die automatisierte Ausführung gibt es eine einzige abgeleitete Implementierung in Julia. Ein eigens entwickelter Übersetzer erzeugt sie direkt aus der Vensim-Modelldatei. Die mit Streamlit entwickelte Webanwendung nutzt diese Implementierung, ohne die Kausalstruktur und die Gleichungen des Modells zu verändern.
+
+Abbildung [-@fig-arch-sw] zeigt die Gesamtarchitektur. Das Vensim-Modell bildet den konzeptionellen und formalen Ausgangspunkt und dient als einzige numerische Referenz. Zur Überprüfung der Julia-Implementierung werden ihre Ergebnisse mit Simulationen verglichen, die direkt in Vensim ausgeführt wurden. Julia berechnet die Offline-Simulationen für die Themenseiten und die Analyse der Massnahmenkombinationen und dient zugleich als Backend für die Live-Simulationen.
+
+Dieses Kapitel erläutert die Vorgehensweise und die angewandten Kriterien. Das öffentliche Projekt-Repository enthält den Quellcode des Übersetzers, den Validierungsbericht mit den Toleranzen und den verglichenen Szenarien sowie eine Anleitung zur erneuten Erstellung der Referenzsimulationen in Vensim.
+
+![Softwarearchitektur des SEneCa-Modells und der Webanwendung. Das System-Dynamics-Modell wird in Vensim entwickelt und gepflegt und automatisch in Julia übersetzt. Direkte numerische Vergleiche mit Referenzsimulationen aus Vensim dienen dazu, die Übereinstimmung der Übersetzung mit dem Original zu überprüfen. Julia berechnet die Simulationen für die Themenseiten im Voraus und führt die Analyse der Massnahmenkombinationen sowie die Live-Simulationen durch. Die Streamlit-Oberfläche liest die vorberechneten Szenarien aus Parquet-Dateien ein.](figures/arch-sw.png){#fig-arch-sw width="100%"}
+
+Das Modell deckt den Zeitraum 2011–2050 in Jahresschritten ab. Das Strommodul bildet zusätzlich den Verlauf innerhalb des Jahres anhand eines repräsentativen Tages mit 24 Stunden pro Monat ab. Jahresverläufe und Stundenprofile stammen somit aus derselben Simulation und werden von demselben Modell ausgegeben.
+
+Die Webanwendung greift nicht direkt auf die grafische Benutzeroberfläche von Vensim zu. Sie wandelt die gewählten Eingaben in die vom Backend benötigten Parameter um. Je nach Seite ruft sie die Ergebnisse aus den vorberechneten Datensätzen ab oder erzeugt sie mit einer neuen Simulation.
+
+### Vom Vensim-Modell zu Julia {#sec-translation}
+
+Das System-Dynamics-Modell wird in Vensim entwickelt und gepflegt. Damit es auch ausserhalb seiner ursprünglichen Umgebung ausgeführt werden kann, übersetzt ein für SEneCa entwickelter Übersetzer die Modelldatei (.mdl) automatisch in Julia. Er liest die Originaldatei so ein, wie Vensim sie speichert. Die Übersetzung erfordert weder eine gesonderte Modellkopie noch eine Anpassung der Gleichungen.
+
+Die Übersetzung erfolgt in zwei Schritten. Zunächst erstellt der Übersetzer eine explizite Modellbeschreibung. Sie umfasst die Dimensionen der Variablen, die Gleichungen mit den jeweils zugehörigen Elementen und die Abhängigkeiten zwischen den Variablen, aus denen sich die Berechnungsreihenfolge ergibt. Dabei prüft er auch, ob jedes Element jeder Variablen genau einmal definiert ist. Im zweiten Schritt erzeugt er aus dieser Beschreibung den Julia-Code. Der generierte Code bleibt unverändert. Für jede neue Modellversion wird die Übersetzung erneut ausgeführt.
+
+Die Julia-Implementierung bildet neben den Gleichungen auch das Verhalten von Vensim nach. Dabei gelten insbesondere folgende Grundsätze.
+
+- Die im Modell verwendeten Vensim-Funktionen (Tabellenabfragen, Verzögerungen, Glättung, Zuteilung nach Priorität, Einlesen externer Daten) haben dieselbe Semantik. Das gilt auch für Grenzfälle wie Werte ausserhalb eines Tabellenbereichs oder Verzögerungen, die kürzer sind als der Simulationsschritt.
+- Die Simulation verwendet für Eingabewerte und Berechnungen dieselbe numerische Genauigkeit wie Vensim.
+- Kalibrierungsparameter und Stellgrössen der Szenarien werden wie in Vensim angewandt, ohne das Modell erneut zu übersetzen oder zu kompilieren.
+- Die externen Daten, die Vensim aus .vdfx-Dateien liest, werden einmalig mit Vensim exportiert und gespeichert. So verwendet jede Simulation genau dieselben Eingaben.
+
+Der Übersetzer erkennt ausschliesslich Vensim-Konstrukte, die im Modell vorkommen und einzeln geprüft wurden. Führt eine neue Modellversion eine bisher nicht unterstützte Funktion oder Struktur ein, bricht die Übersetzung mit einem Hinweis auf die betroffene Variable und Dateizeile ab. So wird kein Modellteil unbemerkt näherungsweise übersetzt. Die beiden Umgebungen behalten damit klar getrennte Aufgaben. In Vensim wird das Modell entwickelt, kalibriert und gepflegt. Vensim liefert auch die numerische Referenz für die Prüfung der Übersetzung. Julia erzeugt die Szenarien und führt die Simulationen der Webanwendung aus.
+
+### Überprüfung der Übersetzung {#sec-validation}
+
+Zur Überprüfung der Übersetzung genügt ein direkter Vergleich zwischen Julia und Vensim DSS, der einzigen numerischen Referenz. Die Referenzsimulationen werden für jede Modellversion einmal in Vensim ausgeführt und zusammen mit den Prüfsummen des Modells, der Kalibrierung und der Eingabedaten gespeichert. Alle weiteren Vergleiche, auch auf den Rechenservern, verwenden diese Daten. Vensim exportiert Ergebnisse mit sechs signifikanten Stellen. Deshalb werden die Referenzwerte direkt aus den Ergebnisdateien mit doppelter Genauigkeit ausgelesen. Wo dies nicht eindeutig möglich ist, bleibt es bei sechs Stellen.
+
+Die Referenz umfasst 76 Szenarien.
+
+- Kalibrierungslauf 2011–2025
+- Basisszenario 2011–2050
+- Zwei Extremszenarien mit allen Stellgrössen auf dem Minimal- bzw. Maximalwert
+- 42 Szenarien, in denen jeweils eine Stellgrösse der Webanwendung auf ihren Minimal- oder Maximalwert gesetzt ist
+- 30 Kombinationen aus Massnahmen und Stichproben der unsicheren Parameter
+
+Der Vergleich umfasst sämtliche Variablen, Zellen und Jahre. Ein Wert gilt als akzeptabel, wenn seine relative Abweichung von Vensim bei doppelter Genauigkeit höchstens $10^{-8}$ und bei sechs Stellen höchstens $10^{-5}$ beträgt. Hinzu kommt ein absoluter Toleranzterm, der im Verhältnis zur Grössenordnung der Zeitreihe klein ist. Für alle Zellen und Jahre gelten dieselben Toleranzen.
+
+Der einzige methodische Unterschied zwischen den beiden Modellen betrifft die stündliche Zuteilung des Stromangebots (`ALLOCATE BY PRIORITY`). Julia berechnet die exakte Lösung, während das iterative Verfahren von Vensim einen kleinen Rest in der Stundenbilanz hinterlässt. Um diesen Effekt von den übrigen Auswirkungen der Übersetzung zu trennen, wird jedes Szenario zweimal simuliert. Ein Lauf erfolgt vollständig in Julia, im zweiten übernimmt Julia die von Vensim berechnete stündliche Zuteilung. Der generierte Code bildet die übrigen Konventionen von Vensim nach (Speicherung der Eingaben mit einfacher Genauigkeit, Verzögerungen unterhalb der Schrittweite, Glättung, Einlesen externer Daten). Ihre Umsetzung wird anhand der Referenz geprüft.
+
+Für die hier dokumentierte Modellversion (`SURE.mdl`) wurden 2'155'438'928 Werte verglichen. Mit der Zuteilung aus Vensim liegen 99{,}9993% der Werte innerhalb der Toleranzen. Die verbleibenden Abweichungen betreffen wenige Eingabeparameter, liegen relativ unter $2\cdot10^{-6}$ und gehen auf die Darstellung mit einfacher Genauigkeit zurück. In der vollständigen Simulation halten 99{,}14% der Werte die Toleranzen ein. Die Abweichungen konzentrieren sich auf die stündlichen Grössen des Dispatch und die davon abhängigen Variablen. Bei den von der Webanwendung genutzten Jahreswerten liegt die maximale Abweichung bezogen auf das Maximum der jeweiligen Zeitreihe in der Grössenordnung von $10^{-5}$ (Energiepreis), bei den Beständen bei $3\cdot10^{-6}$. Bei den stündlichen Dispatch-Zeitreihen erreicht sie $10^{-2}$ und in einem einzigen Szenario bei den stündlichen Exporten $1{,}2\cdot10^{-1}$.
+
+Die Simulationen sind zudem wiederholbar. Mehrfache Durchläufe derselben Simulation liefern
+bei serieller wie bei paralleler Ausführung bitgenau identische Ergebnisse. Besteht eine Simulation
+den numerischen Vergleich oder die physikalischen Prüfungen nicht (nicht endliche Werte oder
+negative Bestände, die mit der physikalischen Bedeutung der Variablen unvereinbar sind), wird sie
+nicht in die Datensätze der Webanwendung aufgenommen. Der Validierungsbericht mit den Ergebnissen
+für jedes Szenario und jede Variable ist im öffentlichen Projekt-Repository verfügbar.
+
+### Backend für die Ausführung {#sec-backend}
+
+In der aktuellen Architektur ergänzen sich die beiden Umgebungen, wie Tabelle [-@tbl-backend-current] zeigt.
+
+| Umgebung | Funktion | Einsatz |
+| ----------- | -------------------------------------------- | -------------------------------------------- |
+| Vensim | Entwicklung und Pflege des System-Dynamics-Modells | Festlegung der Gleichungen, Kalibrierung, Verwaltung der Originaldaten und Referenzsimulationen zur Überprüfung der Übersetzung. |
+| Julia | Automatisch aus dem Vensim-Modell erzeugte und für die Ausführung optimierte Implementierung | Vorausberechnung der thematischen Simulationen, Analyse der Massnahmenkombinationen und Live-Simulationen. |
+
+: Rolle der Simulationsumgebungen in der Softwarearchitektur. {#tbl-backend-current}
+
+Julia ist das einzige Backend der Anwendung. Für jede Simulation erhält es einen vollständigen Vektor der Szenarioparameter, stellt die Anfangszustände wieder her und liefert Ergebnisse für dieselben Jahre mit denselben Dimensionen. Das gilt für vorberechnete Simulationen ebenso wie für Live-Simulationen. Die Webanwendung benötigt Vensim zur Laufzeit nicht. Es wird nur für die Modellpflege und für die Referenzsimulationen jeder neuen Version benötigt.
+
+### Eingesetzte Technologien {#sec-stack}
+
+Die Implementierung nutzt mehrere Technologien mit jeweils
+eigenen Aufgaben.
+
+- Vensim für die Entwicklung, Kalibrierung und Pflege des System-Dynamics-Modells sowie für die Referenzsimulationen
+- Julia für die Übersetzung des Modells, seine effiziente Ausführung und den Vergleich mit den Referenzsimulationen
+- Python für die Koordination der Stapelverarbeitung der Simulationen und für die Webanwendung
+- pandas und ähnliche Bibliotheken für die Verarbeitung der Zeitreihen und den Aufbau der Datensätze der Anwendung
+- Parquet-Dateien für die komprimierte Speicherung der vorberechneten Szenarien
+- Streamlit für die mehrseitige Webanwendung
+- Apache ECharts für Zeitreihen-, Radar- und Balkendiagramme, Boxplots und Stundenprofile
+
+## Erstellung und Verwaltung der Szenarien {#sec-scenario-production}
+
+### Vorausberechnung mit Julia {#sec-precompute}
+
+Die vier Themenseiten der Webanwendung verwenden vorberechnete Szenarien. Für jede Seite wird ein diskretes Raster der verfügbaren politischen Stellgrössen festgelegt. Alle Kombinationen dieses Rasters werden offline mit der anhand von Vensim geprüften Version des Julia-Modells simuliert. Anschliessend werden die Ergebnisse in Parquet-Dateien zusammengeführt.
+
+Für die Stapelverarbeitung bleiben die Julia-Prozesse aktiv. Jeder Prozess lädt das Modell einmal und bereitet es vor. Danach kann er mehrere Szenarien ohne erneute Kompilierung berechnen. Die Simulationen lassen sich auf mehrere Prozesse verteilen, wobei jeder Prozess einen einzigen Thread für die numerischen Berechnungen nutzt. Zwischenergebnisse werden fortlaufend gespeichert. Nach einer Unterbrechung kann die Berechnung fortgesetzt werden, ohne abgeschlossene und geprüfte Szenarien erneut zu berechnen.
+
+Tabelle [-@tbl-scenario-counts] fasst die Konfigurationen der einzelnen Seiten der Webanwendung zusammen.
+
+| Bereich | Versuchsplan | Konfigurationen | Hauptinhalt |
+| ------------------------------- | ------------ | -------------------- | ------------------------------------- |
+| PV und Batterien | $3^4\times2^3$ | 648 | Zeitverläufe und Gerechtigkeitsindikatoren |
+| Heizung und Sanierung | $5^2\times3^2$ | 225 | Zeitverläufe und Gerechtigkeitsindikatoren |
+| Fahrzeuge | $3\times4\times4\times3$ | 144 | Zeitverläufe |
+| Strom | $2\times3\times2^6$ | 384 | Stundenprofile und Jahresaggregate |
+| Massnahmenmix und Unsicherheit | $2^7\times100$ | 12 800 | Neun Kennzahlen |
+
+: Vorberechnete Szenarien für die Seiten der Webanwendung. {#tbl-scenario-counts}
+
+### Datensätze der Anwendung {#sec-stores}
+
+Die Datensätze der Themenseiten enthalten die Jahresverläufe von 2011 bis 2050 sowie Spalten, die die Kombination der Eingaben kennzeichnen. Für die Seiten «PV und Batterien» und «Heizung und Sanierung» sind zusätzlich die für das letzte Jahr berechneten Verteilungsindikatoren gespeichert. Der Stromdatensatz ist detaillierter aufgebaut. Für jedes Szenario liegen die Jahre, die zwölf Monate, die 24 Stunden des repräsentativen Tages und bei Bedarf die Erzeugungsquelle oder die Verwendung des Stroms vor. Die Seite zeigt ausgewählte Profile für Januar und Juli der Jahre 2024, 2035 und 2050. In die Berechnung der jährlichen Kennzahlen fliessen alle Monate ein.
+
+Da ein typischer Tag jeweils einen Monat repräsentiert, beziehen sich die Werte der Stundenprofile direkt auf die 24 repräsentativen Stunden. Für Monats- und Jahressummen werden die Ergebnisse nach der Anzahl der repräsentierten Tage gewichtet. So lassen sich der Verlauf des Tagesprofils und die jährliche Energiemenge klar unterscheiden.
+
+### Analyse der Massnahmenkombinationen und der Unsicherheit {#sec-exploratory}
+
+Die explorative Analyse geht über die sektorspezifischen Raster hinaus. Sie verknüpft sieben politische Stellgrössen mit je zwei Stufen zu $2^7=128$ Massnahmenkombinationen. Jede Kombination wird mit denselben 100 Stichproben der unsicheren Parameter simuliert. Insgesamt ergeben sich 12 800 Kombinationen aus Massnahmen und Unsicherheiten.
+
+Die Stichproben der unsicheren Parameter werden mittels Latin-Hypercube-Sampling mit festem Startwert erzeugt. Die Parameter werden aus Gleichverteilungen innerhalb der für die Analyse festgelegten Intervalle gezogen. Dank der identischen Stichproben für jede Massnahmenkombination lassen sich die Massnahmen unter gleichen äusseren Bedingungen vergleichen.
+
+| Stellgrösse | Einheit | Tiefe Stufe | Hohe Stufe |
+| ------------------------------------------ | ------------------ | --------------------- | ------------------- |
+| Kantonale PV-Förderung | – | Nein | Ja |
+| Förderbeitrag für Batterien | CAPEX-Anteil | 0 | 0.3 |
+| Förderung erneuerbarer Heizsysteme | CAPEX-Anteil | 0 | 0.2 |
+| Sanierungs-Förderbeitrag | CHF/m$^2$ | 50 | 100 |
+| PV-Pflicht für Neubauten | – | Nein | Ja |
+| Anforderungen an Heizungen | – | Keine | MuKEn 2025 |
+| Virtueller Zusammenschluss zum Eigenverbrauch (vZEV) | – | Nein | Ja |
+
+: Stellgrössen für die Analyse der Massnahmenkombinationen. {#tbl-policy-levers}
+
+Die unsicheren Parameter bilden Schwankungen bei den Kosten und der Vergütung der Photovoltaik, den Sanierungs- und Batteriekosten, dem Zinssatz, dem Importpreis, den Neubau- und Abbruchraten sowie der Nachfrage von Industrie und Dienstleistungssektor ab. Hinzu kommen die Nutzungsdauern und die Kosten der Energieträger sowie Kosten, Nutzungsdauer und Effizienz der Wärmepumpen. Für jede Kombination werden die neun Kennzahlen (KPI) aus Tabelle [-@tbl-exploratory-kpis] gespeichert.
+
+| Kennzahl | Einheit | Bevorzugte Richtung |
+| ------------------------------------------------- | ----------------------- | ---------------------------- |
+| Gerechtigkeit des Netzzuschlags (GMD-Rohwert) | – | tiefer |
+| Gerechtigkeit der CO$_2$-Abgabe (GMD-Rohwert) | – | tiefer |
+| Kostengerechtigkeit (GMD-Rohwert) | – | tiefer |
+| Mittlere Energiekosten der Haushalte | CHF/Wohnung | tiefer |
+| Jährliche PV-Erzeugung 2050 | GWh | höher |
+| Mittlerer spezifischer Nettoverbrauch 2050 | kWh/(m$^2$ a) | tiefer |
+| Kumulierte CO$_2$-Emissionen bis 2050 | MtonCO$_2$ | tiefer |
+| Kumulierte kantonale Ausgaben 2025–2050 | Mio. CHF | tiefer |
+| Durch PV-Eigenverbrauch gedeckter Bedarf 2050 | % | höher |
+
+: Kennzahlen für die Analyse der Massnahmenkombinationen und der Unsicherheit. {#tbl-exploratory-kpis}
+
+Die letzte Kennzahl gibt an, welchen Anteil des Strombedarfs selbst verbrauchter PV-Strom deckt. Da im Nenner der gesamte Strombedarf steht, lässt sich daraus der selbst verbrauchte Anteil der PV-Erzeugung nicht unmittelbar ablesen.
+
+## Architektur der Webanwendung {#sec-webapp}
+
+Die Webanwendung ermöglicht den Zugriff auf das Modell. Die Gleichungen und die Kausalstruktur bleiben unverändert. Die Anwendung stellt eine Auswahl politischer Stellgrössen bereit, ruft Simulationen ab oder führt sie aus und präsentiert die Ergebnisse anhand standardisierter Kennzahlen und Diagramme. Auf diese Weise können auch Personen ohne Fachkenntnisse *Was-wäre-wenn*-Analysen durchführen, die mit dem technischen Modell übereinstimmen.
+
+### Seitenstruktur {#sec-nav}
+
+Die mit Streamlit entwickelte Anwendung ist auf Italienisch, Englisch, Französisch und Deutsch verfügbar. Über die Seitenleiste sind die *Startseite* und die *Methodik* direkt erreichbar. Die Simulationsseiten sind in zwei Gruppen gegliedert.
+
+- **SEneCa-Simulationen** umfasst *PV und Batterien*, *Heizung und Sanierung*, *Fahrzeuge* und *Strom*. Auf diesen Seiten lassen sich die bereits simulierten sektorspezifischen Szenarien erkunden.
+- **Explorative Analyse** umfasst *Massnahmen und Unsicherheit* sowie *Live-Simulation*. Hier lassen sich Wechselwirkungen zwischen Massnahmen verschiedener Sektoren unter Unsicherheit und anhand neuer Simulationen untersuchen.
+
+Die Schaltfläche *Kontakt und Feedback* befindet sich unten in der Seitenleiste.
+
+### Einführungsseiten {#sec-intro-pages}
+
+**Startseite.**
+
+Die Startseite stellt das Projekt, den Hintergrund der kantonalen Energiewende, die Systemgrenzen des SEneCa-Modells und die wichtigsten Fragen vor, zu deren Beantwortung die Webanwendung beitragen soll. Die Diagramme zur Photovoltaikproduktion und zum Heizenergieverbrauch vergleichen Szenarien mit unterschiedlich hohen Förderbeiträgen. Die Zeitverläufe zeigen mögliche Entwicklungen des kantonalen Energiesystems. Sie sind keine Punktprognosen. Von der Startseite gelangen die Nutzerinnen und Nutzer zu den thematischen Simulationen, zur Methodik, zur Website des Projekts SURE, zur technischen Dokumentation und zum Quellcode.
+
+**Methodik.**
+
+Die Seite beschreibt den Beteiligungsprozess mit acht Workshops zwischen 2022 und 2026. Lokale Akteure wirkten an der Problemdefinition, der Ermittlung der Kausalzusammenhänge und der Auswahl relevanter Kennzahlen mit. Das Prioritätendiagramm zeigt, wie die Teilnehmenden im sechsten Workshop die Analysevorschläge bewerteten. Der Abschnitt zu System Dynamics führt in Bestandsgrössen, Flüsse und Rückkopplungsmechanismen ein. Es folgen die vier Schritte der Modellentwicklung von der Problemdefinition über den Aufbau des qualitativen Modells und die quantitative Formalisierung bis zur Kalibrierung. Jeder Schritt ist auch über einen direkten Link aufrufbar.
+
+### Funktionsweise der Themenseiten {#sec-precomputed-pages}
+
+Die vier Seiten unter *SEneCa-Simulationen* funktionieren nach demselben Prinzip. Nach der Auswahl einer Kombination von Stellgrössen in der Seitenleiste erstellt die Anwendung den Szenarioschlüssel, ruft die entsprechenden Zeitverläufe aus den Datensätzen ab und vergleicht sie auf Wunsch mit dem Basisszenario desselben Bereichs.
+
+Beim Aufrufen dieser Seiten startet keine neue Simulation. Jede Kombination entspricht einem zuvor ausgeführten und geprüften Julia-Lauf. Wer dieselben Eingaben wählt, erhält daher dieselben in den Datensätzen der Anwendung veröffentlichten Ergebnisse. Die Diagramme zeigen Jahresverläufe, kumulierte Werte, Aufschlüsselungen nach Technologie oder Bezirk und auf der Seite «Strom» auch Stundenprofile. Jede Seite zeigt zudem wichtige Kennzahlen und deren Abweichung vom Basisszenario.
+
+### Stellgrössen der Themenseiten {#sec-leve}
+
+Die Themenseiten bieten insgesamt einundzwanzig unterschiedliche Einstellmöglichkeiten. In den Tabellen sind die Investitionsbeiträge als Anteil der Kosten und die jährliche Preissenkung bei Elektrofahrzeugen als Rate angegeben. In der Benutzeroberfläche erscheinen diese Werte in Prozent. Einige Stellgrössen kommen in mehreren Bereichen vor. Die Vergütung für PV-Strom und die PV-Einmalvergütung des Bundes etwa stehen sowohl in der Photovoltaik- als auch in der Stromanalyse für dieselben Modellparameter.
+
+| Eingabe | Einheit | Basis | Stufen |
+| ---------------------------------------------- | ------------------- | ------------ | ----------------------- |
+| Kantonaler PV-Förderbeitrag | CAPEX-Anteil | 0.1 | 0 / 0.1 / 0.2 |
+| Zusätzliche PV-Einspeisevergütung | Rp./kWh | 0 | 0 / 5 / 10 |
+| Förderbeitrag für Batterien | CAPEX-Anteil | 0 | 0 / 0.25 / 0.5 |
+| PV-Einmalvergütung des Bundes | CAPEX-Anteil | 0.2 | 0 / 0.2 / 0.4 |
+| PV-Pflicht für Neubauten | – | Ja | Nein / Ja |
+| Virtueller Zusammenschluss zum Eigenverbrauch (vZEV) | – | Ja | Nein / Ja |
+| Gebäude ohne PV mit Anschluss an einen vZEV | Gebäude | 1 | 1 / 2 |
+
+: Stellgrössen der Seite «PV und Batterien» (648 Kombinationen). Die Beiträge sind als Anteil der Investitionskosten angegeben. {#tbl-pv-inputs}
+
+| Eingabe | Einheit | Basis | Stufen |
+| --------------------------------- | ----------------- | --------------- | ----------------------------------- |
+| Förderbeitrag für Wärmepumpen | CAPEX-Anteil | 0.2 | 0 / 0.2 / 0.4 |
+| Sanierungs-Förderbeitrag | CHF/m$^2$ | 50 | 0 / 25 / 50 / 75 / 100 |
+| CO$_2$-Abgabe | CHF/tCO$_2$ | 120 | 0 / 60 / 120 / 180 / 240 |
+| Anforderungen an Heizungen | – | MuKEn 2014 | Keine / MuKEn 2014 / MuKEn 2025 |
+
+: Stellgrössen der Seite «Heizung und Sanierung» (225 Kombinationen). {#tbl-heat-inputs}
+
+| Eingabe | Einheit | Basis | Stufen |
+| --------------------------------------- | ------------- | ------------- | ---------------------------------- |
+| Förderbeitrag für einen Ladepunkt | CHF | 2 000 | 0 / 2 000 / 4 000 |
+| Steuerkoeffizient für Verbrennungsfahrzeuge | – | 2 | 1 / 2 / 3 / 4 |
+| Jährliche Preissenkung für Elektrofahrzeuge | 1/a | 0.01 | 0 / 0.01 / 0.02 / 0.03 |
+| Treibstoffpreis für Verbrennungsfahrzeuge | CHF/l | 2.0 | 2.0 / 2.5 / 3.0 |
+
+: Stellgrössen der Seite «Fahrzeuge» (144 Kombinationen). {#tbl-vehicle-inputs}
+
+| Eingabe | Einheit | Basis | Stufen |
+| --------------------------------------------- | -------------------- | ------------- | ---------------------- |
+| Zusätzliche PV-Einspeisevergütung | Rp./kWh | 0 | 0 / 5 |
+| PV-Einmalvergütung des Bundes | CAPEX-Anteil | 0.2 | 0 / 0.2 / 0.4 |
+| PECC-Massnahme 1.2 (Speicherkraftwerke) | – | Nein | Nein / Ja |
+| PECC-Massnahme 1.3 (PHS) | – | Nein | Nein / Ja |
+| PECC-Massnahme 1.4 (RoR) | – | Nein | Nein / Ja |
+| PECC-Massnahme 1.7 (Speicherkraftwerke) | – | Nein | Nein / Ja |
+| Restwassermengen nach GSchG (Speicherkraftwerke) | – | Ja | Nein / Ja |
+| Klimawandel (Speicherkraftwerke) | – | Ja | Nein / Ja |
+
+: Stellgrössen der Seite «Strom» (384 Kombinationen). {#tbl-elec-inputs}
+
+### Inhalte der Themenseiten {#sec-thematic-pages}
+
+**PV und Batterien.**
+
+Auf dieser Seite lassen sich die PV-Förderung von Kanton und Bund, die Stromvergütung, die Batterieförderung, die PV-Pflicht für Neubauten und die Verbreitung virtueller Zusammenschlüsse zum Eigenverbrauch (vZEV) gemeinsam untersuchen. Dazu gehört auch die Anzahl Gebäude ohne PV-Anlage, die an den jeweiligen Zusammenschluss angeschlossen sind.
+
+Die Ergebnisse zeigen die Entwicklung der installierten PV-Leistung und des jährlichen Zubaus nach Grössenklassen und Gebäudetypen. Hinzu kommen PV-Erzeugung, Netzeinspeisung, Eigenverbrauch, Strombedarf und Batteriekapazität. Einige Diagramme schlüsseln die Ergebnisse nach Bezirk auf und machen so räumliche Unterschiede sichtbar. Die Kennzahlen umfassen die gesamte PV-Leistung, die jährliche Erzeugung, die Batteriekapazität, die mittleren jährlichen Kosten pro Wohnung und zwei Gerechtigkeitsindikatoren.
+
+**Heizung und Sanierung.**
+
+Auf dieser Seite lässt sich die Wärmepumpenförderung mit der Sanierungsförderung, der CO$_2$-Abgabe und den Vorschriften für Heizsysteme kombinieren. Die Diagramme zeigen die Entwicklung des spezifischen Endenergie- und Nettoverbrauchs der Gebäude, den Energiebedarf nach Energieträger, die Verbreitung der Heiztechnologien und die Sanierungsmassnahmen. Hinzu kommen die jährlichen und kumulierten Förderbeiträge, die benötigten Kantonsmittel und die Emissionen des Wohnsektors. Die Kennzahlen fassen die kumulierten Emissionen, die Gerechtigkeit der CO$_2$-Abgabe und die kumulierten Kantonsmittel zusammen.
+
+**Fahrzeuge.**
+
+Auf dieser Seite lassen sich der Förderbeitrag für Ladestationen, die Besteuerung von Verbrennungsfahrzeugen, die jährliche Preissenkung bei Elektrofahrzeugen und der Treibstoffpreis verändern. Die Ergebnisse zeigen die Entwicklung des Fahrzeugbestands nach Antrieb, die Zunahme der Elektrofahrzeuge, ihre Verteilung nach Bezirk sowie die jährlichen und kumulierten Emissionen des Sektors. Die Kennzahlen umfassen die kumulierten Emissionen, die Gesamtzahl der batterieelektrischen Fahrzeuge und ihren Anteil am gesamten Fahrzeugbestand.
+
+**Strom.**
+
+Die Seite kombiniert die Vergütung für PV-Strom, die PV-Einmalvergütung des Bundes, vier PECC-Massnahmen zur Wasserkrafterzeugung, die Anwendung der im GSchG vorgeschriebenen Restwassermengen und den Einfluss des Klimawandels auf die Stromerzeugung der Speicherkraftwerke. Die Ergebnisse umfassen den über das Netz gelieferten, exportierten, verbrauchten und am Markt angebotenen Strom nach Quelle. Zusätzlich werden die Stundenprofile von Erzeugung und Nachfrage einschliesslich des Strombedarfs der Pumpspeicherkraftwerke dargestellt. Zur Auswahl stehen repräsentative Zeiträume im Januar und Juli der Jahre 2024, 2035 und 2050. Die Kennzahlen zeigen das lokale Angebot, das Solarangebot, den Stromverbrauch sowie die Exporte und Importe als Jahressummen.
+
+### Seite «Massnahmen und Unsicherheit» {#sec-policy-page}
+
+Die Seite *Massnahmen und Unsicherheit* verwendet die Ergebnisse der 12 800 vorberechneten Julia-Simulationen. Beim Aufrufen der Seite startet keine neue Simulation. Die Anwendung wählt die Ergebnisse der gewünschten Kombination aus und berechnet die Aggregate, Normierungen und Ranglisten neu. Es stehen zwei Ansichten zur Verfügung.
+
+- *Massnahmenkombination erkunden* ermöglicht die Auswahl einer Kombination der sieben Stellgrössen und zeigt die Verteilung der neun Kennzahlen über die 100 Stichproben der unsicheren Parameter. Boxplots veranschaulichen Median und Streuung der Ergebnisse. Die Tabelle enthält für jede Kennzahl den Median und die Perzentile P10 und P90. Das Intervall P10–P90 umfasst die mittleren 80% der simulierten Werte.
+
+- *Beste Massnahmenkombinationen* ermöglicht die Gewichtung der Umwelt-, Wirtschafts-, Energie- und Verteilungskennzahlen. Die Kennzahlen werden so ausgerichtet, dass höhere Werte stets bessere Ergebnisse darstellen, und auf eine gemeinsame Skala normiert. Zur Bewertung einer Massnahmenkombination werden die gewichteten Kennzahlen zusammengefasst und die Ergebnisse über alle Stichproben der unsicheren Parameter gemittelt. Die Seite zeigt die Zusammensetzung und das Radardiagramm der fünf Kombinationen mit der höchsten mittleren Bewertung. Die vollständige Tabelle lässt sich exportieren.
+
+### Live-Simulation {#sec-live-simulation}
+
+Auf der Seite *Live-Simulation* lassen sich die Stellgrössen aller vier Sektoren gemeinsam verändern. Für numerische Eingaben sind feinere Schritte möglich als in den Rastern der Seiten mit vorberechneten Szenarien. Binäre und kategorische Eingaben bleiben auf die im Modell zugelassenen Werte beschränkt. Beim Start des Vergleichs führt die Anwendung sowohl das gewählte Szenario als auch das Basisszenario in Julia aus. Für jede Anfrage werden Zustände, Verzögerungen und die erforderlichen numerischen Strukturen neu aufgebaut. So kann eine Simulation die nachfolgende nicht beeinflussen. Der Julia-Prozess bleibt zwischen den Anfragen aktiv, sodass Laden und Kompilieren nicht bei jeder Interaktion wiederholt werden müssen.
+
+Die Ergebnisse erscheinen auf vier Unterseiten, die den Themenbereichen «PV und Batterien», «Heizung und Sanierung», «Fahrzeuge» und «Strom» entsprechen. Jede Unterseite verwendet dieselben Kennzahlen und Diagramme wie die entsprechende Seite mit vorberechneten Szenarien. Am Seitenanfang sind die gegenüber dem Basisszenario geänderten Parameter aufgeführt. Unter den Diagrammen fasst eine Tabelle die Unterschiede zwischen beiden Szenarien im letzten Jahr zusammen. Die Live-Simulation eignet sich besonders für die Analyse von Wechselwirkungen zwischen Massnahmen aus verschiedenen Sektoren und von Kombinationen ausserhalb der vorberechneten Raster. Bereits berechnete Ergebnisse lassen sich zwischenspeichern. Der Cache-Schlüssel umfasst sämtliche Eingaben und die Modellkennung. Diese setzt sich aus der Version des Vensim-Modells, der Version des Übersetzers, den Prüfsummen des generierten Julia-Codes und der Version der Datensätze zusammen. Nach einer Änderung des Modells, der Übersetzung oder der Daten kann ein früheres Ergebnis daher nicht wiederverwendet werden.
+
+Wer nach einer Simulation Parameter ändert, erhält einen Hinweis, dass die Diagramme und die zum Herunterladen verfügbaren Daten noch die zuletzt ausgeführte Simulation zeigen. Erst beim Start einer neuen Berechnung wird der Vergleich aktualisiert.
+
+### Kennzahlen und Darstellungen {#sec-kpi}
+
+Zu Beginn jeder Themenseite stehen ausgewählte Kennzahlen mit der jeweiligen Abweichung vom Basisszenario und gegebenenfalls ein normiertes Radardiagramm. Die detaillierten Diagramme zeigen Jahresverläufe, kumulierte Werte, Aufschlüsselungen nach Technologie oder Bezirk und stündliche Stromprofile.
+
+| Kennzahl | Aggregation | Einheit | Bezug |
+| ---------------------------------- | ----------------------------------- | ------------- | ------------------ |
+| Gesamte PV-Leistung | Summe über die Gebäudetypen | MW | Kanton |
+| Gesamte PV-Erzeugung | Jahreswert | GWh | Kanton |
+| Gesamte Batteriekapazität | Summe über die Bezirke | MWh | Kanton |
+| Mittlere jährliche Kosten | Mittelwert | CHF/a | Wohnung |
+| Gerechtigkeit des Netzzuschlags | Aus der GMD abgeleiteter Index | 0–1 | Archetypen |
+| Kostengerechtigkeit | Aus der GMD abgeleiteter Index | 0–1 | Archetypen |
+
+: Kennzahlen der Seite «PV und Batterien» für 2050. {#tbl-kpi-pv}
+
+| Kennzahl | Aggregation | Einheit | Bezug |
+| ---------------------------------- | --------------------------------- | ---------------- | ---------------- |
+| Kumulierte CO$_2$-Emissionen | Kumuliert bis 2050 | MtCO$_2$ | Kanton |
+| Gerechtigkeit der CO$_2$-Abgabe | Aus der GMD abgeleiteter Index | 0–1 | Archetypen |
+| Kumulierte Kantonsmittel | Summe 2011–2050 | Mio. CHF | Kanton |
+
+: Kennzahlen der Seite «Heizung und Sanierung». {#tbl-kpi-ris}
+
+| Kennzahl | Aggregation | Einheit | Zeitraum |
+| ----------------------------------- | ---------------------------- | ---------------- | -------------------- |
+| Kumulierte CO$_2$-Emissionen | Kumuliert | MtCO$_2$ | Bis 2050 |
+| Elektrofahrzeuge insgesamt | Bestand | Fahrzeuge | 2050 |
+| BEV-Anteil am Fahrzeugbestand | Anteil am Gesamtbestand | % | 2050 |
+
+: Kennzahlen der Seite «Fahrzeuge». Gesamtzahl und Anteil der Elektrofahrzeuge beziehen sich auf batterieelektrische Fahrzeuge. {#tbl-kpi-vehicles}
+
+| Kennzahl | Aggregation | Einheit |
+| ------------------------------------ | -------------------------------------------------- | --------------- |
+| Lokales Angebot | Summe der lokalen Quellen | GWh |
+| Solarangebot | Summe der Solarprofile | GWh |
+| Stromverbrauch | Summe der Quellen | GWh |
+| Stromexport | Summe der Exporte | GWh |
+| Importe | Summe der Importprofile | GWh |
+
+: Kennzahlen der Seite «Strom». Die Werte sind Jahressummen für 2050. Importe zählen nicht zum lokalen Angebot. {#tbl-kpi-electricity}
+
+Die Gerechtigkeitsindikatoren beruhen auf der gewichteten Gini Mean Difference.
+
+$$
+\mathrm{GMD}=
+\frac{\sum_i\sum_j w_iw_j\lvert x_i-x_j\rvert}{2W^2},
+\qquad W=\sum_i w_i.
+$$ {#eq-gmd}
+
+Auf den Themenseiten wird der Rohwert anhand des kleinsten und des grössten Werts im gesamten Datensatz des jeweiligen Bereichs in einen relativen Index umgerechnet.
+
+$$
+e=\frac{v_{\max}-G}{v_{\max}-v_{\min}},
+$$ {#eq-equity-index}
+
+Dabei ist $G$ die GMD des betrachteten Szenarios. Der Wert 1 kennzeichnet die geringste Ungleichheit unter den verfügbaren Szenarien, der Wert 0 die grösste. Der Index bezieht sich somit auf das untersuchte Raster und ist kein absolutes Mass.
+
+### Ergebnisse einsehen und exportieren {#sec-esportazione}
+
+Mit der Schaltfläche *Tabelle* lassen sich die im Diagramm dargestellten Werte einsehen und anschliessend wieder als Diagramm anzeigen. Um die Ergebnisse zusammen mit den zugehörigen Parametern zu speichern, bietet die Anwendung zwei Exportformate an.
+
+- **Excel**. Das Arbeitsblatt *Ergebnisse* enthält die Zeitverläufe mit einer Zeile pro Variable und einer Spalte pro Jahr. Das Arbeitsblatt *Parameter* enthält die Szenarioeinstellungen, die Masseinheiten und die Referenzwerte.
+- **ZIP**. Das Archiv enthält dieselben Daten in zwei Dateien. Die CSV-Datei enthält die Zeitverläufe mit einer Zeile pro Jahr und einer Spalte pro Variable. Die Datei `parametri.json` enthält die Parameter in den Modelleinheiten, die in der Benutzeroberfläche angezeigten Werte und die SHA-256-Prüfsumme der CSV-Datei.
+
+Auf den Seiten *PV und Batterien*, *Heizung und Sanierung* und *Fahrzeuge* werden die Zeitverläufe der gewählten Kombination exportiert. In der Live-Simulation zeigt die Vorschau auf Wunsch die jährlichen Kennzahlen. Die heruntergeladene Datei umfasst die vollständigen Ergebnisse des gewählten Szenarios einschliesslich der stündlichen Zeitreihen. Beide Formate geben die verwendete Version der Anwendung und der Daten an.
+
+In der Ansicht *Beste Massnahmenkombinationen* enthalten beide Formate die Rangliste aller 128 Kombinationen, die den Kennzahlen zugewiesenen Gewichte und die zur Berechnung der Bewertung verwendeten normierten Gewichte.
+
+## Reproduzierbarkeit und Bereitstellung {#sec-reproducibility}
+
+Zur Gewährleistung der Reproduzierbarkeit werden das Ausgangsmodell, der Übersetzer und das erzeugte Julia-Modell, die Vensim-Referenzsimulationen, die Konfiguration der Raster, der Stichprobenplan für die unsicheren Parameter und die Informationen zur Identifikation der erzeugten Datensätze gemeinsam aufbewahrt. Die Abhängigkeiten der Julia- und Python-Umgebungen sind explizit festgelegt. Die Bereitstellung über Container-Images ermöglicht es, in Entwicklung und Produktion dieselbe numerische Umgebung zu verwenden.
+
+Die Simulationsdatensätze werden getrennt vom Code und mit Prüfsummen bereitgestellt. Vor dem Start der Webanwendung wird geprüft, ob die Daten vorhanden, intakt und kompatibel sind. Zur Laufzeit benötigt die Webanwendung kein Vensim. Die Originalsoftware bleibt für die Pflege und Kalibrierung des Modells sowie für die Referenzsimulationen zur Validierung erforderlich. Eine vollständige Aktualisierung des Systems erfolgt daher in dieser Reihenfolge.
+
+1. Vensim-Modell ändern und bei Bedarf neu kalibrieren.
+2. Modellversion festschreiben und die Prüfsummen des Modells, der Kalibrierungsparameter und der Eingabedaten erfassen.
+3. Referenzsimulationen in Vensim ausführen.
+4. Modell automatisch in Julia übersetzen.
+5. Julia-Ergebnisse mit den Referenzsimulationen aus Vensim vergleichen und physikalische Prüfungen durchführen.
+6. Thematische Szenarien und Massnahmenkombinationen in Julia berechnen.
+7. Neue Datensätze prüfen und veröffentlichen.
+8. Webanwendung zusammen mit den validierten Artefakten bereitstellen.
+
+Änderungen an der Vensim-Quelldatei allein werden somit nicht automatisch in der Webanwendung sichtbar. Die Ergebnisse ändern sich erst, wenn die Referenzsimulationen, die Übersetzung, die Validierung und die Erstellung der Szenarien vollständig abgeschlossen sind.

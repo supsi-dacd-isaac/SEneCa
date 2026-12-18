@@ -1,0 +1,466 @@
+# Nomenklatur {.unnumbered}
+
+## Abkürzungen {.unnumbered}
+
+| Eintrag | Beschreibung |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| AET | Azienda Elettrica Ticinese |
+| BEV | Battery Electric Vehicle |
+| CAPEX | Capital Expenditure |
+| CLD | Causal Loop Diagram |
+| COP | Coefficient of Performance |
+| CRF | Capital Recovery Factor |
+| DFH | Zweifamilienhaus |
+| DH | Fernwärme |
+| DHW | Warmwasser |
+| DSO | Verteilnetzbetreiber |
+| DSS | Decision Support System |
+| EH | Elektrodirektheizung |
+| ElCom | Eidgenössische Elektrizitätskommission |
+| EV | Elektrofahrzeug |
+| FER | Fondo per le energie rinnovabili (Fonds für erneuerbare Energien) |
+| FiT | Feed-in Tariff |
+| GMD | Gini Mean Difference |
+| HEV | Hybrid Electric Vehicle |
+| HP | Wärmepumpe |
+| HS | Heizungslösung |
+| HT | Heiztechnologie |
+| ICE | Fahrzeug mit Verbrennungsmotor |
+| IND | Industrie |
+| ISAAC | Istituto sostenibilità applicata all'ambiente costruito |
+| IVA | Mehrwertsteuer (MWST) |
+| KPI | Key Performance Indicator |
+| LPAc | Bundesgesetz über den Schutz der Gewässer (GSchG) |
+| MFH | Mehrfamilienhaus |
+| MoPEC | Mustervorschriften der Kantone im Energiebereich (MuKEn) |
+| NR | Nichtwohnbereich |
+| O&M | Betrieb und Unterhalt |
+| PECC | Kantonaler Energie- und Klimaplan |
+| PHEV | Plug-in Hybrid Electric Vehicle |
+| PHS | Pumpspeicherkraftwerk |
+| PV | Photovoltaik |
+| RCP | Zusammenschluss zum Eigenverbrauch (ZEV) |
+| RCPv | Virtueller Zusammenschluss zum Eigenverbrauch (vZEV) |
+| REA | Eidgenössisches Gebäude- und Wohnungsregister (GWR) |
+| RIC | Kostendeckende Einspeisevergütung (KEV) |
+| RoCH | Übrige Schweiz |
+| RoR | Laufwasserkraft |
+| Rp | Rappen (Hundertstel eines Frankens) |
+| RUEn | Reglement über die Energienutzung |
+| RUP | Einmalvergütung für Photovoltaikanlagen (EIV) |
+| SD | System Dynamics |
+| SFH | Einfamilienhaus |
+| SH | Raumwärme |
+| SSI | Selbstversorgungsgrad |
+| ST | Solarthermie |
+| SUPSI | Scuola universitaria professionale della Svizzera italiana |
+| SURE | Sustainable and Resilient Energy for Switzerland |
+| SWEET | SWiss Energy research for the Energy Transition |
+| TER | Dienstleistungssektor |
+| TI | Kanton Tessin |
+| TSO | Übertragungsnetzbetreiber |
+| WP | Work Package |
+
+## Indizes {.unnumbered}
+
+| Eintrag | Beschreibung |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $a$ | Attribut der Nutzenfunktion |
+| $b$ | Gebäudetyp |
+| $b(i)$ | Gebäudetyp des Archetyps $i$ |
+| $c$ | Bauteil der Gebäudehülle oder Klasse |
+| $d$ | Bezirk oder repräsentativer Verteilnetzbetreiber |
+| $d(i)$ | Bezirk des Archetyps $i$ |
+| $f$ | Brennstoff |
+| $h$ | Stunde |
+| $i$ | Archetyp |
+| $j$ | Alternative oder Zielklasse |
+| $k$ | Technologie oder Ausgangsklasse |
+| $k(i)$ | Ursprüngliche Heizungslösung des Archetyps $i$ |
+| $m$ | Monat |
+| $o$ | Verbrauchskategorie |
+| $p$ | Bauperiode |
+| $pv$ | Vorhandensein einer PV-Anlage |
+| $r$ | Position in der Merit-Order |
+| $s$ | Sektor oder Kalibrierungsschicht |
+| $t$ | Jahr |
+| $t_0$ | Ausgangsjahr |
+| $T$ | Jahr der Neuberechnung des kantonalen Netzzuschlags |
+| $u$ | Verwendungszweck |
+| $v$ | Energieträger |
+| $x$ | Technologie, die eine Netzanpassung erfordert |
+
+## Symbole – Wohnsektor {.unnumbered}
+
+| Eintrag | Beschreibung |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $N_{arch}$ | Theoretische Kombinationen von Archetypen |
+| $N^{amm}_{arch}$ | Zulässige Kombinationen von Archetypen |
+| $B_{i,t}$ | Gebäude des Archetyps $i$ |
+| $B_{b,d,pv,p,c}$ | Gebäude je Gruppe bei der Datenaufbereitung |
+| $q_{b,p}$ | Spezifischer Bedarf nach Gebäudetyp und Bauperiode |
+| $q^{ref}_{c}$ | Spezifischer Referenzbedarf der Klasse |
+| $BC_{i,t}$ | Gebäude mit Heizung am Ende der Nutzungsdauer |
+| $J$ | Heizungsalternativen |
+| $J^{feas}_{i,t}$ | Realisierbare Alternativen |
+| $R_{j,i,t}$ | Zulässigkeit gemäss Vorschriften |
+| $I^{HS}_{j,i,t}$ | Neu installierte Heizungen |
+| $x_{a,j,i,t}$ | Attribut der Alternative |
+| $Eco_{j,i,t}$ | Wirtschaftlichkeit |
+| $C^{I}_{j,i,t}$ | Investitionskosten |
+| $C^{V}_{j,i,t}$ | Abgezinste variable Kosten |
+| $G^{I}_{j,i,t}$ | Investitionsbeitrag |
+| $C_{k,t}$ | Spezifische Kosten der Technologie |
+| $Cap_{j,i,k}$ | Installierte Leistung |
+| $D_{j,i,k}$ | Auslegungsbedarf |
+| $H_k$ | Volllaststunden |
+| $G^{S}_{k,t}$ | Spezifischer Förderbeitrag |
+| $G^{A}_{k,t}$ | Pauschaler Förderbeitrag |
+| $CC_{k,t}$ | Kosten des Energieträgers |
+| $OM_k$ | Betriebs- und Unterhaltskosten der Technologie |
+| $L_k$ | Nutzungsdauer der Technologie |
+| $r$ | Diskontsatz |
+| $B^{TOT}_{i,t}$ | Gesamtzahl der Gebäude |
+| $B^{PV}_{i,t}$ | Gebäude mit PV |
+| $B^{elig}_{i,t}$ | Für PV geeignete Gebäude |
+| $P^{PV}_{i}$ | Installierbare PV-Leistung |
+| $P^{RCPv}_{i}$ | Leistung der vZEV-Anlagen |
+| $G^{PV}_{i,t}$ | PV-Erzeugung |
+| $y^{PV}_{i}$ | Spezifischer PV-Ertrag |
+| $I^{PV}_{i,t}$ | PV-Neuinstallationen |
+| $Eco^{PV}_{i,t}$ | Wirtschaftlichkeit der PV-Anlage |
+| $PE^{PV}_{d,t}$ | Einfluss des sozialen Umfelds auf die PV-Installation |
+| $s^{Sec}_{i}$ | Zweitwohnungsanteil |
+| $C_t$ | Sorge um die Versorgungssicherheit |
+| $HP_{i,t}$ | Vorhandensein einer Wärmepumpe |
+| $Val_i$ | Wert der Liegenschaft |
+| $S^{PV}_{i,t}$ | Abgezinster Nutzen der PV-Anlage |
+| $S^{m,o}_{i,t}$ | Nutzen nach Modell $m$ und Belegung $o$ |
+| $C^{PV}_{i,t}$ | Nettokosten der PV-Anlage |
+| $C^{I,PV}_{i,t}$ | Bruttokosten der PV-Anlage |
+| $R^{PV}_{i,t}$ | PV-Förderbeitrag |
+| $c^{PV}_{t}$ | Spezifische PV-Kosten (abhängig von der Anlagengrösse) |
+| $OM_i$ | Jährliche Betriebs- und Unterhaltskosten der PV-Anlage |
+| $L^{PV}$ | Nutzungsdauer der PV-Anlage |
+| $p^{RIC}_t$ | Wahrscheinlichkeit der Aufnahme in die KEV des Bundes |
+| $D_i$ | Jährlicher Strombedarf |
+| $SC_i$ | Eigenverbrauchsanteil ohne Speicher |
+| $p_{i,t}$ | Strompreis für Endkunden |
+| $cp_{t}$ | Erwarteter Preis für eingespeisten Strom |
+| $AF$ | Abzinsungsfaktor |
+| $n$ | Gebäude ohne PV mit Anschluss an einen vZEV |
+| $u_{d,b}$ | Anteil der für einen vZEV geeigneten Gebäude |
+| $B^{RCPv,elig}_{i,t}$ | Für einen vZEV geeignete Gebäude |
+| $I^{BAT}_{i,t}$ | Neue Batterien |
+| $Eco^{BAT}_{i,t}$ | Wirtschaftlichkeit der Batterie |
+| $PE^{BAT}_{t}$ | Anteil der PV-Anlagen mit Batterie |
+| $S^{BAT}_{i,t}$ | Abgezinster Nutzen der Batterie |
+| $C^{BAT}_{i,t}$ | Nettokosten der Batterie |
+| $C^{I,BAT}_{i,t}$ | Bruttokosten der Batterie |
+| $E^{ch}_{i,t}$ | In die Batterie geladene Energie |
+| $E^{dir}_{i}$ | Direkt genutzter PV-Strom |
+| $SC^{BAT}_i$ | Eigenverbrauchsanteil mit Speicher |
+| $\Delta SC^{BAT}_{i,t}$ | Zunahme des Eigenverbrauchs |
+| $AF^{BAT}$ | Abzinsungsfaktor der Batterie |
+| $L^{BAT}$ | Nutzungsdauer der Batterie |
+| $E^{BAT}_i$ | Energiekapazität der Batterie |
+| $c^{E,BAT}_t$ | Spezifische Kosten je Kapazitätseinheit |
+| $G^{BAT}_{i,t}$ | Förderbeitrag für die Batterie |
+| $B^{BAT}_{i,t}$ | Gebäude mit Batterie |
+| $\mathcal{E}$ | Energieklassen |
+| $J(k)$ | Zulässige Zielklassen |
+| $L_c$ | Nutzungsdauer des Bauteils |
+| $B_{k,i,t}$ | Gebäude des Archetyps $i$ in Klasse $k$ |
+| $BC^{c}_{k,i,t}$ | Gebäude mit anstehendem Entscheid über Bauteil $c$ |
+| $q^{ref}_{j}$ | Spezifischer Referenzbedarf |
+| $U_j$ | Referenzwert des Wärmedurchgangskoeffizienten |
+| $s_j$ | Äquivalente Dämmstärke |
+| $c^0_c$ | Grundkosten des Bauteils |
+| $c^s_c$ | Dämmkosten |
+| $c^R_{c,j}$ | Spezifische Sanierungskosten |
+| $A_{c,i}$ | Bauteilfläche |
+| $C^{I,R}_{c,j,i}$ | Bruttokosten der Sanierung |
+| $C^{N,R}_{c,j,i,t}$ | Nettokosten der Sanierung |
+| $Q^{SH}_{j,i,t}$ | Heizwärmebedarf |
+| $A^{heat}_i$ | Beheizte Fläche |
+| $c^{SH}_{i,t}$ | Heizkosten je Energieeinheit |
+| $C^{E,R}_{c,j,i,t}$ | Abgezinste Energiekosten |
+| $C^{TOT,R}_{c,k,j,i,t}$ | Abgezinste Gesamtkosten |
+| $R^c_{k,j,i,t}$ | Gebäude mit Wechsel von Klasse $k$ in Klasse $j$ |
+| $R^c_{j,i,t}$ | Gebäude, die Klasse $j$ erreichen |
+| $q^{SH}_{i,t}$ | Spezifischer Bedarf des Archetyps |
+| $q^{SH}_t$ | Mittlerer spezifischer Bedarf |
+
+## Symbole – Verkehr, Industrie und Dienstleistungen {.unnumbered}
+
+| Eintrag | Beschreibung |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $\mathcal{V}$ | Fahrzeugplattformen |
+| $V_{d,j,t}$ | Fahrzeugbestand |
+| $N_{d,j,t}$ | Neuzulassungen |
+| $R_{d,j,t}$ | Ausgemusterte Fahrzeuge |
+| $L^V_j$ | Nutzungsdauer des Fahrzeugs |
+| $N^{TOT}_{d,t}$ | Neuzulassungen insgesamt |
+| $\Delta V^{TOT}_{d,t}$ | Änderung des Fahrzeugbestands |
+| $Eco^V_{d,j,t}$ | Wirtschaftlicher Nutzen des Fahrzeugs |
+| $Mod^V_{j,t}$ | Verfügbarkeit von Fahrzeugmodellen |
+| $PE^V_{d,j,t}$ | Einfluss des sozialen Umfelds auf die Fahrzeugwahl |
+| $Green^V_{j,t}$ | Ökologischer Nutzen |
+| $C^{V,ann}_{d,j,t}$ | Annualisierte Fahrzeugkosten |
+| $C^{I,V}_{j,t}$ | Anschaffungskosten |
+| $G^{V}_{j,t}$ | Förderbeitrag für das Fahrzeug |
+| $C^{OM,V}_{j,t}$ | Betriebs- und Unterhaltskosten des Fahrzeugs |
+| $C^{E,V}_{d,j,t}$ | Energiekosten des Fahrzeugs |
+| $T^{V}_{j,t}$ | Fahrzeugsteuern |
+| $CRF_j$ | Kapitalwiedergewinnungsfaktor |
+| $KM_{d,j,t}$ | Jährliche Fahrleistung |
+| $e_j^{el}$ | Spezifischer Stromverbrauch |
+| $e_j^{benz}$ | Spezifischer Benzinverbrauch |
+| $e_j^{diesel}$ | Spezifischer Dieselverbrauch |
+| $p^{el,V}_{d,t}$ | Ladestrompreis |
+| $s^{pub}$ | Anteil des öffentlichen Ladens |
+| $s^{PV,V}_{d,t}$ | Anteil der Käufer von Elektrofahrzeugen mit PV-Anlage |
+| $c_t$ | Anteil des Ladestroms zu Hause, den die PV-Anlage deckt |
+| $b^{PV}_{d,t}$ | Anteil der Gebäude mit PV |
+| $w_{d,t}$ | Anteil der Wohnungen mit PV |
+| $f_{d,t}$ | Faktor für den Besitz eines Elektrofahrzeugs bei PV-Eigentümern |
+| $R$ | Verhältnis der Wahrscheinlichkeiten für den Besitz eines Elektrofahrzeugs |
+| $p^{benz}_t$ | Benzinpreis |
+| $p^{diesel}_t$ | Dieselpreis |
+| $E^V_{d,j,t}$ | Emissionen im Fahrzeugbetrieb |
+| $EF^{el}_t$ | Emissionsfaktor für Strom |
+| $EF^{benz}$ | Emissionsfaktor für Benzin |
+| $EF^{diesel}$ | Emissionsfaktor für Diesel |
+| $D^{EV}_{d,t}$ | Strombedarf der Fahrzeuge |
+| $D^{benz,V}_{d,t}$ | Benzinbedarf |
+| $D^{diesel,V}_{d,t}$ | Dieselbedarf |
+| $E^v_{s,TI,t_0}$ | Verbrauch des Kantons im Ausgangsjahr |
+| $E^v_{s,d,t_0}$ | Verbrauch des Bezirks im Ausgangsjahr |
+| $E^{el}_{s,d,t_0}$ | Strombedarf im Ausgangsjahr |
+| $E^{th}_{s,d,t_0}$ | Wärmebedarf im Ausgangsjahr |
+| $Emp_{s,d}$ | Beschäftigte |
+| $w^{emp}_{s,d}$ | Gewichtung nach Beschäftigtenzahl |
+| $A^{heat}_{s,d}$ | Beheizte Fläche |
+| $w^{area}_{s,d}$ | Gewichtung nach Fläche |
+| $E^v_{s,d,u,t}$ | Energieverbrauch nach Verwendungszweck |
+| $Pop_{d,t}$ | Bevölkerung |
+| $w^{pop}_{d,t}$ | Gewichtung nach Bevölkerung |
+| $E^{other}_{o,d,t}$ | Sonstiger Verbrauch |
+| $E^{ann}_{s,d,u,t}$ | Jährlicher Bedarf nach Verwendungszweck |
+| $D_{s,d,u,m,h,t}$ | Stündlicher Bedarf je Sektor |
+
+## Symbole – Stromsystem und Netz {.unnumbered}
+
+| Eintrag | Beschreibung |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $E^{PHS,pump}_t$ | Pumpenergie |
+| $E^{PHS,out}_t$ | Stromerzeugung aus Pumpspeichern |
+| $u_p$ | Aktivierung der PECC-Massnahme $p$ |
+| $P^{base}_{k,t}$ | Referenzerzeugung aus Wasserkraft |
+| $\Delta P^{p}_{k,t}$ | Änderung infolge der Massnahme $p$ |
+| $P_{k,t}$ | Simulierte Stromerzeugung aus Wasserkraft |
+| $Eco^{NR}_{c,t}$ | Wirtschaftlichkeit von PV im Nichtwohnbereich |
+| $B^{NR}_t$ | PV-Leistung im Nichtwohnbereich über 30 kW |
+| $P^{pot}_c$ | PV-Potenzial der Klasse |
+| $P^{NR}_{c,t}$ | Installierte PV-Leistung im Nichtwohnbereich |
+| $P^{pend}_{c,t}$ | Noch zu installierende Leistung |
+| $\bar{P}_{c,t}$ | Mittlere Grösse der Neuanlagen |
+| $O^{NR}_{c,t}$ | Jährliche Anlagenbestellungen |
+| $\Delta P^{NR}_{c,t}$ | Neue PV-Leistung im Nichtwohnbereich |
+| $G^{NR}_{c,t}$ | PV-Erzeugung im Nichtwohnbereich |
+| $y^{PV}_t$ | Mittlerer spezifischer Ertrag |
+| $w^{day}$ | Anzahl Tage, die ein typischer Tag repräsentiert |
+| $D_{u,m,h,t}$ | Stündlicher Bedarf nach Verwendungszweck |
+| $D^{ann}_{u,t}$ | Jährlicher Strombedarf |
+| $D^{gross}_{u,m,h,t}$ | Stündlicher Bruttostrombedarf |
+| $D^{gross}_{d,t}$ | Bruttostromverbrauch des Bezirks |
+| $D^{grid}_{d,t}$ | Netzbezug des Bezirks |
+| $D^{grid}_{m,h,t}$ | Stündlicher Netzbezug |
+| $SC^{PV}_{d,t}$ | PV-Eigenverbrauch des Bezirks |
+| $SC^{PV}_{t}$ | Jährlicher PV-Eigenverbrauch |
+| $G_{k,m,h,t}$ | Stündliche Erzeugung |
+| $G^{ann}_{k,t}$ | Jährliche Erzeugung |
+| $G^{avail}_{k,m,h,t}$ | Verfügbare Erzeugung |
+| $G^{PV,gross}_t$ | Brutto-PV-Erzeugung |
+| $G^{PV,grid}_t$ | Für den Dispatch verfügbare PV-Erzeugung |
+| $E^{BAT,loss}_t$ | Batterieverluste |
+| $G^{disp}_{k,m,h,t}$ | Beim Dispatch zugeteilte Erzeugung |
+| $G^{imp}_{m,h,t}$ | Importe |
+| $G^{exp}_{k,m,h,t}$ | Exporte |
+| $D^{pump}_{m,h,t}$ | Pumpstrombedarf |
+| $D^{srv}_{m,h,t}$ | Gedeckter Bedarf einschliesslich Pumpstrom |
+| $c^{marg}_{k,t}$ | Grenzkosten |
+| $p^{el}_{m,h,t}$ | Stündlicher Energiepreis |
+| $ep_t$ | Energiekomponente des Strompreises |
+| $X_{m,h,t}$, $X^{ann}_t$ | Beliebige stündliche Grösse und zugehöriger Jahreswert |
+| $E^{imp}_t$, $E^{imp}_{m,t}$ | Jährliche und monatliche Importe |
+| $E^{demand}_t$, $E^{demand}_{m,t}$ | Jährlicher und monatlicher Strombedarf |
+| $SSI_t$ | Jährlicher Selbstversorgungsgrad |
+| $SSI_{m,t}$ | Monatlicher Selbstversorgungsgrad |
+| $D^{DSO}_{d,t}$ | Vom Verteilnetzbetreiber gelieferte Energie |
+| $D^{grid}_{i,t}$ | Netzbezug des Archetyps oder Sektors |
+| $D^{gross}_{i,t}$ | Bruttostromverbrauch des Archetyps oder Sektors |
+| $SC^{PV}_{i,t}$ | Direkter PV-Eigenverbrauch |
+| $SC^{BAT}_{i,t}$ | Eigenverbrauch aus der Batterie |
+| $SC^{comm}_{i,t}$ | Durch lokalen Austausch gedeckter Bedarf |
+| $C^{DSO,base}_{d,t_0}$ | Implizite Netzkosten im Ausgangsjahr |
+| $C^{DSO}_{d,t}$ | Kosten des Verteilnetzbetreibers |
+| $C^{base}_{d,t}$ | Grundkosten des Netzes |
+| $C^{GU}_{d,t}$ | Kosten der Netzanpassung |
+| $C^{GU,x}_{d,t}$ | Netzkosten nach Technologie |
+| $c^{GU,x}_{d}$ | Einheitskosten der Netzanpassung |
+| $\Delta Z^x_{d,t}$ | Zunahme der technologischen Einflussgrösse |
+| $p_{d,t}$ | Strompreis für Endkunden |
+| $p^{TSO}_{t}$ | Anteil des Übertragungsnetzbetreibers |
+| $p^{DSO}_{d,t}$ | Anteil des Verteilnetzbetreibers |
+| $t^c_d$ | Kantonale Abgabe |
+| $g^{TSO}$ | Änderungsrate der Übertragungsnetzkomponente |
+| $cp_{d,t}$ | Vergütung für eingespeisten Strom |
+| $cp^{market}_{i,t}$ | Ordentliche Einspeisevergütung |
+| $cp^{TOT}_{i,t}$ | Gesamte Einspeisevergütung |
+
+## Symbole – politische Massnahmen, Gerechtigkeit und Kalibrierung {.unnumbered}
+
+| Eintrag | Beschreibung |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $R^{PV,TOT}_{i,t}$ | Gesamter PV-Förderbeitrag |
+| $R^{PV,F}_{i,t}$ | PV-Förderbeitrag des Bundes |
+| $R^{PV,C}_{i,t}$ | Kantonaler PV-Förderbeitrag |
+| $r^{PV,F}_t$ | Förderanteil des Bundes |
+| $r^{PV,C}_t$ | Kantonaler Förderanteil |
+| $R^{A,PV,F}_t$ | Pauschalbeitrag des Bundes |
+| $R^{S,PV,F}_t$ | Spezifischer Beitrag des Bundes |
+| $C^{PV,F}_t$ | Ausgaben des Bundes für PV im Tessin |
+| $s^{NR<30}$ | Anteil der Anlagen unter 30 kW im Nichtwohnbereich |
+| $N^{NR}_t$ | Neue PV-Anlagen im Nichtwohnbereich |
+| $R^{NR}_t$ | Einmalvergütung je Anlage im Nichtwohnbereich |
+| $C^{RUP,RoCH}_t$ | Ausgaben für Einmalvergütungen in der übrigen Schweiz |
+| $C^{F,TOT}_t$ | Gesamtausgaben des Bundes |
+| $C^{legacy}_t$ | Zahlungen aus früheren Förderprogrammen |
+| $C^{PV,C}_t$ | Kantonale Ausgaben für PV |
+| $f^C_t$ | Kantonaler Bonus auf die Einspeisevergütung |
+| $C^{FiT,C}_t$ | Kosten der kantonalen Einspeisevergütung |
+| $E^{PV,inj}_{i,t}$ | Ins Netz eingespeister PV-Strom |
+| $R^{BAT,C}_{i,t}$ | Kantonaler Förderbeitrag für Batterien |
+| $r^{BAT,C}_t$ | Förderanteil für Batterien |
+| $C^{BAT,C}_t$ | Kantonale Ausgaben für Batterien |
+| $C^{RIC\text{-}TI}_t$ | Zahlungen der kantonalen KEV |
+| $C^{FER,policy}_t$ | Ausgaben des FER |
+| $\ell^F_t$ | Netzzuschlag des Bundes |
+| $\ell^C_t$ | Kantonaler Netzzuschlag |
+| $L^F_{i,t}$ | Bezahlter Netzzuschlag des Bundes |
+| $L^C_{i,t}$ | Bezahlter kantonaler Netzzuschlag |
+| $L^{TOT}_{i,t}$ | Summe der bezahlten Netzzuschläge |
+| $D^{levy}_{i,t}$ | Zuschlagspflichtiger Strombedarf |
+| $Y^{F,sup}_t$ | Einnahmen aus dem Netzzuschlag des Bundes |
+| $Y^{C,sup}_t$ | Einnahmen aus dem kantonalen Netzzuschlag |
+| $D^{F,sup}_t$ | Bemessungsgrundlage des Bundes |
+| $D^{TI,sup}_t$ | Kantonale Bemessungsgrundlage |
+| $Y^{L\ddot{u}nen}_t$ | Einnahmen aus Lünen |
+| $\mathcal{F}$ | Brennstoffe, die der CO$_2$-Abgabe unterliegen |
+| $T^{CO_2}_{i,t}$ | Bezahlte CO$_2$-Abgabe |
+| $Q_{f,i,t}$ | Brennstoffverbrauch |
+| $EF_f$ | Emissionsfaktor |
+| $Y^{CO_2,CH}_t$ | Schweizweite Einnahmen aus der CO$_2$-Abgabe |
+| $E^{CO_2,tax,CH}_t$ | Der CO$_2$-Abgabe unterliegende Emissionen |
+| $F^{PE,TI}_t$ | Überweisung aus dem Gebäudeprogramm |
+| $s^{TI}_t$ | Verteilschlüssel für das Tessin |
+| $C^{BUI,req}_t$ | Fördermittelbedarf für Gebäude |
+| $C^{BUI,paid}_t$ | Ausbezahlte Förderbeiträge für Gebäude |
+| $C^{HT}_t$ | Ausgaben für die Heizungsförderung |
+| $C^{RET}_t$ | Ausgaben für die Sanierungsförderung |
+| $C^{PE}_t$ | Durch das Gebäudeprogramm gedeckte Ausgaben |
+| $C^{TI,additional}_t$ | Zusätzliche kantonale Ausgaben |
+| $C^{TI,additional,cum}_T$ | Kumulierte zusätzliche kantonale Ausgaben |
+| $G^{HT}_{j,i,t}$ | Förderbeitrag für die Heizung |
+| $G^{A,HT}_{j,t}$ | Pauschaler Anteil des Heizungsförderbeitrags |
+| $G^{S,HT}_{j,t}$ | Leistungsabhängiger Anteil des Heizungsförderbeitrags |
+| $G^{RET}_{c,j,i,t}$ | Förderbeitrag für die Sanierung |
+| $g^{RET}_{c,j,t}$ | Spezifischer Sanierungsbeitrag |
+| $I^{PV,new}_{i,t}$ | Obligatorische PV-Installationen |
+| $B^{new}_{i,t}$ | Neubauten |
+| $s^{REN}_j$ | Anteil erneuerbarer Energien |
+| $s^{REN,min}_t$ | Mindestanteil erneuerbarer Energien |
+| $M^{REN}_{j,t}$, $M^{fossil}_{j,t}$ | Vorgaben zum Anteil erneuerbarer Energien und zu fossilen Energieträgern |
+| $M^{EH}_{j,t}$, $M^{other}_{j,t}$ | Vorgaben zu Elektrodirektheizungen und sonstigen Heizungen |
+| $M_{j,t}$ | Einhaltung der Vorschriften |
+| $D$ | Gewichtete mittlere absolute Differenz (GMD) |
+| $D_{cost}$ | Ungleichheit der Kosten |
+| $D_{levy}$ | Ungleichheit der Netzzuschläge |
+| $D_{tax}$ | Ungleichheit der CO$_2$-Abgabe |
+| $x_i$ | Wert der Kennzahl |
+| $w_i$ | Gewicht des Archetyps |
+| $w^{cost}_i$ | Gewicht des Archetyps bei der Kostenberechnung |
+| $W$ | Summe der Gewichte |
+| $C_i$ | Jährliche Kosten |
+| $L_i$ | Saldo aus Netzzuschlägen und Förderbeiträgen |
+| $T_i$ | Saldo aus CO$_2$-Abgabe und Förderbeiträgen |
+| $e$ | Normierter Gerechtigkeitsindex |
+| $v^{max}$, $v^{min}$ | Extremwerte der GMD im Datensatz |
+| $A_{s,t}$ | Beobachtete Übernahmen der Technologie |
+| $N_{s,t}$ | Einheiten, die vor einer Entscheidung stehen |
+| $p_{s,t}$ | Simulierte Wahrscheinlichkeit |
+| $\ell_{s,t}$ | Beitrag zur Log-Likelihood |
+| $L_s$ | Log-Likelihood der Schicht |
+| $n_{j,s,t}$ | Beobachtete Entscheidungen |
+| $R_{c\rightarrow c',b,t}$ | Beobachtete Klassenwechsel |
+| $MS_{c\rightarrow c',b,t}$ | Simulierter Anteil der Klassenwechsel |
+| $y_{k,t}$ | Beobachtete neue PV-Anlagen im Nichtwohnbereich |
+| $\Delta^{imp}$ | Abweichung des Importpreises |
+| $\bar{p}^{E}_t$ | Simulierter Energiepreis |
+| $\bar{p}^{E,mkt}_t$ | Beobachteter Energiepreis |
+| $S_E$ | Kalibrierungsziel für den Preis |
+| $\mathcal{L}$ | Gesamtzielfunktion |
+| $\mathcal{L}^{PV}, \dots, \mathcal{L}^{NR}$ | Log-Likelihoods je Modul |
+| $r^2$ | Bestimmtheitsmass |
+
+## Griechische Buchstaben {.unnumbered}
+
+| Eintrag | Beschreibung |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $\alpha$ | Kalibrierter Koeffizient |
+| $\alpha^{R,c}_{k,j}$ | Kalibrierte Sanierungskonstante |
+| $\beta$ | Nutzenkoeffizient |
+| $\delta$ | Nutzenkoeffizient |
+| $\epsilon_i$ | Anteil geeigneter Dächer |
+| $\eta_k$ | Wirkungsgrad oder Leistungszahl (COP) der Technologie |
+| $\eta^{BAT}$ | Lade- und Entladewirkungsgrad |
+| $\eta^{PHS}$ | Wirkungsgrad der Pumpspeicherung |
+| $\kappa^{BAT}$ | Dimensionierungsfaktor der Batterie |
+| $\kappa_k$ | Streuungsparameter |
+| $\lambda^{HS}_{j,i,t}$ | Nutzen der Heizung |
+| $\lambda^{PV}_{i,t}$ | Nutzen der PV-Anlage |
+| $\lambda^{BAT}_{i,t}$ | Nutzen der Batterie |
+| $\lambda^{V}_{d,j,t}$ | Nutzen des Fahrzeugs |
+| $\lambda^{R,c}_{k,j,i,t}$ | Nutzen der Sanierung |
+| $\lambda^{NR}_{c,t}$ | Nutzen der PV-Anlage im Nichtwohnbereich |
+| $\lambda_{\mathrm{ins}}$ | Wärmeleitfähigkeit des Dämmstoffs |
+| $\mu_{b,p}$ | Mittlerer spezifischer Bedarf |
+| $\mu_{k,t}$ | Simulierte neue PV-Anlagen im Nichtwohnbereich |
+| $\xi$ | Verhältnis von internem Preis zu Endkundenpreis |
+| $\pi(r)$ | Technologie an Position $r$ der Merit-Order |
+| $\pi_{b,p,c}$ | Anteil in der Energieklasse |
+| $\rho^{HS}_{j,i,t}$ | Wahrscheinlichkeit der Wahl der Heizung |
+| $\rho^{PV}_{i,t}$ | Wahrscheinlichkeit der Installation einer PV-Anlage |
+| $\rho^{BAT}_{i,t}$ | Wahrscheinlichkeit der Installation einer Batterie |
+| $\rho^{R,c}_{k,j,i,t}$ | Sanierungswahrscheinlichkeit |
+| $\rho^{V}_{d,j,t}$ | Wahrscheinlichkeit der Wahl des Fahrzeugs |
+| $\rho^{NR}_{c,t}$ | Wahrscheinlichkeit der Installation einer PV-Anlage im Nichtwohnbereich |
+| $\rho_{j,s,t}$ | Simulierter Wahlanteil |
+| $\sigma$ | Streuungsparameter |
+| $\tau^{CO_2}_t$ | Satz der CO$_2$-Abgabe |
+| $\tau_c^{-},\,\tau_c^{+}$ | Schwellenwerte der Energieklasse |
+| $\phi$ | Zunahme des Eigenverbrauchs im vZEV |
+| $\phi^{D}_{u,m,h}$ | Nachfrageprofil |
+| $\phi^{G}_{k,m,h}$ | Erzeugungsprofil |
+| $\chi$ | Steuerlich abzugsfähiger Anteil |
+| $\omega^{v}_{s,u}$ | Anteil nach Verwendungszweck |
+| $\omega^{PE}$ | Anteil für das Gebäudeprogramm |
+| $\omega^{PV,new}_t$ | Anteil der Neubauten mit PV-Pflicht |
+| $\Gamma(\cdot)$ | Gammafunktion |
+| $\Delta$ | Änderung der Grösse |
+
+```{=latex}
+\clearpage
+\pagenumbering{arabic}
+```

@@ -86,3 +86,7 @@ docs/validation/*
 # Small reviewed input manifest is required by release verification at runtime.
 !docs/validation/v8-inputs.json
 sure_julia/generated/
+
+# Only the verified, rendered site belongs in the application image.
+documentation/*
+!documentation/_site/

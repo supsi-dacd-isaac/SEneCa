@@ -1,0 +1,209 @@
+/* Keep the native Streamlit menu, links and collapsible panels. */
+.stMainBlockContainer:has([class*="st-key-narrative_"]) {
+    padding: 2rem clamp(2rem, 4vw, 5.25rem) 3rem;
+}
+[class*="st-key-narrative_"] {
+    --ink: #162336;
+    --subtle: #485970;
+    --action: #0D4CF6;
+    --line: #D6DEEA;
+    color: var(--ink);
+}
+[class*="st-key-narrative_"] :is(p, li) { font-size: 1.0625rem; line-height: 1.5; }
+[class*="st-key-narrative_"] .stMarkdown p a[href] {
+    color: inherit; text-decoration: underline 1px #758194; text-underline-offset: .18em;
+}
+[class*="st-key-narrative_"] .stMarkdown p a[href]:is(:hover, :focus-visible) {
+    color: #B02338; text-decoration-color: currentColor;
+}
+[class*="st-key-narrative_"] .stExpander details { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+[class*="st-key-narrative_"] .stExpander summary {
+    border: 0; background: transparent; padding: 1rem 0; border-radius: 0;
+}
+[class*="st-key-narrative_"] .stExpander summary > span { flex-direction: row-reverse; justify-content: space-between; width: 100%; }
+[class*="st-key-narrative_"] .stExpander summary p { font-size: 1.15rem; font-weight: 620; }
+[class*="st-key-narrative_"] .stExpander details[open] summary { color: #0A41D3; }
+[class*="st-key-narrative_"] [data-testid="stExpanderDetails"] { padding: .3rem 0 1.6rem; }
+@media (max-width: 950px) {
+    .stMainBlockContainer:has([class*="st-key-narrative_"]) { padding-inline: 1.25rem; }
+}
+/* Streamlit headings reserve bottom space with a negative wrapper margin. */
+[class*="st-key-narrative_"] .stHeading [data-testid="stMarkdownContainer"] { margin: 0; }
+[class*="st-key-narrative_"] .stExpander summary [data-testid="stIconMaterial"] { font-size: 0; width: 1.55rem; }
+[class*="st-key-narrative_"] .stExpander summary [data-testid="stIconMaterial"]::after {
+    font: 400 1.55rem/1 sans-serif; content: '+'; display: inline-block;
+}
+[class*="st-key-narrative_"] details[open] summary [data-testid="stIconMaterial"]::after { content: '×'; }
+
+/* Wrapped titles start beneath the text, with the icon centered on the first line. */
+[class*="st-key-narrative_"] h3:has([data-testid="stHeadingIcon"]) {
+    display: flex; align-items: start; gap: .48rem;
+    font-size: 1.18rem; line-height: 1.3; padding: 0; font-weight: 680;
+    overflow-wrap: anywhere;
+}
+[class*="st-key-narrative_"] [data-testid="stHeadingIconWrapper"] {
+    flex: none; align-items: center; font-size: 1.2em;
+    width: 1em; height: 1.083em; margin: 0; padding: 0;
+}
+[class*="st-key-narrative_"] [data-testid="stHeadingIcon"] { font-size: 1em; }
+
+/* The same open columns as Home, with separators only between adjacent columns. */
+.st-key-narrative_method [class*="st-key-info_"] { column-gap: 0; margin-block: .55rem; }
+@container info (width >= 48rem) {
+    .st-key-narrative_method [class*="st-key-info_"] > [data-testid="stLayoutWrapper"]:not(:first-child) > .stVerticalBlock {
+        border-inline-start: 1px solid var(--line); padding-inline-start: clamp(1rem, 2cqi, 2rem);
+    }
+    .st-key-narrative_method [class*="st-key-info_"] > [data-testid="stLayoutWrapper"]:not(:last-child) > .stVerticalBlock {
+        padding-inline-end: clamp(1rem, 2cqi, 2rem);
+    }
+}
+@container info (width < 48rem) {
+    .st-key-narrative_method [class*="st-key-info_"] > [data-testid="stLayoutWrapper"]:not(:first-child) > .stVerticalBlock {
+        border-block-start: 1px solid var(--line); padding-block-start: 1.15rem;
+    }
+}
+
+/* Methodology */
+.st-key-narrative_method { container: method / inline-size; padding-top: 2.25rem; }
+.st-key-narrative_method h1 {
+    font-size: clamp(2rem, 4.8cqi, 4.5rem); font-weight: 720;
+    letter-spacing: -.037em; line-height: 1.05; padding: 0 0 .5rem;
+}
+.st-key-narrative_method :is(h2, h3, h4) {
+    font-size: 1.3rem; font-weight: 680; line-height: 1.25; letter-spacing: -.02em;
+    padding: 0; overflow-wrap: anywhere;
+}
+.st-key-narrative_method .stMarkdown :is(h3, h4) { padding-block: .5rem; }
+.st-key-narrative_method hr { border-color: var(--line); }
+.st-key-narrative_method .stAlertContainer {
+    background: transparent; border-radius: 0; border-inline-start: 3px solid var(--action);
+    color: var(--ink); padding: .35rem 1rem;
+}
+.st-key-narrative_method .stAlertContainer:has([data-testid="stAlertContentWarning"]) {
+    border-color: #a95708;
+}
+.st-key-narrative_method [data-testid="stCaptionContainer"] p { font-size: 1rem; }
+.st-key-narrative_method .stButtonGroup [role="radiogroup"] {
+    gap: 0; flex-wrap: wrap;
+}
+.st-key-narrative_method .stButtonGroup button[role="radio"] {
+    color: var(--ink); background: transparent; border: 0; margin: 0; border-radius: 0;
+    border-block-end: 2px solid var(--line); padding: .6rem .82rem; min-height: 44px;
+}
+.st-key-narrative_method .stButtonGroup button[role="radio"] p {
+    font-size: 1rem; font-weight: 570; white-space: normal; text-wrap: balance; line-height: 1.25;
+}
+.st-key-narrative_method .stButtonGroup button[aria-checked="true"] {
+    color: #0A41D3; border-color: var(--action);
+}
+.st-key-narrative_method .stButtonGroup button:hover { background: #f3f6fc; }
+.st-key-narrative_method .stButtonGroup button:focus-visible {
+    outline: 2px solid var(--action); outline-offset: -2px;
+}
+/* Methodology index and the three section anchors. */
+.sd-index {
+    display: flex; align-items: center; border-block: 1px solid var(--line);
+    padding-block: .45rem; margin: .25rem 0 .3rem;
+}
+.sd-index a {
+    display: inline-flex; align-items: center; min-height: 44px;
+    color: var(--ink); font-size: 1.04rem; font-weight: 620;
+    text-decoration: underline 1px #7789a0; text-underline-offset: .21em;
+}
+.sd-index a + a::before {
+    content: ""; border-left: 1px solid var(--line); height: 1.25em;
+    margin-inline: clamp(1rem, 2.7cqi, 2rem);
+}
+.sd-index a:is(:hover, :focus-visible) { color: #0A41D3; text-decoration-color: currentColor; }
+.sd-index a:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+@container method (width < 38rem) {
+    .sd-index { flex-direction: column; align-items: flex-start; }
+    .sd-index a + a::before { display: none; }
+}
+.st-key-narrative_method .stHeading h2 {
+    font-size: clamp(1.5rem, 2.85cqi, 1.9rem); scroll-margin-top: 4.75rem;
+}
+@container method (width < 19rem) {
+    .st-key-narrative_method .katex-display { font-size: .9rem; }
+}
+.st-key-narrative_method h2#system-dynamics,
+.st-key-sd_path { border-top: 1px solid var(--line); padding-top: 1.6rem; }
+.st-key-sd_path { gap: .9rem; margin-top: .5rem; }
+.st-key-sd_path h2:focus { outline: none; }
+.st-key-sd_step .stButtonGroup [role="radiogroup"] {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%;
+    max-width: none; counter-reset: step; border-top: 1px solid var(--line);
+}
+.st-key-narrative_method .st-key-sd_step button[role="radio"] {
+    width: 100%; height: 100%; min-width: 0; min-height: 4rem;
+    justify-content: center; gap: .6rem; padding: .65rem .15rem;
+}
+.st-key-sd_step button[role="radio"] > div { flex: 0 1 auto; width: auto; }
+.st-key-sd_step button[role="radio"]::before {
+    counter-increment: step; content: counter(step); display: grid; place-items: center; flex: none;
+    width: 1.65rem; height: 1.65rem; border: 1px solid #b2bfd3; border-radius: 50%;
+    font-size: .96rem; font-weight: 620; line-height: 1;
+}
+.st-key-sd_step button[aria-checked=true]::before {
+    color: white; background: #0a43d7; border-color: #0a43d7;
+}
+.st-key-narrative_method .st-key-sd_step button[role="radio"] p { font-weight: 620; }
+.st-key-narrative_method [class*="st-key-sd_content_"] { gap: 0; margin-top: .65rem; }
+.st-key-narrative_method [class*="st-key-sd_content_"] > :not(.stExpander) { margin-bottom: 1rem; }
+.st-key-narrative_method [class*="st-key-sd_content_"] > :first-child h3 {
+    font-size: 1.35rem; padding: 0 0 .75rem;
+}
+.st-key-narrative_method .stExpander summary { padding-block: .8rem; }
+.st-key-narrative_method .stExpander summary p { font-size: 1.075rem; }
+.st-key-narrative_method .st-key-sd_navigation {
+    display: grid; grid-template-columns: 1fr max-content 1fr; align-items: center; gap: .3rem;
+    border-top: 1px solid var(--line); padding-top: .8rem; margin-top: -1rem;
+}
+.st-key-sd_navigation > :last-child { justify-self: end; }
+.st-key-sd_navigation > :nth-child(2), .st-key-sd_navigation .stMarkdown p {
+    min-width: max-content; justify-self: center;
+}
+.st-key-sd_navigation .stMarkdown p { font-size: .96rem; color: var(--subtle); white-space: nowrap; }
+@container method (width < 58rem) {
+    .st-key-narrative_method .st-key-sd_step button[role="radio"] {
+        flex-direction: column; gap: .35rem; padding-inline: .3rem; justify-content: flex-start;
+    }
+}
+@container method (width < 36rem) {
+    /* Keep the full names for assistive technology. The active heading follows the numbers. */
+    .st-key-narrative_method .st-key-sd_step button[role="radio"] { min-height: 3.25rem; justify-content: center; }
+    .st-key-sd_step button[role="radio"] > div {
+        position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden;
+    }
+}
+@container method (width < 26rem) {
+    .st-key-narrative_method .st-key-sd_navigation { grid-template-columns: 1fr 1fr; }
+    .st-key-sd_navigation > :nth-child(2) { grid-area: 1 / 1 / 2 / -1; }
+    .st-key-narrative_method .st-key-sd_navigation button p { white-space: normal; }
+}
+.st-key-narrative_method .stMarkdown li:has(> span[role="img"]) {
+    list-style: none; position: relative; margin-inline-start: 0; padding-inline-start: 1.9rem;
+}
+.st-key-narrative_method .stMarkdown li > span[role="img"] {
+    position: absolute; inset-inline-start: 0; font-size: 1.35rem; line-height: 1.6rem;
+}
+
+/* Match the secondary methodology link while retaining native download behavior. */
+:is(.st-key-narrative_home .stExpander :is(.stLinkButton a, .stDownloadButton button), .st-key-sd_navigation button) {
+    min-height: 44px; padding: .35rem 0; color: var(--ink);
+    border: none; background: transparent; text-decoration: none;
+}
+:is(.st-key-narrative_home .stExpander :is(.stLinkButton a, .stDownloadButton button), .st-key-sd_navigation button) p {
+    font-size: 1.025rem; line-height: 1.3; font-weight: 630; text-align: left;
+    text-decoration: underline 1px #7789a0; text-underline-offset: .18em;
+}
+:is(.st-key-narrative_home .stExpander :is(.stLinkButton a, .stDownloadButton button), .st-key-sd_navigation button):is(:hover, :focus-visible) {
+    color: #073cce;
+}
+:is(.st-key-narrative_home .stExpander .stDownloadButton, .st-key-sd_navigation) button:focus-visible {
+    outline: 2px solid var(--action); outline-offset: 3px;
+}
+.st-key-narrative_method .st-key-sd_navigation button:disabled {
+    color: var(--subtle); opacity: .65;
+}
+.st-key-narrative_method .st-key-sd_navigation button:disabled p { text-decoration: none; }

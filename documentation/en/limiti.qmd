@@ -1,0 +1,79 @@
+# Limitations and conclusions {#sec-limiti-e-conclusioni}
+
+## Assumptions and limitations {#sec-limitations}
+
+SEneCa is a tool for exploratory analysis of long-term scenarios. Its results reflect the assumptions, initial conditions and causal relationships represented in the model. They are not forecasts of a single expected future. The main limitations stem from the level of aggregation, the simplified representation of decision-making and the electricity system, the temporal and spatial resolution and the need to specify some future trajectories exogenously. These aspects are discussed below.
+
+**Aggregation and representation of heterogeneity.**
+
+Archetypes strike a balance between detail and computational tractability. Decisions use average properties for groups of buildings. The model therefore does not reproduce individual characteristics such as each building's geometry, actual envelope quality, available plant space or the financial circumstances of its owner. The results are suitable for aggregate and regional assessments. They cannot replace technical and economic analyses of individual buildings.
+
+The spatial representation is also aggregated. The eight districts capture the main geographical differences within the canton without explicitly representing municipalities, plots, individual buildings or specific infrastructure assets. Some local conditions are therefore expressed as eligibility shares, averages or district parameters.
+
+**Representation of decisions.**
+
+Aggregate probabilistic models represent technology adoption decisions. The binary and multinomial logit functions used for PV, batteries, heating systems, renovation and transport technologies convert economic, technical and behavioural attributes into adoption shares by archetype or segment. They do not explicitly simulate individual households or the full range of motivations that may influence real decisions.
+
+Variables such as peer effects, economic value, infrastructure availability and building characteristics should therefore be interpreted as aggregate proxies. Behavioural coefficients are calibrated against available historical data and retained in simulations of the future. This assumes that relationships observed during calibration remain sufficiently applicable in the future. Structural changes in preferences, perceptions of technologies or decision-making processes could alter these relationships.
+
+The model likewise simplifies the formation of energy communities. It neither identifies the individual buildings making up a self-consumption group (RCP or RCPv) nor simulates negotiations between participants, contracts or detailed grid configurations. Aggregate conditions consistent with the model's level of detail represent eligibility and uptake.
+
+**Time resolution.**
+
+Structural dynamics are simulated in annual time steps. This resolution suits processes that unfold over several years, such as equipment replacement, vehicle fleet renewal, building renovation and technology adoption. It does not directly capture short-term dynamics such as daily price changes, operating decisions, demand response to hourly signals or brief grid events.
+
+For the electricity balance, representative days for each month and hourly demand and generation profiles capture variation within the year. This approach represents the main seasonal differences and the coincidence of demand and generation at limited computational cost. It does not reproduce the full chronological sequence of the year's 8'760 hours and may therefore simplify phenomena that depend on prolonged weather patterns, extreme events or consecutive periods of surplus and deficit.
+
+**Electricity system and grid.**
+
+The electricity module balances demand and generation using simplified dispatch based on time profiles and marginal costs. It does not simulate unit commitment, ramp constraints, bidding strategies, balancing markets, operating reserves or ancillary services. Demand is assumed to be price-inelastic in the short term.
+
+The model does not represent the physical topology of the electricity grid. It groups DSOs into representative operators and uses average upgrade costs to describe grid investments associated with the uptake of PV, heat pumps and electric vehicles. It therefore cannot assess local congestion, voltage levels or the capacity of individual lines or transformers, or identify optimal locations for grid investment.
+
+Imports are assumed to be available to cover the canton's residual deficit at the costs and under the conditions specified in the scenario. The model does not explicitly capture possible physical interconnection limits or situations where electricity is unavailable on the external market. Self-sufficiency indicators therefore measure energy balances and cannot fully assess security of supply.
+
+**Exogenously modelled sectors.**
+
+The degree of endogeneity varies by sector. Residential buildings and transport have explicit technology replacement and adoption processes. Industry, services and some other consumption categories follow exogenous trajectories. The model does not endogenously simulate changes in economic structure, businesses opening or closing, developments in industrial processes or shifts in demand due to macroeconomic changes.
+
+Scenarios also prescribe certain developments in technology and the wider system that do not emerge endogenously. Outputs therefore depend on the assumed future trajectories for these variables and must be assessed in light of both endogenous model dynamics and the external conditions specified in each scenario.
+
+In transport, the model primarily represents substitution between passenger car platforms. It does not endogenously model mode choice, total mobility demand, road congestion or shifts between private cars, public transport and active travel. Likewise, public charging availability depends on the stock of plug-in vehicles, with no separate investment decision by operators.
+
+**Policies and funding mechanisms.**
+
+Policy instruments are represented through the main economic and institutional rules relevant to the dynamics under study. This representation does not capture the full administrative, legal or fiscal complexity of actual programmes. Incentives use average criteria, and regulations are expressed as eligibility conditions or constraints on the available alternatives.
+
+Funding mechanisms capture feedback between technology adoption, tax bases and available public funds while simplifying actual accounting. In particular, the evolution of surcharges, FER funds, transfers through the Buildings Programme and any contribution from the cantonal budget depends on the rules implemented and assumptions about future revenue and expenditure.
+
+**Data, calibration and uncertainty.**
+
+The model combines sources that differ in time coverage, geographical resolution and level of detail. Some datasets therefore require aggregation, interpolation, geographical allocation or harmonisation. Output quality depends on the quality of the data used to initialise and calibrate each module.
+
+Calibration reproduces the main historical dynamics without eliminating uncertainty about parameters, causal structures or future conditions. A good fit to historical data does not imply the same accuracy for long-term projections. Technology costs, energy prices, policies, infrastructure availability and stakeholder behaviour in particular may evolve differently from the model's assumptions.
+
+Scenario comparisons and sensitivity analysis are therefore generally more informative than the absolute value from a single simulation. Differences between scenarios must still be interpreted within the range of uncertainty and assumptions represented in the model.
+
+**Implementation in the web application.**
+
+The web application deliberately exposes only a subset of the full model's inputs and outputs to simplify scenario exploration and keep it aligned with the policy questions of interest. A variable absent from the interface may still be present in the model.
+
+The application operates in two modes. It provides scenarios precomputed offline in Julia and interactive simulations run on demand using the same Julia backend. Vensim remains the source model and sole reference for validation. Each new model version is automatically translated into Julia and checked against Vensim.
+
+## Conclusions {#sec-conclusions}
+
+SEneCa provides an integrated representation of the cantonal energy transition, linking developments in residential buildings, transport, other consumption sectors, electricity generation, distribution networks and public policy instruments. Combining disaggregated archetypes with aggregate system feedback makes it possible to analyse the uptake of individual technologies and the interactions between adoption, energy demand, decentralised generation, prices, infrastructure and the availability of public funds.
+
+The model's main use is comparative scenario analysis. Users can vary incentives, regulations, taxation, technological conditions and other assumptions to examine long-term effects on technology adoption, consumption, emissions, costs, electricity generation, imports, self-sufficiency and distributional indicators. The System Dynamics structure also helps explain the mechanisms behind these outcomes by revealing feedback that might be difficult to identify in separate sectoral analyses.
+
+The web application provides access to these analytical capabilities. With selected inputs, precomputed scenarios and interactive simulations, users can explore the consequences of different assumptions and compare results using common indicators and visualisations without working directly in Vensim. The application is an interface to the model. The same causal structure, assumptions and limitations described here apply to the results displayed in the web application.
+
+A key strength of this tool is its ability to assess together phenomena often considered separately in energy planning. A policy promoting heat pumps, for example, simultaneously changes fossil fuel consumption, electricity demand, emissions and grid costs. Similarly, growth in PV affects generation, self-consumption and demand served by DSOs, as well as electricity prices and the funding of support instruments. Analysing these interdependencies is one of the model's main contributions to cantonal planning.
+
+Results should not be used as point forecasts of the future energy system. They depend on scenario assumptions, available data and the simplifications needed to represent the system. The model is best used to compare consistent scenarios, analyse the direction and relative magnitude of effects, identify trade-offs and unintended consequences and test how well conclusions hold when key external conditions change.
+
+This documentation also serves as a reference for model maintenance. Several components require periodic updates, particularly technology and building stocks, energy prices, technology costs, electricity tariffs, incentive schemes, regulations and generation and demand trajectories. Any substantial change to the model structure or inputs should be followed by renewed checks on calibration and the consistency of balances, new Vensim reference simulations and comparisons of the Julia implementation with these results before regenerating the precomputed data stores and updating the web application.
+
+Possible future developments include extending coverage of sectors currently modelled mainly exogenously, representing flexibility and electricity grids in greater detail, including additional forms of demand response and storage, characterising uncertainty more explicitly and updating decision processes as new historical series become available. These extensions should be assessed against the tool's main purpose of retaining enough detail to capture interactions relevant to cantonal policy while preserving transparency, interpretability and the ability to explore a wide range of scenarios quickly.
+
+Within their current scope, the model and web application provide an exploratory tool for comparing possible energy transition pathways for the Canton of Ticino. They do not prescribe a single preferable or inevitable future. Their main contribution is to make the consequences of the assumptions explicit and provide a common quantitative basis for discussion among public authorities, energy operators, researchers and other stakeholders.

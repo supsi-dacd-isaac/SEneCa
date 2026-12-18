@@ -117,9 +117,8 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
     paths.set_variant(variant)
 
     st.sidebar.header(tr("Input di policy"))
-    run_clicked = st.sidebar.button(
-        tr("Simula e confronta vs base"), type="primary", width="stretch", key="run_scenario",
-    )
+    # Keep the action at the top, but don't allow a rerun with partial widget state.
+    run_slot = st.sidebar.empty()
     n_ok = sum(1 for i in cfg.ALL_INPUTS if i.supported)
     n_tot = len(cfg.ALL_INPUTS)
     st.sidebar.caption(
@@ -127,6 +126,10 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
     )
     ui: dict[str, float] = {}
 
+    # A rerun may reach a browser that is still loading its widget components.
+    # Keep sending the real defaults: None would initialize late sliders at zero.
+    # Only the reset callback supplies explicit session-state values instead.
+    resetting = st.session_state.get("reset_policy_inputs", False)
     for section_title, inputs in cfg.SECTIONS:
         with st.sidebar.expander(tr(section_title), expanded=(section_title.startswith("1."))):
             for inp in inputs:
@@ -143,7 +146,7 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
                             options=[inp.choice_labels[v] for v in inp.values
                                      if v in inp.choice_labels],
                             format_func={value: tr(value) for value in inp.choice_labels.values()}.get,
-                            index=None if key in st.session_state else
+                            index=None if resetting else
                             (list(inp.values).index(inp.default) if inp.default in inp.values else 0),
                             disabled=True,
                             help=tr(help_txt or "Non disponibile in PySD"),
@@ -153,7 +156,7 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
                         st.radio(
                             tr(label), ("No", "Sì"),
                             format_func={value: tr(value) for value in ("No", "Sì")}.get,
-                            index=None if key in st.session_state else int(inp.default),
+                            index=None if resetting else int(inp.default),
                             horizontal=True,
                             disabled=True,
                             help=tr(help_txt or "Non disponibile in PySD"),
@@ -164,7 +167,7 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
                         st.select_slider(
                             tr(label),
                             options=inp.live_values,
-                            value=None if key in st.session_state else inp.default,
+                            value=None if resetting else inp.default,
                             format_func=lambda x, scale=scale: f"{x * scale:g}",
                             disabled=True,
                             help=tr(help_txt or "Non disponibile in PySD"),
@@ -182,7 +185,8 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
                         inp.default, labels[0] if labels else "")
                     idx = labels.index(default_label) if default_label in labels else 0
                     chosen = st.selectbox(
-                        tr(label), options=labels, format_func={value: tr(value) for value in labels}.get, index=None if key in st.session_state else idx,
+                        tr(label), options=labels, format_func={value: tr(value) for value in labels}.get,
+                        index=None if resetting else idx,
                         help=tr(help_txt), key=key,
                     )
                     # widget senza valore (stato di sessione non valido): scenario base
@@ -191,7 +195,7 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
                     choice = st.radio(
                         tr(label), ("No", "Sì"),
                         format_func={value: tr(value) for value in ("No", "Sì")}.get,
-                        index=None if key in st.session_state else int(inp.default),
+                        index=None if resetting else int(inp.default),
                         horizontal=True,
                         help=tr(help_txt), key=key,
                     )
@@ -201,12 +205,17 @@ def render_sidebar() -> tuple[dict[str, float], bool, str]:
                     ui[inp.name] = float(st.select_slider(
                         tr(label),
                         options=inp.live_values,
-                        value=None if key in st.session_state else inp.default,
+                        value=None if resetting else inp.default,
                         format_func=lambda x, scale=scale: f"{x * scale:g}",
                         help=tr(help_txt), key=key,
                     ))
 
-    st.sidebar.button(tr("Ripristina scenario base"), width="stretch", on_click=reset_policy_inputs)
+    st.sidebar.button(
+        tr("Ripristina scenario base"), width="stretch", key="reset_policy_inputs", on_click=reset_policy_inputs,
+    )
+    run_clicked = run_slot.button(
+        tr("Simula e confronta vs base"), type="primary", width="stretch", key="run_scenario",
+    )
 
     return ui, run_clicked, variant
 

@@ -1,0 +1,2608 @@
+# Detailed description of the modules {#sec-descrizione-moduli}
+
+## Residential archetypes {#sec-archetipi}
+
+SEneCa represents Ticino's residential building stock using *residential archetypes*. Each archetype represents a stock of buildings with similar physical, technological and geographical characteristics. This retains much of the diversity of the building stock without reducing it to a single average building or simulating each building individually, keeping computation manageable across many scenarios.
+
+An archetype is an aggregate stock, distinct from any individual building in the database. Each archetype $i$ has a building count $B_{i,t}$. Quantitative properties (areas, number of dwellings, heat demand and potential installed PV capacity) are weighted averages across its buildings. All modules described below use this unit of aggregation. Buildings are classified along six dimensions. These are building type (3 categories, SFH, DFH and MFH), district (8 categories), envelope energy efficiency class (5 categories from Very Low to Very High), heating system (11 solutions described in Section [-@sec-riscaldamento-residenziale]), presence of a PV system (2 states, with or without PV) and presence of a domestic battery (2 states, with or without a battery). Combining these dimensions gives the maximum number of residential archetypes in the model
+$$
+3\ \text{types} \times
+8\ \text{districts} \times
+5\ \text{energy classes} \times
+11\ \text{heating options} \times
+2\ \text{PV states} \times
+2\ \text{battery states} = 5280.
+$$
+
+Domestic batteries are installed only with PV, so archetypes with a battery but no PV always remain empty. This leaves 3960 admissible archetypes, 2640 with PV (with or without a battery) and 1320 without PV or a battery. These are theoretical possibilities. Some combinations are empty at initialisation because they are absent from the data. The model retains them to allow future transfers following technology adoption and renovation. Archetypes form the residential module's stock structure. Simulated decisions *transfer* existing buildings between archetypes without creating new buildings. PV adoption moves buildings to the corresponding category with PV, with or without a battery. Adding a battery to an existing system moves the building to the category with a battery. Heating replacement moves buildings to archetypes with a different technology, while envelope renovation moves them to more efficient energy classes. Building type and district remain unchanged. Only construction and demolition change the total building count.
+
+## Residential heating {#sec-riscaldamento-residenziale}
+
+The heating module tracks technologies for space heating and domestic hot water in residential buildings. Replacement occurs when the existing system reaches the end of its service life. This assumption captures inertia in the technology stock and the relatively long timescales of change in the building sector.
+
+As Figure [-@fig-heating-decision] shows, the choice of a new system proceeds in three steps. First, technologies incompatible with current regulations are excluded. Second, the availability of necessary infrastructure is checked. Finally, buildings replacing their systems are allocated among the remaining alternatives according to probabilities from a multinomial logit model. The steps are described below.
+
+![Choosing a new heating system when the existing system reaches the end of its service life. Cantonal regulations filter the alternatives first, followed by infrastructure availability. A multinomial logit model based on perceived utility determines each remaining eligible technology's share of new installations.](figures/heating-decision.png){#fig-heating-decision width="100%"}
+
+**Triggering replacement.**
+
+For each archetype $i$ and year $t$, the model determines the number of buildings requiring heating system replacement, denoted by $BC_{i,t}$. It does not explicitly model early replacement of functioning systems. The decision occurs at the end of the assumed technical service life. At that point, some technologies may be unavailable to a building. A specific set of feasible alternatives is constructed for each archetype.
+
+**Technology options considered.**
+
+The initial set of heating solutions is
+
+$$
+\begin{aligned}
+\mathcal{J} = \{&
+\mathrm{Olio},\,
+\mathrm{Gas},\,
+\mathrm{Legna},\,
+\mathrm{Pellet},\,
+\mathrm{Elettrico\ Diretto\ (EH)},\,
+\mathrm{Pompa\ di\ Calore\ (HP)},\\
+&
+\mathrm{Rete\ Termica\ (RT)},\,
+\mathrm{OlioST},\,
+\mathrm{GasST},\,
+\mathrm{HPST},\,
+\mathrm{LegnaST}
+\}.
+\end{aligned}
+$$ {#eq-c3-1}
+
+Technologies $\mathrm{Olio}$ (heating oil), $\mathrm{Gas}$, $\mathrm{Legna}$ (wood), $\mathrm{Pellet}$, $\mathrm{EH}$, $\mathrm{HP}$ and $\mathrm{DH}$ meet both space heating and domestic hot water demand. In hybrid configurations with solar thermal (ST), the main technology provides space heating and solar thermal supplies domestic hot water. For example, in the $\mathrm{OlioST}$ configuration, an oil boiler heats the building and solar thermal collectors supply hot water.
+
+**First filter – regulations.**
+
+The first step checks each alternative against requirements in force in the year considered. For each technology $j$, archetype $i$ and year $t$, a binary variable can be defined as
+
+$$
+R_{j,i,t}
+=
+\begin{cases}
+1, & \text{if the technology is permitted},\\
+0, & \text{if the technology is excluded}.
+\end{cases}
+$$ {#eq-c3-2}
+
+This filter captures measures taking effect in different years, such as
+
+- a ban on installing or replacing direct electric heating systems
+- a minimum renewable energy share requirement when replacing a system
+- restrictions or bans on installing new systems powered exclusively by fossil fuels
+- specific requirements for new buildings
+- possible exemptions based on a building's energy class or the disproportionate cost of renewable alternatives.
+
+The model represents these measures by applying MoPEC 2014 or MoPEC 2025. Under MoPEC 2014, when a system is replaced in an existing building in a low-efficiency class, oil and gas are excluded if the annualised heat pump cost is below that of the cheaper of the two. Solar thermal variants remain available as a simplified representation of standard solutions with a renewable share. No constraint applies to buildings in high efficiency classes. Once MoPEC 2025 takes effect, all non-renewable solutions (oil, gas, direct electric heating, OlioST and GasST) are excluded upon replacement in every energy class.
+
+**Second filter – infrastructure availability.**
+
+The remaining alternatives are filtered by technical access to infrastructure. Two constraints apply, covering the gas network and district heating. Gas availability is estimated from the locations of connected buildings. Buildings near the existing network are considered potentially connectable, with a maximum distance of 500 m in the reference methodology. Building-level information is aggregated to obtain the share of buildings that could be served for each combination of district and building type. The model assumes no substantial expansion of the gas network beyond its initial coverage.
+
+For district heating, local heat demand density determines suitability for connection [@sfoe_thermal_nodate; @sfoe_thermal_nodate-1]. Again, the result is an eligible share of buildings for each type and district. Including $\mathrm{RT}$ in the choice set therefore does not imply availability to every building.
+
+**Third step – choice using multinomial logit.**
+
+A multinomial logit model represents the choice among technologies in $\mathcal{J}^{\mathrm{feas}}_{i,t}$ [@michelsen_homeowners_2012]. The number of new installations of solution $j$ in archetype $i$ and year $t$ is
+
+$$
+I^{\mathrm{HS}}_{j,i,t} = BC_{i,t} \rho^{\mathrm{HS}}_{j,i,t},
+$$ {#eq-heating-installations}
+
+where $\rho^{\mathrm{HS}}_{j,i,t}$ is the probability of choosing solution $j$
+
+$$
+\rho^{\mathrm{HS}}_{j,i,t}
+=
+\frac{
+\exp\left(\lambda^{\mathrm{HS}}_{j,i,t}\right)
+}{
+\displaystyle
+\sum_{h \in \mathcal{J}^{\mathrm{feas}}_{i,t}}
+\exp\left(\lambda^{\mathrm{HS}}_{h,i,t}\right)
+}.
+$$ {#eq-heating-mnl}
+
+The quantity $\lambda^{\mathrm{HS}}_{j,i,t}$ represents the perceived utility of the solution. Its general form is
+
+$$
+\lambda^{\mathrm{HS}}_{j,i,t}
+=
+\sum_m
+\beta_m
+x_{m,j,i,t}
+$$ {#eq-heating-utility}
+
+where $x_{m,j,i,t}$ are attributes of the solution and archetype and $\beta_m$ the corresponding coefficients. Calibration estimates the coefficients by comparing simulated installations with historical observations. The probabilities are not used to draw individual building choices at random. Since each archetype is an aggregate stock, they directly determine the share of buildings replacing their system that move to each solution. Total installations therefore equal total replacements
+
+$$
+\sum_{j \in \mathcal{J}^{\mathrm{feas}}_{i,t}}
+I^{\mathrm{HS}}_{j,i,t} = BC_{i,t}.
+$$ {#eq-c3-6}
+
+One component of the attractiveness of solution $j$ is its cost-effectiveness. For solution $j$ installed in archetype $i$, the economic indicator is
+
+$$
+Eco_{j,i,t}
+=
+C^{V}_{j,i,t} + C^{I}_{j,i,t} - G^{I}_{j,i,t},
+$$ {#eq-heating-economic-utility}
+
+where
+
+- $C^{I}_{j,i,t}$ is the initial investment cost
+- $C^{V}_{j,i,t}$ is the present value of variable and operating costs
+- $G^{I}_{j,i,t}$ is the incentive received at installation.
+
+A heating solution may comprise one or more technologies $k$. The investment cost is therefore
+
+$$
+C^{I}_{j,i,t} = \sum_{k \in j} C_{k,t} \cdot {Cap}_{j,i,k},
+$$ {#eq-c3-8}
+
+where $C_{k,t}$ is the specific investment cost and ${Cap}_{j,i,k}$ the installed capacity. Useful energy demand and equivalent full-load hours determine the required capacity
+
+$$
+{Cap}_{j,i,k} =
+\frac{ D_{j,i,k}
+}{H_k}.
+$$ {#eq-c3-9}
+
+The incentive may include a fixed component and a component proportional to capacity
+
+$$
+G^{I}_{j,i,t} =
+\sum_{k \in j}
+\left( G^{S}_{k,t}
+\cdot{Cap}_{j,i,k} + G^{A}_{k,t}
+\right),
+$$ {#eq-c3-10}
+
+where $G^{S}_{k,t}$ is the specific incentive per unit of capacity and $G^{A}_{k,t}$ the fixed amount. The present value of variable costs is
+
+$$
+C^{V}_{j,i,t} =
+\sum_{k \in j}
+\left[
+\left(
+\frac{D_{j,i,k}}{\eta_k}
+CC_{k,t} + OM_k \cdot{Cap}_{j,i,k}
+\right)
+\frac{1-(1+r)^{-L_k}}{r}
+\right],
+$$ {#eq-heating-variable-costs}
+
+where $\eta_k$ is the efficiency or coefficient of performance, $CC_{k,t}$ the energy carrier price, $OM_k$ the annual operation and maintenance cost, $L_k$ the service life and $r$ the discount rate. For heat pumps, COP depends on the building's efficiency class $c$. Other technologies have constant efficiencies. Oil, gas, wood and pellet prices follow annual historical series through 2025 [@sfoe_overall_nodate; @sfoe_osservazione_nodate]. Demand $D_{j,i,k}$ depends on the archetype's heated floor area and energy class. Renovation therefore changes both future consumption and the capacity required of a new system. Since higher costs must reduce the probability of choice, $Eco_{j,i,t}$ enters the utility function with a negative coefficient.
+
+Discounted cost is only one factor in the decision. The utility function also includes aggregate attributes representing social, behavioural and technical factors.
+
+- **Peer effect**. The probability of choosing a solution increases when the technology is widespread among comparable buildings in the same district.
+- **Presence of PV**. PV generation can make a heat pump more attractive because some of its electricity can be generated and consumed locally.
+- **Hybrid configuration**. A dummy variable captures the greater perceived complexity of combining two technologies, such as a primary technology and solar thermal.
+- **Manual fuel supply**. A dummy variable captures the perceived disadvantage of technologies requiring periodic refuelling or more user involvement, such as oil or biomass systems.
+- **Property value**. Renewable technologies often have higher upfront costs. Their adoption is therefore differentiated using average archetype properties such as building value.
+
+These attributes are aggregate proxies calibrated to reproduce historical differences in adoption rates across technologies and building segments. They do not fully describe individual behaviour.
+
+Following the choice, buildings leave the stock with the previous system and enter the archetype corresponding to the new solution. Let $h(i)$ denote the archetype's initial technology. The update can be expressed schematically as
+
+$$
+B_{i,t+1} = B_{i,t} - BC_{i,t} + \sum_{q} I^{\mathrm{HS}}_{h(i),q,t},
+$$ {#eq-c3-12}
+
+where the last term groups buildings from other archetypes that choose solution $h(i)$. The transfer preserves the total building count and changes only the heating system dimension. The new technology mix determines
+
+- oil, gas, biomass and electricity consumption
+- operating emissions from heating
+- CO$_2$ levy payments
+- electricity demand from heat pumps and electric heating systems
+- grid upgrade costs
+- the economic attractiveness of PV through joint adoption processes
+- public spending required to fund incentives.
+
+The heating module is thus linked to the physical characteristics of archetypes and the renovation, PV, electricity price and public authority modules. Technology decisions reflect conditions observed in the replacement year without assuming perfect foresight of future costs and policies.
+
+## Residential PV {#sec-pv-residenziale}
+
+The residential PV module represents the uptake of building-mounted PV systems, the applicable self-consumption model and the possible simultaneous installation of a stationary battery. Decisions are calculated separately for each building archetype and depend on the building's technical characteristics, the economic attractiveness of the investment, existing adoption levels and regulatory conditions.
+
+The building owner decides whether to install a system. Owner or tenant occupancy changes the economic benefits the owner can derive from self-consumption without changing who decides. This distinction is particularly important in multi-family houses and determines the relative attractiveness of energy community models.
+
+### Photovoltaics {#sec-pv-residenziale-adozione}
+
+**Technical potential and capacity available for installation.**
+
+Only buildings with technically suitable roofs can install PV. For each archetype $i$, the share of suitable buildings $\epsilon_i$ is calculated from data on roof section areas, orientation, slope and solar potential [@sfoe_suitability_nodate]. The number of buildings potentially eligible for a new installation in year $t$ is
+
+$$
+B^{\mathrm{elig}}_{i,t}
+=
+B^{\mathrm{TOT}}_{i,t}\epsilon_i
+-
+B^{\mathrm{PV}}_{i,t},
+$$ {#eq-pv-eligible}
+
+where $B^{\mathrm{TOT}}_{i,t}$ denotes all buildings in the archetype and $B^{\mathrm{PV}}_{i,t}$ those already equipped with PV. In scenarios where buildings without their own systems can access decentralised generation through an energy community, buildings already meeting part of their demand through the community may further reduce the pool of potential adopters. Each archetype has an average potential installed capacity $P^{\mathrm{PV}}_i$ derived from historical data [@sfoe_electricity_nodate]. Annual generation is calculated as
+
+$$
+G^{\mathrm{PV}}_{i,t}
+=
+B^{\mathrm{PV}}_{i,t}
+P^{\mathrm{PV}}_i
+y^{\mathrm{PV}}_i,
+$$ {#eq-pv-generation}
+
+where $y^{\mathrm{PV}}_i$ is the mean specific yield in $\mathrm{kWh\,kW^{-1}\,a^{-1}}$. Capacity $P^{PV}_i$ depends on district and building type and is held constant over time. Systems installed in different years in the same archetype therefore have the same mean capacity. Systems installed as part of an RCPv have 50% greater capacity to account for connected participants' demand.
+
+**Adoption process.**
+
+A binary logit model represents the PV installation decision [@muller_adoption_2013]. The number of new installations in archetype $i$ in year $t$ is
+
+$$
+I^{\mathrm{PV}}_{i,t}
+=
+B^{\mathrm{elig}}_{i,t}
+\rho^{\mathrm{PV}}_{i,t},
+$$ {#eq-pv-installations}
+
+where $\rho^{\mathrm{PV}}_{i,t}$ is the adoption probability
+
+$$
+\rho^{\mathrm{PV}}_{i,t}
+=
+\frac{
+1
+}{
+1+\exp\left(-\lambda^{\mathrm{PV}}_{i,t}\right)
+}.
+$$ {#eq-pv-binary-logit}
+
+The probability directly determines the share of eligible buildings in each aggregate archetype stock that decide to install PV in the period. It is not used to draw an individual building's choice at random. The decision and commissioning dates need not coincide. First, the probability applied each year is the equally weighted mean of current and previous year probabilities. Second, preparation takes an average of 3 months from decision to commissioning. RCP and RCPv configurations have the same delays. Perceived utility has the general form
+
+$$
+\lambda^{PV}_{i,t} =
+\beta_{0} +
+\beta_{b(i)} +
+\beta_{Sec} s^{Sec}_i +
+\beta_{\mathrm{PE}} PE^{\mathrm{PV}}_{d(i),t} +
+\beta_{C}\,C_{t} +
+\beta_{HP}\,HP_{i} +
+\beta_{Eco}\,Eco^{PV}_{i,t} +
+\beta_{\mathrm{Val}} Val_i
+$$ {#eq-utility-pv}
+
+where
+
+- $Eco^{\mathrm{PV}}_{i,t}$ represents the economic attractiveness of the investment
+- $PE^{\mathrm{PV}}_{d(i),t}$ represents the peer effect in the archetype's district. Recent installations carry greater weight because the contribution of previous installations declines by 10% per year.
+- $C_t$ is the index of concern about security of energy supply [@ubs_barometro_nodate]
+- $s^{Sec}_i$ is the share of second homes in the district
+- $HP_{i,t}$ indicates the presence of a heat pump
+- $Val_i$ is linked to average building value
+- $b(i)$ is an adjustment for the MFH building type
+- the coefficients $\beta$ are estimated during calibration using historical adoption data.
+
+**Economic attractiveness.**
+
+A return on investment indicator represents the economic attractiveness of installation
+
+$$
+Eco^{\mathrm{PV}}_{i,t}
+=
+\frac{
+S^{\mathrm{PV}}_{i,t}
+-
+C^{\mathrm{PV}}_{i,t}
+}{
+C^{\mathrm{PV}}_{i,t}
+},
+$$ {#eq-pv-roi}
+
+where $C^{\mathrm{PV}}_{i,t}$ is the initial net cost and $S^{\mathrm{PV}}_{i,t}$ the present value of expected economic benefits. Net cost is calculated as
+
+$$
+C^{\mathrm{PV}}_{i,t}
+=
+\left(
+C^{I,\mathrm{PV}}_{i,t}
+-
+R^{\mathrm{PV}}_{i,t}
+\right)
+\left(1-\chi\right),
+$$ {#eq-pv-net-cost}
+
+where $C^{I,\mathrm{PV}}_{i,t}$ is gross installation cost, $R^{\mathrm{PV}}_{i,t}$ the incentive received and $\chi$ the tax-deductible share of investment. The incentive combines federal and cantonal contributions. From 2018 to 2025 the federal contribution follows the historical rules for one-off remuneration (a fixed component plus a per-kW component, capped at 30% of cost). The cantonal contribution is a fraction of that amount (1/3 through 2021, 1/2 in 2022–2025). For 2011–2017, the calculation uses the historical schemes described below.
+Gross cost depends on installed capacity
+
+$$
+C^{I,\mathrm{PV}}_{i,t}
+=
+c^{\mathrm{PV}}
+\left(P^{\mathrm{PV}}_i,t\right)
+P^{\mathrm{PV}}_i,
+$$ {#eq-pv-gross-cost}
+
+where the specific cost $c^{\mathrm{PV}}$ varies with system size [@sfoe_osservazione_nodate]. The value of benefits depends on the applicable self-consumption model, owner occupancy, the price of electricity bought from the grid and remuneration for electricity fed into it. Section [-@sec-comunita-energetiche] gives the specific formulations.
+
+Through 2017 the economic assessment reflects the support instruments available at the time, which differed from today's. The owner compares three alternatives.
+
+- Federal RIC. Cost-covering feed-in remuneration uses official tariffs by commissioning year. The system tariff is the capacity-weighted mean of tariffs for capacity classes <10 kW, 10–30 kW and 30–100 kW. The benefit is the premium over the standard selling price, received after a waiting period for the remainder of the remuneration term. The waiting list makes access uncertain. The perceived acceptance probability is 0.8 for decisions in 2011 (a 3.7-year wait), 0.4 in 2012 (a 6-year wait) and zero from 2013. Systems below 10 kW are excluded from 2014.
+- Standard sale with one-off remuneration. Electricity fed into the grid sells at the standard price. Systems below 30 kW receive federal one-off remuneration capped at 30% of cost. In 2011–2012 systems not accepted into the RIC scheme receive one-off remuneration after the waiting period. From 2014 systems below 10 kW also receive a cantonal contribution equal to 1/3 of the one-off remuneration, capped at 5000 CHF.
+- Cantonal RIC (2014–2017). For systems between 10 and 30 kW the canton offers a tariff for 16 years, with acceptance probabilities of 1, 1, 0.55, 0.15 and 0 for applications from 2013 to 2017 and waits of 0.5 to 2 years. A variant with one-off remuneration reduces the cantonal tariff.
+
+Historical economic utility is the mean across alternatives weighted by the federal RIC acceptance probability $p_t$. With probability $p_t$ the owner receives the RIC. Otherwise, the owner chooses the better of standard sale with one-off remuneration and the cantonal programme.
+
+**Stock update.**
+
+The stock of buildings with PV evolves as follows
+
+$$
+B^{\mathrm{PV}}_{i,t+1}
+=
+B^{\mathrm{PV}}_{i,t}
++
+I^{\mathrm{PV}}_{i,t}.
+$$ {#eq-pv-stock}
+
+At the end of its service life, the system is assumed to be replaced and the building remains in the PV category. Replacement thus affects costs and installed capacity without reducing the number of buildings with the technology.
+
+### Energy communities {#sec-comunita-energetiche}
+
+The model distinguishes three ways of deriving value from residential PV generation.
+
+1. Individual installation and self-consumption, referred to as *PV*
+2. An energy community with collective self-consumption behind a single physical delivery point, referred to as *RCP*
+3. A virtual energy community, referred to as *RCPv*, in which the DSO virtually aggregates several metering points
+
+Under individual PV, the building consumes the electricity generated and feeds the surplus into the grid. This configuration is particularly attractive for owner-occupied buildings. Rented buildings face a split incentive [@lang_profitability_2016]. The owner pays for the system, while tenants receive most self-consumption benefits. An RCP aggregates consumption across dwellings behind one physical delivery point. The owner can sell locally generated electricity to participants below the retail tariff. The internal price is set at 80% of the price of grid electricity. An RCPv virtually aggregates participants' metering points, removing the need for a single physical delivery point. This allows neighbouring buildings sharing the same grid connection infrastructure to participate. Forming an RCPv is considered more likely in urban areas where buildings are denser and closer together.
+
+**Eligibility and allocation of self-consumption models.**
+
+The owner does not choose simultaneously among PV, RCP and RCPv. Regulations, building type and geographical characteristics determine the applicable self-consumption model in advance. The owner's endogenous decision remains whether to install PV. The self-consumption model determines the economic attractiveness of that potential installation.
+
+In the period before the introduction of collective self-consumption, the model applies only individual PV. Once RCPs become available, multi-family houses can use collective self-consumption, while single-family and two-family houses continue using individual PV. Once RCPvs are introduced, buildings in areas where proximity and grid configuration make sharing electricity across multiple metering points plausible can join a virtual group. As in federal applications of the model, the degree of urbanisation approximates eligibility. A share of buildings in urban areas is considered potentially eligible for an RCPv. Ineligible buildings continue to use individual PV or an RCP according to building type.
+
+| Period | Building type | Applicable model |
+| ------------------------ | --------------------------------------------- | ------------------------------ |
+| Before 2018 | SFH, DFH, MFH | Individual PV. |
+| 2018–2024 | SFH, DFH | Individual PV. |
+| 2018–2024 | MFH | RCP. |
+| From 2025 | SFH, DFH eligible for an RCPv | RCPv. |
+| From 2025 | SFH, DFH ineligible for an RCPv | Individual PV. |
+| From 2025 | MFH eligible for an RCPv | RCPv. |
+| From 2025 | MFH ineligible for an RCPv | RCP. |
+
+: Applicable self-consumption model by period, building type and RCPv eligibility. In the reference scenario RCPvs are active from 2025. If the lever is disabled, the rules for 2018–2024 continue to apply from 2025. {#tbl-ec-eligibility}
+
+**Modelling community formation.**
+
+The model represents the potential to form an RCP or RCPv in aggregate at archetype level, without explicitly identifying building groups or individual participants.
+
+First, the model determines the share of buildings in each archetype to which each self-consumption model applies. RCP eligibility applies to multi-family houses where several consumption units can share generation behind a single delivery point. RCPv eligibility also depends on a geographical criterion reflecting whether separate buildings can share the required grid infrastructure. Eligible buildings do not automatically form a community. Actual RCP and RCPv uptake emerges from the interaction of regulatory and geographical eligibility with the PV installation decision. The model does not physically identify which buildings are connected to one another. It uses aggregate shares to estimate numbers of generating and participating buildings and the effects on self-consumption and economic attractiveness. Let $u_{d,\tau}$ denote the share of buildings in district $d$ of type $\tau$ for which forming an RCPv is considered possible. The maximum number of potentially eligible buildings in archetype $i$ is
+
+$$
+B^{RCPv,elig}_{i,t} = u_{d(i),\tau(i)}\, B^{TOT}_{i,t}
+$$ {#eq-rcpv-eligibility}
+
+The share $u_{d,\tau}$ combines the geographical classification of municipalities [@ust_tipologia_nodate] with residential building counts from the federal building register [@fso_register_nodate]. Buildings in urban municipalities receive a weight of 1, those in intermediate municipalities 0.5 and those in rural municipalities 0.25. Eligibility thus extends beyond urban areas but is considered less likely at lower building densities. Table [-@tbl-rural-urban-district] reports the values.
+
+| District | SFH | DFH | MFH |
+| ---------------------------------- | ---------------------- | ---------------------- | ---------------------- |
+| Bellinzona | 0.92 | 0.91 | 0.95 |
+| Blenio | 0.25 | 0.25 | 0.25 |
+| Leventina | 0.25 | 0.25 | 0.25 |
+| Locarno | 0.53 | 0.59 | 0.79 |
+| Lugano | 0.76 | 0.79 | 0.88 |
+| Mendrisio | 0.86 | 0.90 | 0.94 |
+| Riviera | 0.50 | 0.50 | 0.50 |
+| Vallemaggia | 0.25 | 0.25 | 0.25 |
+
+: Share of buildings eligible for an RCPv $u_{d,\tau}$ by district and building type. {#tbl-rural-urban-district}
+
+For PV diffusion, the model distinguishes buildings hosting a system from buildings accessing decentralised generation through an RCPv without rooftop PV. The latter also affect remaining adoption potential. Some buildings meeting demand through the community cease to be potential independent adopters. This mechanism generates balancing feedback B4 described in Section [-@sec-diagramma-causale].
+
+The owner still decides whether to install PV and activate a community arrangement. Occupancy type influences potential revenue, as Table [-@tbl-ec-business-models] summarises.
+
+| Model | Occupancy | Representation in the model |
+| ----------------- | ------------------------ | ------------------------------------------------------------ |
+| PV | Owners | The building consumes the electricity generated. Surplus is fed into the grid and paid for at the compensation price. |
+| PV | Tenants | The owner does not directly capture the benefits of tenants' self-consumption. Generation is therefore valued mainly through feed-in remuneration. |
+| RCP | Owners | Electricity is consumed within the building. Surplus is fed into the grid and paid for at the compensation price. |
+| RCP | Tenants | The owner sells locally generated electricity to tenants at the internal community price, assumed to be 80% of the retail tariff. Surplus is fed into the grid. |
+| RCPv | Owners | In addition to self-consumption within the building, some electricity can be sold to other buildings in the RCPv. Remaining surplus is fed into the grid. |
+| RCPv | Tenants | The owner sells electricity consumed within the building and shared with other participants at the internal RCPv price. Remaining surplus is fed into the grid. |
+
+: Representation of generation and self-consumption models by building occupancy type. {#tbl-ec-business-models}
+
+Table [-@tbl-ec-savings] gives the formulae used to calculate the present value of investment benefits in each case.
+
+| Model | Owner-occupied building | Tenant-occupied building |
+| ------------ | -------------------------------------------- | -------------------------------------------- |
+| PV | $\begin{aligned} S^{\mathrm{PV,own}}_{i,t} ={}& \big[ SC_iG_ip_{i,t} \\ &+ (1-SC_i)G_icp_{t} - OM_i \big]AF \end{aligned}$ | $\begin{aligned} S^{\mathrm{PV,rent}}_{i,t} ={}& \big[ G_icp_{t} - OM_i \big]AF \end{aligned}$ |
+| RCP | $\begin{aligned} S^{\mathrm{RCP,own}}_{i,t} ={}& \big[ SC_iG_ip_{i,t} \\ &+ (1-SC_i)G_icp_{t} - OM_i \big]AF \end{aligned}$ | $\begin{aligned} S^{\mathrm{RCP,rent}}_{i,t} ={}& \big[ SC_iG_i\xi p_{i,t} \\ &+ (1-SC_i)G_icp_{t} - OM_i \big]AF \end{aligned}$ |
+| RCPv | $\begin{aligned} S^{\mathrm{RCPv,own}}_{i,t} ={}& \big[ SC_iG_ip_{i,t}(1+\phi\xi) \\ &+ \left(1-SC_i(1+\phi)\right) G_icp_{t} \\ &- OM_i \big]AF \end{aligned}$ | $\begin{aligned} S^{\mathrm{RCPv,rent}}_{i,t} ={}& \big[ SC_iG_i\xi p_{i,t}(1+\phi) \\ &+ \left(1-SC_i(1+\phi)\right) G_icp_{t} \\ &- OM_i \big]AF \end{aligned}$ |
+
+: Present value of economic benefits from PV by self-consumption model and occupancy type. {#tbl-ec-savings}
+
+The equations in Table [-@tbl-ec-savings] use the following variables.
+
+- $G_i$ is annual electricity generation from the system.
+- $SC_i$ is the share of generation consumed in the building without exchanges with other buildings. For PV and RCP it covers household consumption and home EV charging supplied by PV.
+- $p_{i,t}$ is the retail price of electricity purchased from the grid.
+- $cp_{i,t}$ is remuneration for electricity fed into the grid.
+- $OM_i$ represents annual operating and maintenance costs.
+- $\xi$ is the ratio of the internal price charged to participants to the retail price, assumed to be 0.8.
+- $\phi$ represents the increase in self-consumption from sharing with other buildings in the RCPv. Here $\phi$ = 0.8 $\cdot$ $n$, where $n$ is the number of buildings without PV connected per system and 0.8 is each connected building's self-consumption share relative to the generating building's share.
+- $AF$ discounts cash flows over the system's service life.
+
+The cumulative discount factor is
+
+$$
+AF
+=
+\frac{
+1-(1+r)^{-L^{\mathrm{PV}}}
+}{
+r
+}
+$$ {#eq-pv-annuity-factor}
+
+where r = 2% is the discount rate and $L_{PV}$ the system's service life. The reference scenario holds the rate constant. Tariff-based alternatives for 2011–2017 use the remuneration term instead. Energy communities thus affect PV adoption through the economic component of utility in Equation [-@eq-utility-pv]. This effect is particularly important for rented multi-family houses, where an RCP or RCPv lets the owner earn revenue from electricity consumed by tenants. Participation in an RCPv may also reduce the propensity of buildings without PV to install their own systems later. These buildings can access decentralised electricity generated by other participants without investing directly. This shrinks the remaining pool of potential adopters and creates balancing feedback. Communities are represented in aggregate.
+
+### Batteries {#sec-batterie-residenziali}
+
+Stationary batteries complement PV. Their main role is to increase the share of generation used locally by storing some electricity that would otherwise enter the grid and making it available later. The battery decision depends on PV installation. Buildings installing a new PV system in year $t$ can opt to install a battery at the same time. Buildings without PV therefore do not adopt batteries. In the reference formulation, batteries are not added later as independent retrofits to existing systems.
+
+The number of new installations is
+
+$$
+I^{\mathrm{BAT}}_{i,t}
+=
+I^{\mathrm{PV}}_{i,t}
+\rho^{\mathrm{BAT}}_{i,t},
+$$ {#eq-battery-installations}
+
+where $\rho^{\mathrm{BAT}}_{i,t}$ is the conditional probability of installing a battery with PV. A binary logit model gives this probability
+
+$$
+\rho^{\mathrm{BAT}}_{i,t}
+=
+\frac{
+1
+}{
+1+\exp\left(-\lambda^{\mathrm{BAT}}_{i,t}\right)
+},
+$$ {#eq-battery-logit}
+
+with perceived utility
+
+$$
+\lambda^{BAT}_{i,t} = \delta_0 + \delta_{\tau(i)} + \beta_{Eco}\,Eco^{BAT}_{i,t} + \delta_{PE}\,PE^{BAT}_{t}
+$$ {#eq-battery-utility}
+
+where $\delta_{\tau(i)}$ is a building-type constant shared by SFH and DFH. The coefficient $\beta_{Eco}$ is the same as for the economic attractiveness of PV (Eq. [-@eq-utility-pv]), placing PV and batteries on the same scale. The variable $PE^{BAT}_{t}$ is the share of buildings with PV that already have a battery. Joint calibration estimates these coefficients from the share of new PV systems installed with a battery by building type through 2024.
+
+**Economic attractiveness of batteries.**
+
+Economic attractiveness is expressed as
+
+$$
+Eco^{\mathrm{BAT}}_{i,t}
+=
+\frac{
+S^{\mathrm{BAT}}_{i,t}
+-
+C^{\mathrm{BAT}}_{i,t}
+}{
+C^{\mathrm{BAT}}_{i,t}
+},
+$$ {#eq-battery-roi}
+
+where $C^{\mathrm{BAT}}_{i,t}$ is the net investment cost and $S^{\mathrm{BAT}}_{i,t}$ the present value of incremental benefits compared with PV alone. The economic benefit comes from storing PV electricity for later use in the building instead of feeding it into the grid. Discharged energy avoids purchases at the retail price. Charging means forgoing feed-in remuneration
+
+$$
+S^{BAT}_{i,t} = \left[ \eta_{BAT}\,E^{ch}_{i,t}\,p_{i,t} - E^{ch}_{i,t}\,cp_{t} \right] AF_{BAT}
+$$ {#eq-battery-savings}
+
+$$
+E^{ch}_{i,t} = \min\left[ G_i\left(SC^{BAT}_i - SC_i\right),\; G_i - E^{dir}_i,\; \frac{D_i - E^{dir}_i}{\eta_{BAT}} \right]
+$$ {#eq-c3-29}
+
+where $\eta_{BAT}$ is the round-trip efficiency. The expression $E^{dir}_i$ = min($D_i$, $G_i \cdot SC_i$) gives PV electricity used directly. The self-consumption shares $SC_i$ and $SC^{BAT}_i$ cover household consumption alone, without and with storage respectively. They come from curves based on the ratio of battery capacity to demand. The building's electricity demand is $D_i$. The annual conversion factor is
+
+$$
+AF^{\mathrm{BAT}}
+=
+\frac{
+1-(1+r)^{-L^{\mathrm{BAT}}}
+}{
+r
+}.
+$$ {#eq-battery-annuity-factor}
+
+The investment cost can be expressed as
+
+$$
+C^{\mathrm{BAT}}_{i,t}
+=
+c^{E,\mathrm{BAT}}_t
+E^{\mathrm{BAT}}_i
+-
+G^{\mathrm{BAT}}_{i,t},
+$$ {#eq-battery-cost}
+
+where $E^{\mathrm{BAT}}_i$ is energy capacity, $c^{E,\mathrm{BAT}}_t$ the corresponding specific cost and $G^{\mathrm{BAT}}_{i,t}$ any incentive. PV capacity determines battery size, and building consumption sets an upper limit
+
+$$
+E^{BAT}_{i} = \min\left[ \kappa_{BAT}\,P^{PV}_{i},\; \frac{D_i}{2 \cdot 365} \right]
+$$ {#eq-battery-sizing}
+
+where $\kappa^{\mathrm{BAT}}$, expressed in $\mathrm{kWh\,kW^{-1}}$, is a sizing parameter assumed to equal 1.5. The second term is half of average daily consumption. As efficiency improvements and renovation reduce consumption, the average size of new batteries falls over time.
+
+**Battery peer effect.**
+
+The peer effect reflects battery adoption among buildings already equipped with PV. As the observed share of PV systems with storage grows, familiarity with the technology increases and, through Equation [-@eq-battery-utility], so does installation probability. The stock of buildings with batteries evolves as follows
+
+$$
+B^{\mathrm{BAT}}_{i,t+1}
+=
+B^{\mathrm{BAT}}_{i,t}
++
+I^{\mathrm{BAT}}_{i,t}
+$$ {#eq-battery-stock}
+
+Installing a battery increases the self-consumption share
+
+$$
+SC^{\mathrm{PV+BAT}}_{i,t}
+=
+\min
+\left[
+1,\,
+SC^{\mathrm{PV}}_{i,t}
++
+\Delta SC^{\mathrm{BAT}}_{i,t}
+\right].
+$$ {#eq-battery-self-consumption}
+
+Consequently, both grid purchases and PV electricity fed into the grid decline. These changes affect the electricity balance, demand served by the DSO and the economics of PV configurations. Charging and discharging losses, equal to (1 - $\eta_{BAT}$) of the energy charged, are deducted from PV electricity fed into the grid for both residential and non-residential batteries. The formulation represents batteries installed at individual buildings. It excludes coordination among batteries within an energy community, grid services, dynamic tariff arbitrage and participation in electricity markets. These functions would require more detailed modelling within each year and additional decision rules.
+
+## Residential renovation {#sec-risanamento-residenziale}
+
+The residential renovation module covers measures to improve the thermal performance of the building envelope. Renovation changes the building's energy efficiency class and hence its useful energy demand for space heating. The decision is calculated separately for each residential archetype, taking into account building type, district,
+initial energy class, heating system and average building properties.
+
+Renovation is an endogenous decision triggered by the replacement cycle of the main envelope components. No uniform exogenous renovation rate is imposed on the entire building stock. When a component reaches the end of its service life, the owner can choose between a simple replacement that maintains current energy performance and a deeper renovation that moves the building to a higher efficiency class.
+
+**Envelope components and decision trigger.**
+
+The model considers three main components, the roof, exterior walls and floor in contact with the ground. Each component $c$ has a service life $L_c$ listed in Table [-@tbl-retrofit-component-lifetime]. The renovation decision is triggered when the component reaches the end of its service life.
+
+| Component | Service life [years] |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| Roof | 40 |
+| Exterior walls | 50 |
+| Floor in contact with the ground | 50 |
+
+: Service lives of building envelope components assumed in the model. {#tbl-retrofit-component-lifetime}
+
+Let $B_{k,i,t}$ denote the number of buildings in archetype $i$ with initial energy class $k$. The number of buildings facing a decision on component $c$ is denoted by $BC^{c}_{k,i,t}$. This flow depends on the building stock and the component's service life. In an equivalent representation with uniformly distributed component ages, the mean annual flow is
+
+$$
+BC^{c}_{k,i,t} = \frac{B_{k,i,t}}{L_c}.
+$$ {#eq-component-replacement-rate}
+
+This formulation represents an average replacement cycle. It does not imply that all buildings in an archetype undergo work simultaneously.
+
+**Available alternatives.**
+
+The model distinguishes five energy efficiency classes
+
+$$
+\mathcal{E}
+=
+\{
+\text{Very Low},
+\text{Low},
+\text{Moderate},
+\text{High},
+\text{Very High}
+\}.
+$$ {#eq-c3-36}
+
+When the decision is triggered, the owner can
+
+1. replace the component while maintaining the current energy class
+2. improve envelope performance and move the building to a higher energy class.
+
+Transitions to less efficient classes are not permitted. Denoting specific consumption in the initial and destination classes by $q_k^{\mathrm{ref}}$ and $q_j^{\mathrm{ref}}$ respectively, the set of available alternatives is
+
+$$
+\mathcal{J}(k)
+=
+\left\{
+j \in \mathcal{E}
+\; \middle| \;
+q_j^{\mathrm{ref}}
+\leq
+q_k^{\mathrm{ref}}
+\right\}.
+$$ {#eq-retrofit-choice-set}
+
+A building in the *Very Low* class may thus remain there or move to *Low*, *Moderate*, *High* or *Very High*. A building already in the *Very High* class can only replace the component while maintaining existing performance.
+
+**Parameterising renovation costs.**
+
+The dynamic model represents building thermal performance without explicitly using a thermal transmittance $U$. Each energy class has a specific heating demand $q^{ref}_j$ that determines the building's heat demand after any transition to that class. Thermal transmittances and insulation thicknesses are used only to parameterise renovation costs. Each energy class has a reference thermal transmittance $U_j$ from which the required equivalent insulation thickness is derived as
+
+$$
+s_j = \frac{\lambda_{\mathrm{ins}}}{U_j},
+$$ {#eq-c3-38}
+
+where $\lambda_{\mathrm{ins}}=0.035$ Wm$^{-1}$K$^{-1}$ is the assumed equivalent thermal conductivity of the insulation material. This relationship is used during preprocessing to derive specific costs for each combination of building component and target energy class. It is not recalculated during simulation. The values of $U_j$ and $s_j$ in Table [-@tbl-retrofit-uvalues] document how these costs are derived.
+
+| Energy class | $\boldsymbol{U_j}$ **[W m$^{-2}$ K$^{-1}$]** | Thickness [m] |
+| -------------------------------- | -------------------------------------------- | ------------------------- |
+| Low | 0.25 | 0.14 |
+| Moderate | 0.20 | 0.18 |
+| High | 0.15 | 0.23 |
+| Very High | 0.10 | 0.35 |
+
+: Reference thermal transmittances and equivalent insulation thicknesses used to derive specific renovation costs. {#tbl-retrofit-uvalues}
+
+**Investment cost.**
+
+Specific costs are precomputed for each envelope component $c$ and target energy class $j$. Parameterisation starts with a base replacement cost $c_c^0$ and adds the cost of the insulation required for the desired performance
+
+$$
+c^R_{c,j}=c_c^0+c_c^s s_j,
+$$ {#eq-c3-39}
+
+where $c_c^s$ represents the cost associated with insulation thickness. The equation describes how the specific cost matrix $c^R_{c,j}$ is constructed. During simulation the model uses the resulting matrix directly, without recalculating transmittances or insulation thicknesses. Table [-@tbl-retrofit-thickness-cost] lists the coefficients for the thickness-dependent component.
+
+| Component | Cost associated with thickness [CHF/m] |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| Roof | 398 |
+| Exterior walls | 472 |
+| Floor in contact with the ground | 260 |
+
+: Additional insulation cost as a function of thickness. {#tbl-retrofit-thickness-cost}
+
+This procedure yields the specific cost $c^R_{c,j}$ for each envelope component and target energy class. Table [-@tbl-retrofit] in Chapter [-@sec-dati-input] lists the numerical values implemented in the current version of SEneCa. The total investment cost of choosing class $j$ is the specific cost multiplied by the average component area in the archetype
+
+$$
+C^{I,R}_{c,j,i}
+=
+c^{R}_{c,j}
+A_{c,i},
+$$ {#eq-retrofit-investment-cost}
+
+where $A_{c,i}$ represents the mean area of the roof, exterior walls or floor in contact with the ground respectively. With a public incentive, the net upfront cost
+perceived by the owner is
+
+$$
+C^{N,R}_{c,j,i,t}
+=
+C^{I,R}_{c,j,i}
+-
+G^{R}_{c,j,i,t},
+$$ {#eq-retrofit-net-cost}
+
+where $G^{R}_{c,j,i,t}$ represents the financial contribution available in year $t$.
+
+**Future energy costs.**
+
+In addition to upfront costs, the owner considers future space heating costs. Moving to a more efficient energy class reduces the building's useful energy demand and thus consumption by the heating technology in the archetype. Annual demand after renovation is
+
+$$
+Q^{\mathrm{SH}}_{j,i,t}
+=
+q^{\mathrm{ref}}_{j}
+A^{\mathrm{heat}}_i,
+$$ {#eq-retrofit-space-heating-demand}
+
+where
+
+- $q^{\mathrm{ref}}_{j}$ is the specific consumption of class $j$
+- $A^{\mathrm{heat}}_i$ is the mean heated floor area of the archetype.
+
+Let $c^{\mathrm{SH}}_{i,t}$ denote the variable cost per unit of useful energy demand for the archetype's heating system. The present value of energy costs over the component's service life is
+
+$$
+C^{E,R}_{c,j,i,t}
+=
+Q^{\mathrm{SH}}_{j,i,t} \cdot
+c^{\mathrm{SH}}_{i,t} \cdot
+\frac{
+1-(1+r)^{-L_c}
+}{
+r
+},
+$$ {#eq-retrofit-future-energy-cost}
+
+where $r=4\%$ is the perceived discount rate. The cost $c^{\mathrm{SH}}_{i,t}$ incorporates the energy carrier price and the efficiency of the existing heating technology. This formulation captures the trade-off between higher upfront costs for thicker insulation and lower future energy costs from reduced heating demand.
+
+**Perceived utility and choice of energy class.**
+
+A multinomial logit model represents the decision on renovation depth. For each initial class $k$, component $c$, archetype $i$ and year $t$, the probability of choosing
+destination class $j$ is
+
+$$
+\rho^{R,c}_{k,j,i,t}
+=
+\frac{
+\exp\left(\lambda^{R,c}_{k,j,i,t}\right)
+}{
+\displaystyle
+\sum_{h \in \mathcal{J}(k)}
+\exp\left(\lambda^{R,c}_{k,h,i,t}\right)
+}.
+$$ {#eq-retrofit-multinomial-logit}
+
+Perceived utility reflects the overall economic attractiveness of the alternative. In compact form, the total discounted cost is
+
+$$
+C^{TOT,R}_{c,k,j,i,t}
+=
+C^{N,R}_{c,j,i,t}
++
+C^{E,R}_{c,j,i,t}.
+$$ {#eq-retrofit-total-cost}
+
+Since a higher cost makes the work less attractive, utility can be expressed as
+
+$$
+\lambda^{R,c}_{k,j,i,t}
+=
+\alpha^{R,c}_{k,j}
+-
+C^{TOT,R}_{c,k,j,i,t},
+$$ {#eq-retrofit-utility}
+
+Historical renovation data and observed transitions between energy classes are used to calibrate the utility function parameters. The number of buildings moving from class $k$ to class $j$ is
+
+$$
+R^{c}_{k,j,i,t}
+=
+BC^{c}_{k,i,t} \cdot
+\rho^{R,c}_{k,j,i,t}.
+$$ {#eq-retrofit-transition-flow}
+
+Aggregating over initial classes gives the total number of buildings reaching class $j$ in year $t$
+
+$$
+R^{c}_{j,i,t}
+=
+\sum_k
+BC^{c}_{k,i,t} \cdot
+\rho^{R,c}_{k,j,i,t}.
+$$ {#eq-retrofit-total-destination-flow}
+
+The probabilities directly determine the share of stock transferred to each destination class, without random simulation of individual buildings.
+
+**Updating archetypes.**
+
+Following the decision, buildings move from the archetype with initial class $k$ to the corresponding archetype with energy class $j$. Other archetype dimensions, such as building type, district, presence of PV and heating system, remain unchanged. The stock update for class $j$ can be expressed as
+
+$$
+B_{j,i,t+1}
+=
+B_{j,i,t}
++
+\sum_{k \neq j}
+R^{c}_{k,j,i,t}
+-
+\sum_{h \neq j}
+R^{c}_{j,h,i,t},
+$$ {#eq-retrofit-stock-update}
+
+excluding the additional construction, demolition and technology adoption flows described in the other modules.
+
+**Interactions with the heating system.**
+
+The renovation module is closely linked to the module for
+heating system choice. Improving the envelope
+reduces heat demand and has several effects.
+
+- It reduces final consumption of oil, gas, biomass or electricity.
+- It reduces heating emissions.
+- It reduces the capacity required at the next heating system replacement.
+- It changes the operating costs of the technology alternatives.
+
+The interaction also works in reverse. The existing heating technology influences the economic value of potential renovation savings. A building using an expensive energy carrier or one subject to the CO$_2$ levy has higher avoidable energy costs, making renovation more economically attractive. Conversely, a technology with low operating costs, such as an efficient heat pump, can reduce the monetary value of future savings and make particularly deep renovations less attractive.
+
+**Effects on model outputs.**
+
+Changes in energy classes determine average specific demand across the building stock
+
+$$
+\overline{q}^{\mathrm{SH}}_t
+=
+\frac{
+\displaystyle
+\sum_i
+B_{i,t}
+A^{\mathrm{heat}}_i
+q^{\mathrm{SH}}_{i,t}
+}{
+\displaystyle
+\sum_i
+B_{i,t}
+A^{\mathrm{heat}}_i
+}.
+$$ {#eq-average-specific-heating-demand}
+
+The module therefore contributes to calculating
+
+- useful energy demand and final consumption for heating
+- electricity demand from heating technologies
+- fossil and renewable fuel consumption
+- annual and cumulative emissions
+- incentives received and the distribution of public benefits
+- changes in energy demand across districts.
+
+The representation remains aggregated by archetype. The model does not simulate the technical design of individual measures, thermal bridges, actual installation quality, individual material properties or detailed effects on indoor comfort. Results describe average changes in building stock performance under different economic and policy conditions. They cannot replace an energy or technical and economic assessment of a specific building.
+
+## Transport {#sec-trasporti}
+
+The transport module tracks Ticino's passenger car fleet and the gradual replacement of conventional vehicles with hybrid, plug-in hybrid and electric platforms. The technology mix of new registrations is determined endogenously. Each year, new vehicles are allocated among available alternatives based on perceived utility.
+
+The fleet is broken down by district and comprises seven platforms
+
+$$
+\mathcal{V}
+=
+\left\{
+\begin{array}{l}
+\mathrm{Benzina},\,
+\mathrm{Diesel},\,
+\mathrm{Benzina\text{-}HEV},\,
+\mathrm{Diesel\text{-}HEV},\\
+\mathrm{Benzina\text{-}PHEV},\,
+\mathrm{Diesel\text{-}PHEV},\,
+\mathrm{BEV}
+\end{array}
+\right\}.
+$$ {#eq-vehicle-platform-set}
+
+HEVs are hybrids without external charging, in which an electric motor assists a petrol or diesel engine. PHEVs can charge from the grid and cover part of their distance on electricity and the rest on petrol or diesel. BEVs run exclusively on electricity.
+
+| Platform | Power source | Energy demand | Main characteristics |
+| --------------- | ------------------------- | ----------------------- | ------------------------------------ |
+| Petrol | Petrol | Petrol | Conventional vehicle with an internal combustion engine. |
+| Diesel | Diesel | Diesel | Conventional vehicle with an internal combustion engine. |
+| Petrol-HEV | Petrol and hybrid system | Petrol | The electric motor recovers and reuses energy internally, without grid charging. |
+| Diesel-HEV | Diesel and hybrid system | Diesel | The electric motor assists the diesel engine, without external charging. |
+| Petrol-PHEV | Electricity and petrol | Electricity and petrol | Demand depends on the share of distance travelled in electric mode. |
+| Diesel-PHEV | Electricity and diesel | Electricity and diesel | Demand depends on the share of distance travelled in electric mode. |
+| BEV | Electricity | Electricity | Fully electric vehicle powered by a battery that can be charged from the grid. |
+
+: Vehicle platforms represented in the transport module. {#tbl-vehicle-platforms}
+
+**Changes in the vehicle fleet.**
+
+For each district $d$, platform $j$ and year $t$, new registrations and retirements change the vehicle stock
+
+$$
+V_{d,j,t+1}
+=
+V_{d,j,t}
++
+N_{d,j,t}
+-
+R_{d,j,t},
+$$ {#eq-vehicle-stock}
+
+where $V_{d,j,t}$ is the number of vehicles on the road, $N_{d,j,t}$ the number of new registrations and $R_{d,j,t}$ the number of retired vehicles. A formulation based on mean service life gives retirements as
+
+$$
+R_{d,j,t}
+=
+\frac{
+V_{d,j,t}
+}{
+L^{V}_j
+},
+$$ {#eq-vehicle-retirements}
+
+where $L^{V}_j$ is the average service life of platform $j$. Total new registrations cover replacements for retired vehicles and any net change in fleet size
+
+$$
+N^{\mathrm{TOT}}_{d,t}
+=
+\sum_{j \in \mathcal{V}}
+R_{d,j,t}
++
+\Delta V^{\mathrm{TOT}}_{d,t},
+$$ {#eq-total-new-vehicles}
+
+where $\Delta V^{\mathrm{TOT}}_{d,t}$ is an exogenous trajectory. New registrations of platform $j$ are
+
+$$
+N_{d,j,t}
+=
+N^{\mathrm{TOT}}_{d,t}
+\rho^{V}_{d,j,t},
+$$ {#eq-new-vehicles-by-platform}
+
+where $\rho^{V}_{d,j,t}$ is the choice probability.
+
+**Platform choice.**
+
+A multinomial logit formulation based on perceived utility gives the probability of choosing a platform
+
+$$
+\rho^{V}_{d,j,t}
+=
+\frac{
+\exp
+\left(
+\lambda^{V}_{d,j,t}
+\right)
+}{
+\displaystyle
+\sum_{h \in \mathcal{V}}
+\exp
+\left(
+\lambda^{V}_{d,h,t}
+\right)
+}.
+$$ {#eq-vehicle-choice-probability}
+
+The probabilities sum to one
+
+$$
+\sum_{j \in \mathcal{V}}
+\rho^{V}_{d,j,t}
+=
+1.
+$$ {#eq-c3-57}
+
+Perceived utility combines four components
+
+$$
+\lambda^{V}_{d,j,t} = \delta_{j} + \delta_{Eco}\,Eco^{V}_{d,j,t} + \delta_{Mod}\,Mod^{V}_{j,t} + \delta_{PE}\,PE^{V}_{j,t} + \delta_{Green}\,Green^{V}_{j,t}
+$$ {#eq-vehicle-perceived-utility}
+
+where
+
+- $Eco^{V}_{d,j,t}$ is economic utility
+- $Mod^{V}_{j,t}$ is a parameter proportional to the number of models available on the market for the platform
+- $PE^{V}_{d,j,t}$ is the peer effect
+- $Green^{V}_{j,t}$ is environmental utility
+- $\delta_j$ is a platform-specific constant
+- the coefficients $\delta$ are determined through
+    calibration.
+
+**Economic attractiveness.**
+
+Economic utility depends on the total annualised cost of owning and using the vehicle
+
+$$
+C^{V,\mathrm{ann}}_{d,j,t}
+=
+CRF_j
+\left(
+C^{I,V}_{j,t}
+-
+G^{V}_{j,t}
+\right)
++
+C^{OM,V}_{j,t}
++
+C^{E,V}_{d,j,t}
++
+T^{V}_{j,t},
+$$ {#eq-annualized-vehicle-cost}
+
+where
+
+- $C^{I,V}_{j,t}$ is the purchase cost
+- $G^{V}_{j,t}$ represents any incentives
+- $C^{OM,V}_{j,t}$ includes maintenance and other recurring costs
+- $C^{E,V}_{d,j,t}$ is the energy cost
+- $T^{V}_{j,t}$ includes taxes and fees
+- $CRF_j$ is the capital recovery factor.
+
+The capital recovery factor is
+
+$$
+CRF_j
+=
+\frac{
+r(1+r)^{L^{V}_j}
+}{
+(1+r)^{L^{V}_j}-1
+},
+$$ {#eq-vehicle-capital-recovery-factor}
+
+where $r$ is the discount rate. The energy cost is
+
+$$
+C^{E,V}_{d,j,t}
+=
+KM_{d,j,t}
+\left[
+e^{\mathrm{el}}_j
+p^{\mathrm{el,V}}_{d,t}
++
+e^{\mathrm{benz}}_j
+p^{\mathrm{benz}}_t
++
+e^{\mathrm{diesel}}_j
+p^{\mathrm{diesel}}_t
+\right],
+$$ {#eq-vehicle-energy-cost}
+
+where
+
+- $KM_{d,j,t}$ is the mean annual distance travelled
+- $e^{\mathrm{el}}_j$ is specific electricity consumption
+- $e^{\mathrm{benz}}_j$ is specific petrol consumption
+- $e^{\mathrm{diesel}}_j$ is specific diesel consumption
+- $p^{\mathrm{el,V}}_{d,t}$ is the mean electricity price for charging, defined in Equation [-@eq-electricity-corst-ev]
+- $p^{\mathrm{benz}}_t$ and $p^{\mathrm{diesel}}_t$ are the prices of the two fuels.
+
+The charging price distinguishes public and home charging and, within home charging, buyers who have a PV system
+
+$$
+p^{el,V}_{d,t} = p_{d,t}\left\{ (1-s^{pub})\left[1 - s^{PV,V}_{d,t}\,c_t\left(1-\frac{cp_t}{p_{d,t}}\right)\right] + 3\,s^{pub} \right\}
+$$ {#eq-electricity-corst-ev}
+
+where $p_{d,t}$ is the retail electricity price and $s^{pub}$ = 10% is the share of public charging, paid at three times the retail price. The share of home charging covered by the building's PV is $c_t$. Its cost is the forgone feed-in revenue, given by the expected export price $cp_t$. The share of EV buyers with PV is $s^{PV,V}_{d,t}$
+
+$$
+s^{PV,V}_{d,t} = \min\left[1,\; b^{PV}_{d,t}\,f_{d,t}\right], \qquad
+f_{d,t} = \frac{R}{w_{d,t}\,R + 1 - w_{d,t}}
+$$ {#eq-pv-ev}
+
+where $b^{PV}_{d,t}$ is the share of residential buildings with PV in the district and $w_{d,t}$ the share of dwellings with PV. R is the ratio of EV ownership probabilities in dwellings with and without PV (9.5% versus 2.4%, [@lagomarsino_co-adoption_2023]). The factor $f_{d,t}$ expresses ownership in dwellings with PV relative to the average dwelling in the district and ensures that vehicles assigned to dwellings with PV do not exceed the district fleet.
+
+Consumption coefficients that do not apply to a platform, as shown in Table [-@tbl-vehicle-energy-carriers], are set to zero. For the two PHEV platforms, the coefficients $e^{\mathrm{el}}_j$ and either $e^{\mathrm{benz}}_j$ or $e^{\mathrm{diesel}}_j$ depend on the share of distance travelled in electric mode. HEVs have no external electricity demand. As higher costs reduce attractiveness, economic utility can be defined as
+
+| Platform | Electricity | Petrol | Diesel |
+| ------------------------------- | ----------------------------- | --------------------- | ------------------- |
+| Petrol | No | Yes | No |
+| Diesel | No | No | Yes |
+| Petrol-HEV | No | Yes | No |
+| Diesel-HEV | No | No | Yes |
+| Petrol-PHEV | Yes | Yes | No |
+| Diesel-PHEV | Yes | No | Yes |
+| BEV | Yes | No | No |
+
+: Energy carriers used by the seven platforms. {#tbl-vehicle-energy-carriers}
+
+$$
+Eco^{V}_{d,j,t}
+=
+-
+C^{V,\mathrm{ann}}_{d,j,t}
+$$ {#eq-vehicle-economic-utility}
+
+**Environmental attractiveness.**
+
+Annual operating emissions for platform $j$ are
+
+$$
+E^{V}_{d,j,t}
+=
+KM_{d,j,t}
+\left[
+e^{\mathrm{el}}_j
+EF^{\mathrm{el}}_t
++
+e^{\mathrm{benz}}_j
+EF^{\mathrm{benz}}
++
+e^{\mathrm{diesel}}_j
+EF^{\mathrm{diesel}}
+\right],
+$$ {#eq-vehicle-annual-emissions}
+
+where $EF^{\mathrm{el}}_t$ is the electricity emission factor and $EF^{\mathrm{benz}}$ and $EF^{\mathrm{diesel}}$ are the fuel emission factors. Environmental utility can be expressed as
+
+$$
+Green^{V}_{j,t}
+=
+-
+E^{V}_{j,t}
+$$ {#eq-vehicle-green-utility}
+
+**Energy demand.**
+
+The sector's electricity demand is
+
+$$
+D^{\mathrm{EV}}_{d,t}
+=
+\sum_{j \in \mathcal{V}}
+V_{d,j,t}
+KM_{d,j,t}
+e^{\mathrm{el}}_j.
+$$ {#eq-transport-electricity-demand}
+
+Only Petrol-PHEV, Diesel-PHEV and BEV contribute to this demand. Each EV owner is assumed to have a home charging point. Public charging stations supply 10% of electricity and home charging the remaining 90%. The building's PV covers 15% of home charging through 2025, a typical value for uncontrolled charging [@martin_using_2022]. From 2025 this rises linearly to 56% in 2050, achievable with simple charging control based on surplus PV generation [@martin_using_2022]. Petrol and diesel demand are
+
+$$
+D^{\mathrm{benz,V}}_{d,t}
+=
+\sum_{j \in \mathcal{V}}
+V_{d,j,t}
+KM_{d,j,t}
+e^{\mathrm{benz}}_j,
+$$ {#eq-transport-gasoline-demand}
+
+$$
+D^{\mathrm{diesel,V}}_{d,t}
+=
+\sum_{j \in \mathcal{V}}
+V_{d,j,t}
+KM_{d,j,t}
+e^{\mathrm{diesel}}_j.
+$$ {#eq-transport-diesel-demand}
+
+Electricity demand passes to the electricity balance module and is distributed using a charging time profile. Petrol and diesel demand contribute to final fuel consumption and sector emissions.
+
+**Interactions with other modules.**
+
+The transport module interacts with the rest of the model through
+
+- higher electricity demand from PHEV and BEV platforms
+- higher grid upgrade costs
+- lower charging costs for buyers with PV, which enter the economic utility of electric vehicles
+- higher PV self-consumption from the share of home charging covered by PV, accounted for both in the installation decision and in the electricity balance.
+
+The model does not simulate individual routes, road congestion, individual charging station capacities or *vehicle-to-grid*. Controlled charging is represented in aggregate through the rise in the share of charging covered by PV from 15% to 56%, without explicit simulation. The module mainly describes technology substitution within the passenger car fleet.
+
+## Industry, services and other consumption {#sec-industria-terziario}
+
+The model includes energy demand from industry, services and other cantonal uses to construct complete energy and electricity balances. Unlike the residential and transport sectors, industry and services do not use endogenous choice models for technology decisions. Consumption is initialised from the cantonal energy balance. Future developments remain largely exogenous.
+
+**Initialising consumption.**
+
+Let $s$ denote the sector, with
+
+$$
+s \in
+\{
+\mathrm{IND},
+\mathrm{TER}
+\},
+$$ {#eq-c3-70}
+
+initial cantonal consumption by energy carrier $v$ is obtained from the cantonal energy balance [@oasi_bilancio_nodate]
+
+$$
+E^{v}_{s,\mathrm{TI},t_0}.
+$$ {#eq-c3-71}
+
+Geographical allocation uses two main indicators.
+
+- Number of employees by sector and district
+- Heated floor area by sector and district
+
+Non-thermal electricity demand can be allocated by employment share
+
+$$
+w^{\mathrm{emp}}_{s,d}
+=
+\frac{
+Emp_{s,d}
+}{
+\displaystyle\sum_h Emp_{s,h}
+},
+$$ {#eq-employee-district-weight}
+
+$$
+E^{\mathrm{el}}_{s,d,t_0}
+=
+E^{\mathrm{el}}_{s,\mathrm{TI},t_0}
+w^{\mathrm{emp}}_{s,d}.
+$$ {#eq-electricity-district-allocation}
+
+Heat demand is allocated by heated floor area
+
+$$
+w^{\mathrm{area}}_{s,d}
+=
+\frac{
+A^{\mathrm{heat}}_{s,d}
+}{
+\displaystyle\sum_h A^{\mathrm{heat}}_{s,h}
+},
+$$ {#eq-heated-area-district-weight}
+
+$$
+E^{\mathrm{th}}_{s,d,t_0}
+=
+E^{\mathrm{th}}_{s,\mathrm{TI},t_0}
+w^{\mathrm{area}}_{s,d}.
+$$ {#eq-thermal-district-allocation}
+
+This procedure preserves total cantonal consumption
+
+$$
+\sum_d
+E^{v}_{s,d,t_0}
+=
+E^{v}_{s,\mathrm{TI},t_0}.
+$$ {#eq-c3-76}
+
+**Breakdown by end use.**
+
+Electricity demand is allocated to end uses using national average shares for industry and services, shown in Table [-@tbl-industry-tertiary-electricity-uses]. Fuel demand is allocated according to Table [-@tbl-industry-tertiary-fuel-uses].
+
+| End use | Industry | Services |
+| ----------------------------------------------------- | ----------------------- | ----------------------- |
+| Space heating | 1% | 4% |
+| Domestic hot water | 0% | 2% |
+| Process heat | 19% | 5% |
+| Lighting | 11% | 21% |
+| Cooling | 8% | 20% |
+| Equipment | 2% | 14% |
+| Motors and processes | 55% | 27% |
+| Other uses | 5% | 7% |
+
+: Electricity demand by end use in industry and services. {#tbl-industry-tertiary-electricity-uses}
+
+For each end use $u$, initial consumption is
+
+$$
+E^{v}_{s,d,u,t_0}
+=
+\omega^{v}_{s,u}
+E^{v}_{s,d,t_0},
+$$ {#eq-end-use-allocation}
+
+where $\omega^{v}_{s,u}$ is the share reported in the preceding tables.
+
+**Changes in non-thermal demand.**
+
+In the reference configuration, consumption for lighting, cooling, equipment, motors, industrial processes and other uses is held constant throughout the simulation
+
+$$
+E^{v}_{s,d,u,t}
+=
+E^{v}_{s,d,u,t_0},
+\qquad
+u \notin
+\{
+\mathrm{SH},
+\mathrm{DHW}
+\}.
+$$ {#eq-constant-nonthermal-demand}
+
+| End use | Industry | Services |
+| ----------------------------------------------------- | ----------------------- | ----------------------- |
+| Space heating | 15% | 86% |
+| Domestic hot water | 3% | 14% |
+| Process heat | 79% | 0% |
+| Motors and processes | 0% | 0% |
+| Other uses | 4% | 0% |
+
+: Fuel demand by end use in industry and services. {#tbl-industry-tertiary-fuel-uses}
+
+**Public lighting, rail transport and other uses.**
+
+Electricity demand for additional categories, including public lighting and rail transport, is initialised at cantonal level and distributed among districts in proportion to population
+
+$$
+w^{\mathrm{pop}}_{d,t}
+=
+\frac{
+Pop_{d,t}
+}{
+\displaystyle\sum_h Pop_{h,t}
+},
+$$ {#eq-population-district-weight}
+
+$$
+E^{\mathrm{other}}_{o,d,t}
+=
+E^{\mathrm{other}}_{o,\mathrm{TI},t}
+w^{\mathrm{pop}}_{d,t},
+$$ {#eq-other-consumption-allocation}
+
+where $o$ identifies the consumption category. This allocation is an approximation and does not represent the precise locations of railway infrastructure or lighting installations.
+
+**Time profiles.**
+
+Annual demand for each end use is passed to the electricity balance module through a normalised profile within the year
+
+$$
+D_{s,d,u,m,h,t}
+=
+E^{\mathrm{ann}}_{s,d,u,t}
+\phi^{D}_{s,u,m,h},
+$$ {#eq-nonresidential-load-profile}
+
+with
+
+$$
+\sum_{m=1}^{12}
+\frac{365}{12}
+\sum_{h=1}^{24}
+\phi^{D}_{s,u,m,h}
+=
+1.
+$$ {#eq-c3-82}
+
+Lighting, cooling, heating, hot water, industrial processes and other uses have different profiles. This captures each sector's distinct contribution to monthly and hourly electricity balances.
+
+**Interactions with the rest of the model.**
+
+Industry, services and other consumption contribute to
+
+- electricity demand served by DSOs
+- total energy-related emissions.
+
+The model does not endogenously simulate industrial investment, structural economic changes, replacement of production processes, machinery efficiency, businesses opening or closing, or the uptake of technologies such as hydrogen, carbon capture or high-temperature industrial heat. Results for these sectors therefore depend heavily on exogenous trajectories and should be interpreted as contextual conditions for the cantonal energy system.
+
+## Centralised electricity generation {#sec-produzione-centralizzata}
+
+### Hydropower plants {#sec-impianti-idroelettrici}
+
+The centralised electricity generation module represents the sources used to meet Ticino's electricity demand after accounting for decentralised generation and self-consumption. It links changes in cantonal demand to available generation capacity, imports, exports and the energy component of the electricity price.
+
+The scope includes plants physically located in the canton and shares of output from external plants in which cantonal operators hold stakes. Electricity generated outside the canton and unrelated to those holdings counts as imports. Imports thus cover both international exchanges and electricity bought from other Swiss regions. The sources considered are
+
+- storage hydropower plants
+- *Run-of-River* (RoR) hydropower plants
+- *Pumped Hydro Storage* (PHS) plants
+- wind farms
+- PV generation
+- waste-to-energy plants
+- shares of nuclear generation
+- shares of coal-fired generation
+- imports.
+
+PV generation in this module includes electricity from residential systems fed into the grid after deducting self-consumption and generation from non-residential PV systems. Adoption is endogenous for both categories. For other technologies, capacity or annual generation mainly follows exogenous trajectories consistent with available information and cantonal energy scenarios.
+
+**Storage hydropower plants.**
+
+Storage hydropower is the main source of electricity generation attributed to Ticino. The model includes plants owned or operated by cantonal companies and accounts for the gradual expiry of concessions for plants managed by external operators. When a concession expires and a plant reverts to cantonal control, its output is included in the capacity attributed to the canton.
+
+**Run-of-river plants.**
+
+RoR plants generate according to natural water availability and cannot shift generation over time to the same extent as storage plants. Cantonal operators already manage most plants considered, so generation attributed to the canton varies less than for storage hydropower. Applying a representative seasonal resource availability profile to annual generation gives hourly generation.
+
+**Pumped storage.**
+
+PHS plants use electricity to pump water to an upper reservoir when energy is abundant or of low value. They generate electricity through turbines when demand or prices are higher. Round-trip efficiency is below unity. The model assumes
+
+$$
+\eta^{\mathrm{PHS}} = 0.8,
+$$ {#eq-c3-83}
+
+which gives
+
+$$
+E^{\mathrm{PHS,out}}_{t}
+=
+\eta^{\mathrm{PHS}}
+E^{\mathrm{PHS,pump}}_{t},
+$$ {#eq-phs-efficiency}
+
+where $E^{\mathrm{PHS,pump}}_{t}$ is the electricity used for pumping and $E^{\mathrm{PHS,out}}_{t}$ the electricity subsequently recovered through the turbines.
+
+### Implementing PECC hydropower measures {#sec-pecc-hydro-measures}
+
+Exogenous trajectories consistent with the Cantonal Energy and Climate Plan (PECC) [@ti_pecc_nodate] describe future changes in the hydropower fleet. Measures P.1.2, P.1.3, P.1.4 and P.1.7 are translated into model inputs. They cover refurbishment of existing plants, construction of new pumped-storage plants, small hydropower development and increased winter storage capacity in existing reservoirs respectively.
+
+These measures do not result from endogenous investment decisions
+by operators. Their implementation is controlled by binary
+exogenous inputs that indicate whether each measure $p$
+applies in the scenario considered
+
+$$
+u_p =
+\begin{cases}
+1, & \text{if measure \(p\) is included in the scenario,}\\
+0, & \text{if measure \(p\) is absent.}
+\end{cases}
+$$ {#eq-hydro-policy-switch}
+
+Activating a measure changes the generation trajectory of the affected hydropower technology. Let $P^{\mathrm{base}}_{k,t}$ denote generation from hydropower technology $k$ in the reference scenario and $\Delta P^{p}_{k,t}$ the exogenous increase associated with measure $p$. Simulated generation can then be expressed in general form as
+
+$$
+P_{k,t}
+=
+P^{\mathrm{base}}_{k,t}
++
+\sum_{p}
+u_p \,
+\Delta P^{p}_{k,t},
+$$ {#eq-hydro-policy-capacity}
+
+where $k$ identifies the hydropower categories in the model, namely storage, run-of-river and pumped-storage plants. The increases follow exogenous trajectories consistent with the PECC implementation schedule without taking effect immediately at the start of simulation. This allows comparison with a counterfactual scenario in which the additional capacity is not installed.
+
+Table [-@tbl-pecc-hydro-implementation] summarises how the model represents each PECC measure.
+
+| PECC | Measure | Model component | Implementation |
+| --------- | ---------------------------------- | ------------------------ | ---------------------------------- |
+| P.1.2 | Refurbishment and optimisation of existing hydropower plants | Storage hydropower | Activating the measure increases annual storage hydropower generation exogenously by 214 GWh relative to the reference trajectory. This represents machinery refurbishment, optimisation of hydraulic systems and capacity upgrades envisaged in the PECC. |
+| P.1.3 | New pumped-storage plants | PHS | Total generation attributed to new pumped-storage plants is 637 GWh/year, including natural inflows and energy recovered from pumping. Additional consumption for pumping is 430 GWh/year. Efficiency $\eta^{PHS}=0.8$ applies only to the pumped water component. |
+| P.1.4 | New small hydropower plants | Run-of-River | The additional 80 GWh provided for in the measure falls under *Run-of-River*. Most projects covered are small plants on watercourses or using water already diverted, without significant seasonal storage capacity. |
+| P.1.7 | Increasing winter storage capacity in existing hydropower reservoirs | Storage hydropower | The measure increases available reservoir plant capacity exogenously to reflect the greater ability to store water for winter. Both the PECC and the model express the benefit mainly as 89 GWh transferable from summer to winter. Exogenous changes in monthly generation availability and profiles capture this seasonal shift without an explicit dynamic water volume balance for each reservoir. |
+
+: Exogenous representation of the main PECC hydropower measures in SEneCa. {#tbl-pecc-hydro-implementation}
+
+**Generation losses included in the reference scenario.**
+
+The effects of including or excluding the four measures are assessed against a reference scenario that already includes structural reductions in hydropower generation identified in the PECC.
+
+First, the model accounts for lower hydropower generation due to climate change. For 2050 the PECC estimates a loss of around $6\%$ relative to the ten-year reference average, equivalent to about $225$ GWh/year. This reduction is incorporated into the reference generation trajectory for storage plants. Second, the model includes the gradual application of minimum residual flows under the Federal Act on the Protection of Waters (WPA/LPAc). The PECC estimates losses of approximately $70$ GWh/year in 2030, $160$ GWh/year in 2040 and $305$ GWh/year in 2050. For AET plants and those affected by concession reversion or renewal, the plan indicates a reduction of around $9\%$ of generation. The model accounts for this loss exogenously in the generation available from reservoir plants before dispatch.
+
+### Other technologies {#sec-altre-tecnologie}
+
+Wind power follows an exogenous growth trajectory and retains a relatively small role in the cantonal mix. Waste-to-energy generation is assumed constant through 2050. Only the biogenic fraction of waste, assumed to be 50%, is classified as renewable.
+
+Ticino has no nuclear or coal-fired plants. The model includes generation attributable to cantonal operators' stakes in external plants. Nuclear generation declines gradually under the current reactor shutdown scenario, consistent with the assumed end of service life of the Leibstadt plant. Coal-fired generation declines gradually in line with the current cantonal scenario.
+
+Imports are the residual resource. They are assumed to be always available and have the highest marginal cost of the sources considered. They are used only when available generation from other technologies is insufficient to meet demand. This assumption represents aggregate availability on the external market without explicitly simulating interconnection limits or congestion.
+
+| Source | Marginal cost [CHF/MWh] | 2025 generation [GWh] | 2050 generation [GWh] | Treatment |
+| ------------------- | ------------------- | ----------------- | ----------------- | --------------------------- |
+| Storage hydropower | 32 | 1 075 | 2 538 | Exogenous trajectory linked to concession reversions. |
+| Run-of-River | 11 | 1 283 | 993 | Exogenous trajectory linked to concession reversions. |
+| Pumped storage | 31.5 | 138 | 187 | Exogenous trajectory linked to concession reversions. |
+| Wind | 1 | 14 | 72 | Exogenous trajectory. |
+| PV | 2 | 289.4 | Endogenous | Residential and non-residential generation net of self-consumption and battery losses. |
+| Waste | 12 | 139 | 139 | Generation held constant. |
+| Nuclear | 10 | 313 | 0 | Phase-out by 2045. |
+| Coal | 55 | 290 | 0 | Available until 2035. |
+| Imports | 162 (calibrated) | 159 | Endogenous | Residual resource used after cantonal sources. |
+
+: Marginal costs and annual generation assumed in the model. Values for 2050 refer to the reference scenario. {#tbl-central-generation-assumptions}
+
+The marginal costs in Table [-@tbl-central-generation-assumptions] determine the merit order. These simplified dispatch parameters do not provide a full forecast of individual plants' offer prices.
+
+### Non-residential PV {#sec-pv-utility-scale}
+
+Non-residential PV covers systems on industrial, commercial, agricultural and public buildings. Systems above 30 kW use an endogenous adoption model with two capacity classes subject to different incentive schemes (Table [-@tbl-utility-pv-categories]).
+
+| Category | Rated capacity |
+| ------------------------------------------- | --------------------------------------------------------- |
+| Category 1 | $30~\mathrm{kW} < P \leq 100~\mathrm{kW}$ |
+| Category 2 | $P > 100~\mathrm{kW}$ |
+
+: Classes of non-residential PV systems with endogenous adoption. {#tbl-utility-pv-categories}
+
+New utility-scale PV capacity is calculated endogenously, unlike other centralised generation technologies. Adoption dynamics depend on the investment's perceived economic utility. For each class $c \in \{1,2\}$, perceived utility combines a class constant, the peer effect and economic attractiveness
+
+$$
+\lambda^{\mathrm{NR}}_{c,t}
+=
+\alpha_c
+Eco^{\mathrm{NR}}_{c,t},
+$$ {#eq-utility-pv-utility}
+
+$$
+\lambda^{NR}_{c,t} = \delta_c + \delta_{PE}\,\left(\frac{B^{NR}_t}{P^{pot}_{30\text{--}100} + P^{pot}_{>100}}\right) + \beta^{NR}_{Eco}\,Eco^{NR}_{c,t}
+$$ {#eq-c3-88}
+
+$$
+B^{NR}_{t+1} = B^{NR}_t + \Delta P^{NR}_{30\text{--}100,t} + \Delta P^{NR}_{>100,t} - d\,B^{NR}_t
+$$ {#eq-c3-89}
+
+where $B^{NR}_t$ is cantonal installed capacity in systems above 30 kW, with decay d = 0.1 as in the residential sector, measured relative to the potential of both classes. The variable $Eco^{NR}_{c,t}$ is the relative net present value of the representative system in the class. Annual probability is allocated among districts according to their shares of installed PV capacity. Coefficients are estimated by maximising a negative binomial likelihood for annual counts of new installations by class in 2011–2025 [@sfoe_electricity_nodate], with a dispersion parameter for each class.
+
+Economic attractiveness is calculated for a representative system in each class using the following inputs.
+
+- Investment cost excluding VAT.
+- Avoided price. The district's household electricity price is scaled by the ratio of ElCom tariffs for categories C3 (30–100 kW) and C4 (>100 kW) to category H4 (Ticino median, excluding VAT).
+- Self-consumed share. This is zero before 2014. In 2014–2017 it is 0.32 (30–100 kW) and 0.36 (>100 kW) [@sfoe_valutazione_nodate-1]. From 2018 the shares are 0.55 and 0.60 [@sfoe_valutazione_nodate], with 0.55 for the >100 kW class from 2023. Surplus is valued at the expected export price.
+- Operating and maintenance costs per kWh.
+- Federal RIC (2011–2013). The official tariff is weighted by capacity across classes up to 1'000 kW for 25 years and paid after the waiting period (3.7 years in 2011, 6 in 2012). Acceptance probabilities are 0.8, 0.4 and 0 for decisions in 2011, 2012 and from 2013 onwards respectively.
+- Federal one-off remuneration from 2018. As in the residential sector, the maximum is 30% of cost.
+- Cantonal contribution. This equals 1/3 of the one-off remuneration (up to 250'000 CHF) from 2018 for private systems up to 50 kW and from September 2021 for all systems. From April 2022 the rate is 50% on the first 30 kW plus 1/3 on the remainder. From 2026 it is a share of cost.
+- Two segments in the 30–100 kW class. Private systems of 30–50 kW (a share of 0.42 of the class [@sfoe_electricity_nodate]) have access to the cantonal RIC programme in 2014–2017 and the cantonal contribution from 2018. Other systems become eligible only in September 2021.
+- Service life and annualisation rate.
+
+Alongside economic attractiveness, the formulation includes a peer effect based on installed non-residential capacity. It omits the building characteristics and other behavioural attributes of residential PV because these data are unavailable for non-residential buildings. The utility-scale investor is therefore represented as more focused on project profitability. Consistent with the logistic formulation for residential PV, the probability of a new installation is
+
+$$
+\rho^{\mathrm{NR}}_{c,t}
+=
+\frac{
+1
+}{
+1+
+\exp\left(
+-\lambda^{\mathrm{NR}}_{c,t}
+\right)
+}.
+$$ {#eq-utility-pv-probability}
+
+Applying this probability to the remaining potential determines annual orders in numbers of systems
+
+$$
+O^{NR}_{c,t} = \frac{\max\left(0,\; P^{pot}_c - P^{NR}_{c,t} - P^{pend}_{c,t}\right)\rho^{NR}_{c,t}}{\bar{P}_{c,t}}
+$$ {#eq-c3-91}
+
+where $\bar{P}_{c,t}$ is the average size of new systems in the class, calculated from the register as the mean of the three preceding years and held constant after 2025. Installed capacity enters the stock the following year
+
+$$
+P^{NR}_{c,t+1} = P^{NR}_{c,t} + \Delta P^{NR}_{c,t}
+$$ {#eq-c3-92}
+
+Annual generation for the category is
+
+$$
+G^{\mathrm{NR}}_{c,t}
+=
+P^{\mathrm{NR}}_{c,t}
+y^{\mathrm{PV}}_t,
+$$ {#eq-utility-pv-generation}
+
+where $y^{\mathrm{PV}}_t$ is the mean specific yield. The PV time profile used in the dispatch module then distributes generation within the year.
+
+Non-residential systems below 30 kW have no separate adoption model. Annual capacity additions are assumed proportional to residential additions according to the ratio observed in [@sfoe_electricity_nodate] at the end of 2025.
+
+Batteries in non-residential buildings follow new PV installations. The number of new batteries per class equals the number of new systems in that class multiplied by the share of residential PV adoptions with a battery and a class factor. The factors are 0.42 below 30 kW, 0.16 for 30–100 kW and 0.10 above 100 kW. They reproduce the observed number of batteries in non-residential buildings during calibration.
+
+## Electricity balance and dispatch {#sec-bilancio-dispatch}
+
+The electricity balance module compares demand across sectors with available generation and determines self-consumption, generation actually used, pumping, imports and exports for each representative time interval. Figure [-@fig-electricity-dispatch] summarises the calculations. The starting point is annual demand and generation from the other modules. To capture variation within the year in simplified form, the model simulates a representative 24-hour day for each month. The calculation thus uses 12 representative days per simulation year. For annual aggregation, each representative day receives the same time weight,
+
+$$
+w_d = \frac{365}{12} \simeq 30.42 \;\text{days}.
+$$ {#eq-c3-94}
+
+With these weights, the twelve representative days cover a conventional 365-day year. No days are missing from the annual aggregation. The factor $365/12$ is a weighting convention and does not imply that each month is represented by its actual calendar length. Results for the representative days are aggregated to calculate the annual balance, generation by technology, imports, exports and self-sufficiency indicators.
+
+![Calculation steps in the electricity balance and dispatch module. Annual demand and generation are first distributed across hourly profiles for the twelve representative days. After PV self-consumption and any contribution from batteries are calculated, the remaining demand is met in technology merit order, determining pumping, imports and exports. Hourly results are then aggregated into annual and monthly indicators.](figures/electricity-dispatch.png){#fig-electricity-dispatch width="100%"}
+
+**Constructing electricity demand.**
+
+Annual demand comprises
+
+- residential demand, calculated endogenously from the building stock, heating systems, appliances and other household uses
+- transport demand, determined by changes in the vehicle fleet
+- demand from industry and services, initialised from the cantonal energy balance
+- other consumption, including public lighting and rail transport.
+
+End-use categories include lighting, household appliances, cooling, space heating, domestic hot water, process heat, mobility and other consumption. Each category $u$ has a normalised profile $\phi^{D}_{u,m,h}$. Gross hourly demand is
+
+$$
+D^{\mathrm{gross}}_{u,m,h,t}
+=
+D^{\mathrm{ann}}_{u,t} \cdot
+\phi^{D}_{u,m,h},
+$$ {#eq-gross-hourly-demand}
+
+subject to the normalisation condition
+
+$$
+\sum_{m=1}^{12}
+\frac{365}{12}
+\sum_{h=1}^{24}
+\phi^{D}_{u,m,h}
+=
+1.
+$$ {#eq-demand-profile-normalization}
+
+Self-consumed PV electricity is deducted before dispatch. Residual grid demand is therefore
+
+$$
+D^{grid}_{d,t} = \max\left[0,\; D^{gross}_{d,t} - SC^{PV}_{d,t}\right]
+$$ {#eq-c3-97}
+
+where $D^{gross}_{d,t}$ is gross district electricity consumption, including heat pumps and EV charging, and $SC^{PV}_{d,t}$ is district PV self-consumption. Demand supplied by the DSO is calculated by district. Electricity shared within an RCPv is not deducted because it travels through the distribution network and remains part of demand served by the DSO. Annual self-consumption comprises the following.
+
+- Residential household consumption includes energy used directly and energy discharged from batteries under individual PV, RCP and RCPv.
+- PV electricity used for EV charging is calculated annually across the residential PV stock as a share of home charging in dwellings with PV.
+- Non-residential self-consumption covers all three classes.
+
+**Constructing generation profiles.**
+
+For each technology $k$, available annual generation is distributed using a normalised profile $\phi^{G}_{k,m,h}$
+
+$$
+G^{\mathrm{avail}}_{k,m,h,t}
+=
+G^{\mathrm{ann}}_{k,t} \cdot
+\phi^{G}_{k,m,h}.
+$$ {#eq-hourly-available-generation}
+
+Like demand profiles, generation profiles are normalised using the weight assigned to each representative day
+
+$$
+\frac{365}{12}
+\sum_{m=1}^{12}
+\sum_{h=1}^{24}
+\phi^{G}_{k,m,h}
+=1.
+$$ {#eq-generation-profile-normalization}
+
+The profiles reflect the main differences between technologies.
+
+- PV generates only during daylight hours and exhibits strong seasonality.
+- Hydropower follows seasonal water availability.
+- Wind follows a representative profile of observed or expected generation.
+- Waste-to-energy, nuclear and coal use continuous profiles.
+
+PV electricity available for dispatch equals generation remaining after self-consumption and battery charging and discharging losses
+
+$$
+G^{PV,grid}_{t} = G^{PV,gross}_{t} - SC^{PV}_{t} - L^{BAT}_{t}
+$$ {#eq-c3-100}
+
+where $G^{PV,gross}_{t}$ is residential and non-residential PV generation and $L^{BAT}_{t}$ represents losses from residential and non-residential batteries.
+
+**Merit-order dispatch.**
+
+Technologies are ranked by marginal cost. Let $\pi(r)$ denote the technology at position $r$ in the merit order. Dispatched generation can be expressed recursively as
+
+$$
+G^{\mathrm{disp}}_{\pi(r),m,h,t}
+=
+\min
+\left[
+G^{\mathrm{avail}}_{\pi(r),m,h,t},
+\max
+\left(
+0,\,
+D^{\mathrm{grid}}_{m,h,t}
++
+D^{\mathrm{pump}}_{m,h,t}
+-
+\sum_{s<r}
+G^{\mathrm{disp}}_{\pi(s),m,h,t}
+\right)
+\right].
+$$ {#eq-merit-order-dispatch}
+
+Pumping demand $D^{\mathrm{pump}}_{m,h,t}$ is added to ordinary demand in hours when PHS plants consume electricity, based on historical data. The PHS consumption and generation profile is then updated annually to follow surplus PV generation. Imports come last in the merit order because they have the highest marginal cost. Dispatched imports are therefore
+
+$$
+G^{\mathrm{imp}}_{m,h,t}
+=
+\max
+\left[
+0,\,
+D^{\mathrm{grid}}_{m,h,t}
++
+D^{\mathrm{pump}}_{m,h,t}
+-
+\sum_{k\neq \mathrm{Import}}
+G^{\mathrm{disp}}_{k,m,h,t}
+\right].
+$$ {#eq-hourly-imports}
+
+Demand is assumed to be completely inelastic. Consumption does not fall in response to higher hourly prices, and the model has no explicit demand response mechanisms.
+
+**Exports.**
+
+Available generation that is used neither to meet demand nor for pumping is counted as exports
+
+$$
+G^{\mathrm{exp}}_{k,m,h,t}
+=
+\max
+\left[
+0,\,
+G^{\mathrm{avail}}_{k,m,h,t}
+-
+G^{\mathrm{disp}}_{k,m,h,t}
+\right].
+$$ {#eq-hourly-exports}
+
+Exports include electricity transferred to other Swiss regions and electricity sold abroad. The formulation does not distinguish geographical destinations.
+
+**Energy component of the price.**
+
+Dispatch also determines the energy component of the electricity price. In each representative hour, the most expensive technology actually dispatched sets the price. This is the marginal cost of the last source needed to meet demand
+
+$$
+p^{\mathrm{el}}_{m,h,t} = \max_{k \,:\, G^{\mathrm{disp}}_{k,m,h,t} > 0} c^{\mathrm{marg}}_{k,t}.
+$$ {#eq-hourly-price}
+
+The annual energy component is the mean of hourly prices weighted by hourly demand served, including pumping
+
+$$
+ep_t =
+\frac{\sum_{m}\sum_{h} D^{\mathrm{srv}}_{m,h,t}\, p^{\mathrm{el}}_{m,h,t}}
+{\sum_{m}\sum_{h} D^{\mathrm{srv}}_{m,h,t}},
+$$ {#eq-energy-price}
+
+where $D^{\mathrm{srv}}_{m,h,t}$ is demand served by the grid plus pumping consumption. The factor $365/12$ is common to numerator and denominator and cancels out.
+
+**Annual aggregation and indicators.**
+
+Outputs for the twelve representative days are scaled to annual values using the same weighting factor. For a generic hourly energy quantity $X_{m,h,t}$, the corresponding annual value is therefore
+
+$$
+X^{ann}_{t}
+=
+\frac{365}{12}
+\sum_{m=1}^{12}
+\sum_{h=1}^{24}
+X_{m,h,t}.
+$$ {#eq-annual-aggregation}
+
+The same procedure applies where appropriate to generation, demand served, imports, exports, pumping and other quantities derived from dispatch. The twelve representative days thus retain the monthly and hourly variability needed for the electricity balance, while annual indicators cover a full conventional year of 365 days. A summary indicator of electricity self-sufficiency can be expressed as the share of demand met without imports
+
+$$
+SSI_t
+=
+1
+-
+\frac{
+E^{\mathrm{imp}}_t
+}{
+E^{\mathrm{demand}}_t
+},
+$$ {#eq-self-sufficiency}
+
+where $E^{\mathrm{demand}}_t$ includes final electricity demand and, where relevant, consumption for pumping. The indicator ranges from zero to one. Values close to one indicate that resources attributed to the canton meet most demand. Annual self-sufficiency alone cannot describe the timing of supply relative to demand. A system may generate as much electricity as it consumes annually while exporting in summer and relying on imports in winter. The model therefore also calculates monthly imports, exports and self-sufficiency
+
+$$
+SSI_{m,t}
+=
+1
+-
+\frac{
+E^{\mathrm{imp}}_{m,t}
+}{
+E^{\mathrm{demand}}_{m,t}
+}.
+$$ {#eq-monthly-self-sufficiency}
+
+These indicators help distinguish the annual energy balance from security of supply across seasons.
+
+## Electricity utility {#sec-utility-elettrica}
+
+The electricity utility module represents in aggregate the role of *distribution system operators* (DSOs) and how the electricity price paid by end users is determined. It does not simulate individual operators' operational or financial decisions. It captures the main ways in which changes in electricity demand and the uptake of decentralised technologies affect grid costs and hence consumer tariffs. The utility plays a central role in the model architecture because it links consumers' technology decisions to economic conditions that influence future decisions. The main links are as follows.
+
+- PV and battery adoption reduce grid purchases through self-consumption.
+- Heat pump and EV adoption increase electricity demand.
+- Wider use of PV, heat pumps and electric vehicles may require distribution grid upgrades.
+- Changes in demand served and grid costs alter the DSO component of the electricity price.
+- The resulting price affects the economics of PV, batteries, heat pumps, electric vehicles and renovation.
+
+The module therefore captures long-term feedback between electrification, decentralised generation, infrastructure costs and electricity prices. It estimates how tariffs might respond to simulated structural changes, all else equal, without providing point forecasts of individual operators' future tariffs.
+
+### Representative DSOs {#sec-dso-rappresentativi}
+
+Several distribution system operators serve Ticino, each with different service areas, tariff structures and infrastructure. Explicitly modelling all DSOs would substantially increase the number of variables without being necessary for the model's strategic objectives. Actual operators are grouped into a small number of representative DSOs based on the dominant operator in each district. The model uses four generically numbered DSOs. Each district is assigned to a single representative DSO, as shown in Table [-@tbl-dso-distretti].
+
+| Representative DSO | Districts served |
+| ------------------------------------- | --------------------------------------------------------------- |
+| DSO 1 | Lugano |
+| DSO 2 | Mendrisio |
+| DSO 3 | Bellinzona |
+| DSO 4 | Leventina, Locarno, Blenio, Vallemaggia and Riviera |
+
+: Mapping of representative DSOs to districts. {#tbl-dso-distretti}
+
+For each representative DSO $d$, the model uses the following initial information.
+
+- Annual electricity demand supplied through the grid
+- Distribution tariff component
+- Transmission component
+- Energy component
+- Applicable taxes and surcharges
+- Unit grid upgrade costs associated with decentralised technologies
+
+**Demand served by the DSO.**
+
+The distribution tariff depends on electricity actually delivered through the grid to users served by the DSO. This differs from gross electricity consumption in the area. For DSO $d$, annual demand served is
+
+$$
+D^{\mathrm{DSO}}_{d,t}
+=
+\sum_{i \in d}
+D^{\mathrm{grid}}_{i,t},
+$$ {#eq-dso-delivered-demand}
+
+where $D^{\mathrm{grid}}_{i,t}$ is demand from archetype or sector $i$ after deducting PV self-consumption and any battery contribution. In schematic form,
+
+$$
+D^{\mathrm{grid}}_{i,t}
+=
+D^{\mathrm{gross}}_{i,t}
+-
+SC^{\mathrm{PV}}_{i,t}
+-
+SC^{\mathrm{BAT}}_{i,t}
+-
+SC^{\mathrm{comm}}_{i,t},
+$$ {#eq-grid-demand-after-self-consumption}
+
+where
+
+- $D^{\mathrm{gross}}_{i,t}$ is gross electricity consumption
+- $SC^{\mathrm{PV}}_{i,t}$ is direct PV self-consumption
+- $SC^{\mathrm{BAT}}_{i,t}$ is additional self-consumption enabled by the battery
+- $SC^{\mathrm{comm}}_{i,t}$ is demand met by local sharing within an energy community.
+
+Gross demand also includes new consumption from heat pumps and electric vehicles. The final value is constrained to be non-negative.
+
+**Initialising DSO costs.**
+
+The initial annual distribution grid cost is reconstructed from the DSO tariff component observed in the base year and demand served that year
+
+$$
+C^{\mathrm{DSO,base}}_{d,t_0}
+=
+p^{\mathrm{DSO}}_{d,t_0} \cdot
+D^{\mathrm{DSO}}_{d,t_0},
+$$ {#eq-initial-dso-cost}
+
+where
+
+- $p^{\mathrm{DSO}}_{d,t_0}$ is the initial distribution tariff in CHF/kWh
+- $D^{\mathrm{DSO}}_{d,t_0}$ is initial demand served in kWh
+- $C^{\mathrm{DSO,base}}_{d,t_0}$ is the implicit annual grid cost.
+
+This procedure reconstructs an aggregate cost consistent with observed tariffs and electricity volumes without explicitly modelling each operator's financial statements.
+
+**Base costs and upgrade costs.**
+
+Total DSO cost comprises
+
+$$
+C^{\mathrm{DSO}}_{d,t}
+=
+C^{\mathrm{base}}_{d,t}
++
+C^{\mathrm{GU}}_{d,t},
+$$ {#eq-total-dso-cost}
+
+where $C^{\mathrm{base}}_{d,t}$ represents ordinary grid costs and $C^{\mathrm{GU}}_{d,t}$ additional costs of reinforcement (*grid upgrades*). Upgrade costs are broken down by the main technologies that change grid flows
+
+$$
+C^{\mathrm{GU}}_{d,t}
+=
+C^{\mathrm{GU,PV}}_{d,t}
++
+C^{\mathrm{GU,HP}}_{d,t}
++
+C^{\mathrm{GU,EV}}_{d,t}.
+$$ {#eq-grid-upgrade-components}
+
+In general, the cost associated with technology $x$ can be expressed as
+
+$$
+C^{\mathrm{GU},x}_{d,t}
+=
+c^{\mathrm{GU},x}_{d}
+\Delta Z^{x}_{d,t-1},
+\qquad
+x \in
+\{
+\mathrm{PV},
+\mathrm{HP},
+\mathrm{EV}
+\},
+$$ {#eq-grid-upgrade-technology-cost}
+
+where
+
+- $c^{\mathrm{GU},x}_{d}$ is the one-off unit cost of upgrading the grid
+- $\Delta Z^{x}_{d,t-1}$ is the increase in the model's technology driver in the year before upgrade costs actually rise.
+
+The representation is aggregated. The model does not identify the locations of lines requiring reinforcement, the voltage level affected, individual transformer capacities or the optimal timing of investments.
+
+### Price components {#sec-componenti-prezzo-elettricita}
+
+The retail electricity price is the sum of six main components (described in Table [-@tbl-electricity-price-components])
+
+$$
+p_{d,t}
+=
+ep_t
++
+p^{\mathrm{TSO}}_t
++
+p^{\mathrm{DSO}}_{d,t}
++
+t^{c}_{d}
++
+\ell^{F}_{t}
++
+\ell^{C}_{t},
+$$ {#eq-electricity-price-components}
+
+where
+
+- $ep_t$ is the energy component
+- $p^{\mathrm{TSO}}_t$ is the transmission network component
+- $p^{\mathrm{DSO}}_{d,t}$ is the distribution network component
+- $t^{c}_{d}$ represents cantonal taxes and charges
+- $\ell^{F}_{t}$ is the federal electricity surcharge
+- $\ell^{C}_{t}$ is the cantonal electricity surcharge.
+
+| Component | Symbol | Treatment | Resolution | How it is determined |
+| ----------------------- | ----------- | --------------- | --------------- | ------------------------------------- |
+| Energy | $ep_t$ | Endogenous | Cantonal | Mean marginal cost of technologies weighted by their respective dispatch. |
+| Transmission | $p^{\mathrm{TSO}}_t$ | Exogenous | Cantonal | Initialised from historical data and increased by 1% annually. |
+| Distribution | $p^{\mathrm{DSO}}_{d,t}$ | Endogenous | DSO | Ratio of annual DSO costs to electricity supplied through the grid. |
+| Cantonal tax | $t^{c}_{d}$ | Exogenous | DSO | Held constant at the base-year value. |
+| Federal surcharge | $\ell^{F}_t$ | Endogenous | Federal | Funds federal support instruments. The amount depends on national spending and demand subject to the surcharge. |
+| Cantonal surcharge | $\ell^{C}_t$ | Endogenous | Cantonal | Funds cantonal PV, FiT and battery measures alongside other revenue of the FER fund. |
+
+: Electricity price components represented in the model. {#tbl-electricity-price-components}
+
+**Energy component.**
+
+The energy component comes from the balance and dispatch module. It represents the average cost of electricity used to meet demand and is calculated by weighting each technology's marginal cost by its dispatched generation.
+
+**TSO component.**
+
+The TSO component represents transmission network costs. Its initial value comes from observed tariff data. In the reference formulation, this component grows exogenously by 1% per year
+
+$$
+p^{\mathrm{TSO}}_t
+=
+p^{\mathrm{TSO}}_{t_0}
+\left(1+g^{\mathrm{TSO}}\right)^{t-t_0},
+\qquad
+g^{\mathrm{TSO}}=0.01.
+$$ {#eq-tso-price-evolution}
+
+**DSO component.**
+
+The distribution component is determined endogenously by dividing total DSO costs by electricity actually supplied
+
+$$
+p^{\mathrm{DSO}}_{d,t}
+=
+\frac{
+C^{\mathrm{DSO}}_{d,t}
+}{
+D^{\mathrm{DSO}}_{d,t}
+}.
+$$ {#eq-dso-price-component}
+
+This equation represents an average volumetric tariff. It assumes that grid costs are recovered through a charge per kWh distributed. Technology adoption affects the numerator and denominator differently.
+
+- PV and batteries reduce $D^{\mathrm{DSO}}_{d,t}$ through self-consumption and may simultaneously increase $C^{\mathrm{GU,PV}}_{d,t}$.
+- Heat pumps and electric vehicles increase $D^{\mathrm{DSO}}_{d,t}$ but may also raise grid reinforcement costs.
+- Energy communities can reduce the electricity purchased individually from the DSO.
+
+At unchanged costs, a decline in demand served increases the unit tariff. Conversely, growing demand can spread fixed costs over a larger volume. The net effect depends on the relationship between the change in demand and new infrastructure costs.
+
+**Cantonal tax and electricity surcharges.**
+
+The cantonal tax $t^{c}_{d}$ is initialised using historical values and held constant throughout the simulation unless the scenario explicitly specifies changes. The two electricity surcharges are represented separately. The federal surcharge $\ell^{F}_{t}$ funds federal renewable energy support instruments. The cantonal surcharge $\ell^{C}_{t}$ helps fund cantonal measures administered through the Renewable Energy Fund. The initial configuration is
+
+$$
+\ell^{F}_{t_0}
+=
+2.3~\mathrm{Rp/kWh},
+$$ {#eq-c3-118}
+
+$$
+\ell^{C}_{t_0}
+=
+0.2~\mathrm{Rp/kWh}.
+$$ {#eq-c3-119}
+
+Both surcharges apply to eligible electricity consumption and contribute to the retail price users face. Section [-@sec-supplemento-rete] describes their funding and adjustment mechanisms. Since the surcharges apply to grid purchases, they increase the economic value of self-consumption. An increase in $\ell^{F}_{t}$ or $\ell^{C}_{t}$ raises the price avoided by using PV electricity locally, with other price components unchanged. The surcharges therefore indirectly influence the economic utility of PV.
+
+**Remuneration for electricity fed into the grid.**
+
+The retail price $p_{d,t}$ differs from the price paid to producers for PV electricity fed into the grid, denoted by $cp_{d,t}$. This compensation price is lower than the retail price because it does not include all the grid charges, taxes and surcharges avoided through self-consumption. Its initial value is based on historical remuneration in Ticino. The compensation price directly influences the economic attractiveness of PV
+
+$$
+\text{value of self-consumption}
+=
+p_{d,t}
+-
+cp_{d,t}.
+$$ {#eq-self-consumption-value}
+
+The greater the difference between the retail price and feed-in remuneration, the greater the economic benefit of using the electricity generated locally.
+
+## Public authorities and policies {#sec-autorita-pubblica-politiche}
+
+The public authority module represents financial and regulatory instruments influencing energy technology adoption in Ticino. Its structure reflects Switzerland's federal institutions. Federal and cantonal instruments interact through both user incentives and their respective funding mechanisms.
+
+Figure [-@fig-policy-financing] gives an overview of the financial structure represented in the model. The upper part shows the main revenue sources and the funds through which resources are collected or redistributed. The lower part shows instruments that reduce users' costs for PV, batteries, renewable heating systems and renovation. The main funding arrangements are as follows.
+
+- The federal surcharge on electricity consumption funds federal one-off remuneration for PV systems.
+- The Renewable Energy Fund (FER) finances the cantonal PV rebate, any additional feed-in remuneration and battery incentives. The cantonal electricity surcharge and other revenue allocated to the fund finance the FER.
+- Transfers to the canton through the Buildings Programme are the primary source of funding for renewable heating and envelope renovation incentives.
+- When Buildings Programme funds are insufficient to cover the incentives specified in the scenario, the cantonal budget covers the difference.
+
+![Main funding flows for energy policies represented in the model. At federal level, the electricity surcharge funds PV support. Part of CO$_2$ levy revenue flows to the cantons through the Buildings Programme to support renewable heating and renovation. At cantonal level, the electricity surcharge and other FER revenue finance cantonal measures for PV, feed-in remuneration and batteries.](figures/policy-financing.png){#fig-policy-financing width="100%"}
+
+This representation links policy intensity to the corresponding funding base. Technology adoption changes both incentive expenditure and public revenue. Self-consumption reduces the electricity subject to surcharges, while lower oil and gas consumption erodes the CO$_2$ levy base. Table [-@tbl-policy-overview] summarises the main policies represented.
+
+| Instrument | Level | Funding source | Direct effect in the model |
+| ------------------------ | ----------- | --------------------------------- | --------------------------------- |
+| Federal PV remuneration | Federal | Federal surcharge | Reduces upfront PV system cost. |
+| Cantonal PV rebate | Cantonal | Cantonal surcharge and FER | Further reduces PV cost, subject to cantonal eligibility conditions. |
+| Additional FiT | Cantonal | Cantonal surcharge | Provides additional remuneration for electricity fed into the grid. |
+| Battery rebate | Cantonal | Cantonal surcharge | Reduces upfront battery cost. |
+| Heating incentives | Cantonal | Buildings Programme and, if needed, cantonal budget | Reduce installation costs for renewable technologies. |
+| Renovation incentives | Cantonal | Buildings Programme and, if needed, cantonal budget | Reduce the cost of work on the building envelope. |
+| Building regulations | Cantonal | Not applicable | Exclude non-compliant technologies and impose minimum requirements. |
+
+: Main policy instruments represented in the model. {#tbl-policy-overview}
+
+### Federal and cantonal structure {#sec-struttura-federale-cantonale}
+
+The institutional structure distinguishes instruments defined at federal level from those applied or funded at cantonal level. The federal level covers
+
+- federal one-off PV remuneration
+- the federal electricity surcharge
+- the CO$_2$ levy rate on fossil fuels used in buildings
+- the share of levy revenue transferred to the cantons through the Buildings Programme.
+
+The cantonal level covers
+
+- the additional PV rebate
+- the cantonal electricity surcharge
+- any additional cantonal FiT
+- the battery installation rebate
+- renewable heating incentives
+- energy renovation incentives
+- cantonal building regulations
+- any direct contribution from the cantonal budget
+- other revenue allocated to the Renewable Energy Fund, including revenue reported in FER reports [@fondo_energie_rinnovabili_fer_rapporti_nodate] and linked to the stake in the Lünen power plant.
+
+These two levels do not operate independently. For example, through 2025 the cantonal PV rebate depends on federal remuneration (from 2026 it is expressed as a share of investment cost). Cantonal funding for heating and renovation incentives depends partly on revenue from a federal levy. Three distinct accounts describe the module's behaviour.
+
+1. A federal account for PV support
+2. A cantonal FER account for PV, FiT and batteries
+3. A cantonal account for building incentives, funded by the Buildings Programme and, if needed, the cantonal budget
+
+Separate accounts make it possible to calculate total incentives received, identify their funding sources and quantify any additional financial exposure for the canton.
+
+### PV incentives {#sec-incentivi-pv}
+
+The model represents four financial instruments directly linked to decentralised PV generation.
+
+1. Federal one-off remuneration
+2. Cantonal one-off rebate
+3. Additional cantonal FiT
+4. Cantonal battery rebate
+
+Total support for a PV system installed in archetype $i$ in year $t$ is
+
+$$
+R^{\mathrm{PV,TOT}}_{i,t}
+=
+R^{\mathrm{PV,F}}_{i,t}
++
+R^{\mathrm{PV,C}}_{i,t},
+$$ {#eq-total-pv-rebate}
+
+where indices $F$ and $C$ identify the federal and cantonal components respectively.
+
+**Federal remuneration.**
+
+Federal remuneration reduces the system owner's upfront cost. From 2018 to 2025 the one-off remuneration rules combine a fixed component with a component per unit of capacity, capped at 30% of gross cost
+
+$$
+R^{PV,F}_{i,t} = \min\left[ R^{A,PV,F}_{t} + R^{S,PV,F}_{t}\,P^{PV}_{i},\; 0.3\,C^{I,PV}_{i,t} \right], \qquad t \le 2025
+$$ {#eq-c3-122}
+
+From 2026 remuneration is expressed as a share of gross cost
+
+$$
+R^{PV,F}_{i,t} = r^{PV,F}_{t}\,C^{I,PV}_{i,t}, \qquad t \ge 2026
+$$ {#eq-c3-123}
+
+where
+
+- $C^{I,\mathrm{PV}}_{i,t}$ is gross installation cost
+- $r^{\mathrm{PV,F}}_t$ is the subsidised share.
+
+Annual federal spending on new installations covers residential and non-residential systems in Ticino and expenditure in the rest of Switzerland
+
+$$
+C^{PV,F}_{t} = \left(1 + s^{NR<30}\right)\sum_i I^{PV}_{i,t}\,R^{PV,F}_{i,t} + N^{NR}_{t}\,R^{NR}_{t} + C^{RUP,RoCH}_{t}
+$$ {#eq-c3-124}
+
+where
+
+- the first term is one-off remuneration for residential systems, increased by the non-residential share below 30 kW
+- the second and third terms represent one-off remuneration for new non-residential systems
+- $C^{RUP,RoCH}_{t}$ is spending on one-off remuneration in the rest of Switzerland, treated as an external input.
+
+These costs may include remaining payments under previous federal schemes, such as the federal FiT in force from 2008 to 2014 [@sfoe_feed-remuneration_nodate]
+
+$$
+C^{\mathrm{F,TOT}}_t
+=
+C^{\mathrm{PV,F}}_t
++
+C^{\mathrm{legacy}}_t.
+$$ {#eq-total-federal-pv-cost}
+
+**Cantonal rebate.**
+
+Through 2025 the cantonal rebate for residential systems is a fraction of federal remuneration, equal to 1/3 through 2021 and 1/2 in 2022–2025. From 2026 it is expressed as a share of gross cost
+
+$$
+R^{PV,C}_{i,t} =
+\begin{cases}
+\tfrac{1}{3}\,R^{PV,F}_{i,t}, & t \le 2021,\\[2pt]
+\tfrac{1}{2}\,R^{PV,F}_{i,t}, & 2022 \le t \le 2025,\\[2pt]
+r^{PV,C}_{t}\,C^{I,PV}_{i,t}, & t \ge 2026,
+\end{cases}
+$$ {#eq-c3-126}
+
+with $r^{PV,C}$ = 0.1 in the reference scenario. The annual cost of the cantonal rebate is therefore
+
+$$
+C^{\mathrm{PV,C}}_t
+=
+\sum_i
+I^{\mathrm{PV}}_{i,t} \cdot
+R^{\mathrm{PV,C}}_{i,t}.
+$$ {#eq-annual-cantonal-pv-rebate-cost}
+
+**Additional cantonal FiT.**
+
+The optional FiT in the model is a premium on top of the price AET pays for electricity fed into the grid. Total remuneration per unit of energy is
+
+$$
+cp^{\mathrm{TOT}}_{i,t}
+=
+cp^{\mathrm{market}}_{i,t}
++
+f^{\mathrm{C}}_t,
+$$ {#eq-total-feed-in-remuneration}
+
+where
+
+- $cp^{\mathrm{market}}_{i,t}$ is the standard feed-in remuneration
+- $f^{\mathrm{C}}_t$ is the cantonal FiT premium specified in the scenario, in CHF/kWh.
+
+The annual cost of the FiT is
+
+$$
+C^{\mathrm{FiT,C}}_t
+=
+f^{\mathrm{C}}_t
+\sum_i
+E^{\mathrm{PV,inj}}_{i,t},
+$$ {#eq-cantonal-fit-cost}
+
+where $E^{\mathrm{PV,inj}}_{i,t}$ is PV electricity fed into the grid and eligible for remuneration. The FiT makes PV more attractive by raising the value of generation that is not self-consumed. Its effect differs from that of an investment incentive. A rebate reduces upfront cost, while the FiT changes operating revenue over the system's service life.
+
+**Battery rebate.**
+
+From 2026 residential and non-residential batteries may receive a cantonal rebate expressed as a share of investment cost
+
+$$
+R^{\mathrm{BAT,C}}_{i,t}
+=
+r^{\mathrm{BAT,C}}_t \cdot
+C^{I,\mathrm{BAT}}_{i,t}
+.
+$$ {#eq-battery-cantonal-rebate}
+
+The annual cost is
+
+$$
+C^{\mathrm{BAT,C}}_t
+=
+\sum_i
+I^{\mathrm{BAT}}_{i,t} \cdot
+R^{\mathrm{BAT,C}}_{i,t}.
+$$ {#eq-annual-battery-rebate-cost}
+
+Total cantonal spending on decentralised generation policies is therefore
+
+$$
+C^{FER,policy}_{t} = C^{PV,C}_{t} + C^{FiT,C}_{t} + C^{BAT,C}_{t} + C^{RIC\text{-}TI}_{t}
+$$ {#eq-c3-132}
+
+where $C^{RIC\text{-}TI}_{t}$ represents payments to systems accepted into the cantonal RIC scheme.
+
+### Electricity surcharges {#sec-supplemento-rete}
+
+The model distinguishes two surcharges on electricity consumption.
+
+- The federal surcharge funds federal support instruments.
+- The cantonal surcharge funds cantonal PV and battery instruments.
+
+The initial values in the reference configuration are
+
+$$
+l^{\mathrm{F}}_{t_0}
+=
+2.3~\mathrm{Rp/kWh}
+=
+0.023~\mathrm{CHF/kWh},
+$$ {#eq-federal-levy-initial}
+
+$$
+l^{\mathrm{C}}_{t_0}
+=
+0.2~\mathrm{Rp/kWh}
+=
+0.002~\mathrm{CHF/kWh}.
+$$ {#eq-cantonal-levy-initial}
+
+These surcharges serve a different purpose from the DSO component of the electricity price. They fund public policies, while the DSO component covers distribution network costs. Annual surcharge payments by a building in archetype $i$ are
+
+$$
+L^{\mathrm{F}}_{i,t}
+=
+l^{\mathrm{F}}_t \cdot
+D^{\mathrm{levy}}_{i,t},
+$$ {#eq-federal-levy-payment}
+
+$$
+L^{\mathrm{C}}_{i,t}
+=
+l^{\mathrm{C}}_t \cdot
+D^{\mathrm{levy}}_{i,t},
+$$ {#eq-cantonal-levy-payment}
+
+and
+
+$$
+L^{\mathrm{TOT}}_{i,t}
+=
+\left(
+\ell^{\mathrm{F}}_t
++
+\ell^{\mathrm{C}}_t
+\right)
+D^{\mathrm{levy}}_{i,t}.
+$$ {#eq-total-levy-payment}
+
+The quantity $D^{\mathrm{levy}}_{i,t}$ denotes electricity subject to the surcharge. For buildings with self-consumption it is below gross consumption because the surcharge applies mainly to grid purchases. From 2015 it equals building consumption minus household self-consumption, calculated without storage for PV systems without batteries and with storage for those with batteries. All EV charging electricity is subject to the surcharge, even when supplied by PV. For buildings without PV participating in an RCPv, shared electricity is deducted. Before 2015 the surcharge applies to all consumption.
+
+**Federal electricity surcharge.**
+
+Federal revenue is
+
+$$
+Y^{\mathrm{F,sup}}_t
+=
+l^{\mathrm{F}}_t
+D^{\mathrm{F,sup}}_t,
+$$ {#eq-federal-levy-revenue}
+
+where $D^{\mathrm{F,sup}}_t$ is national consumption subject to the surcharge. The federal surcharge is 2.3 Rp/kWh through 2030. It is recalculated in 2030, 2035, 2040 and 2045 as average spending divided by average consumption over the preceding five years. The value remains fixed for the next five years
+
+$$
+l^{F}_{t} =
+\begin{cases}
+0.023\ \mathrm{CHF/kWh}, & t \le 2030,\\[4pt]
+\dfrac{\sum_{\tau=T-5}^{T-1} C^{F,TOT}_{\tau}}{\sum_{\tau=T-5}^{T-1} D^{F,sup}_{\tau}}, & T < t \le T+5,\quad T \in \{2030, 2035, 2040, 2045\}
+\end{cases}
+$$ {#eq-federal-levy-update}
+
+where $t^+$ denotes the first year of the new application period. As the federal surcharge applies nationwide, updating it requires national spending and consumption. National consumption is estimated as Ticino's grid consumption divided by Ticino's share (5.45%). Spending on one-off remuneration in the rest of Switzerland is an external input. It comes from five simulations with federal share $r^{PV,F}$ ranging from 0 to 0.4 (cantonal rebates at reference values), using linear interpolation restricted to this range. Spending in the rest of Switzerland is assumed proportional to spending in Ticino. The latter is multiplied by (1/0.0508 - 1), where 5.08% is Ticino's share. Payments by Ticino users are calculated directly from cantonal demand.
+
+**Cantonal electricity surcharge and FER account.**
+
+Revenue from the cantonal surcharge is
+
+$$
+Y^{\mathrm{C,sup}}_t
+=
+l^{\mathrm{C}}_t \cdot
+D^{\mathrm{TI,sup}}_t.
+$$ {#eq-cantonal-levy-revenue}
+
+The cantonal account also includes revenue from the Lünen power plant of 2.7 million CHF per year, reducing the spending to be funded by the surcharge. The cantonal surcharge follows the federal schedule. It remains at 0.2 Rp/kWh through 2030 and is recalculated in 2030, 2035, 2040 and 2045 using the average for the preceding five years
+
+$$
+l^{C}_{t} = \frac{\sum_{\tau=T-5}^{T-1} \max\left(0,\; C^{FER,policy}_{\tau} - Y^{L\ddot{u}nen}\right)}{\sum_{\tau=T-5}^{T-1} D^{TI,sup}_{\tau}}, \qquad T < t \le T+5
+$$ {#eq-c3-141}
+
+This formulation shows how revenue from Lünen reduces the surcharge needed on electricity consumption at a given spending level. The model updates the cantonal surcharge every five years. FER funding requirements and other available revenue determine the rate for the next period.
+
+### CO$_2$ levy and Buildings Programme {#sec-co2-tax-buildings-programme}
+
+The CO$_2$ levy is represented as a federal instrument applied to fossil heating fuels. The levy rate is an exogenous policy input
+
+$$
+\tau^{\mathrm{CO_2}}_t
+\qquad
+\left[
+\mathrm{CHF/tCO_2}
+\right].
+$$ {#eq-co2-tax-rate}
+
+For archetype $i$, the levy payment is
+
+$$
+T^{\mathrm{CO_2}}_{i,t}
+=
+\tau^{\mathrm{CO_2}}_t
+\sum_{f \in \mathcal{F}}
+EF_f \cdot
+Q_{f,i,t},
+$$ {#eq-household-co2-tax}
+
+where
+
+- $\mathcal{F}$ is the set of fuels subject to the levy, namely oil and gas
+- $Q_{f,i,t}$ is consumption of fuel $f$
+- $EF_f$ is the corresponding emission factor.
+
+Total revenue is
+
+$$
+Y^{\mathrm{CO_2,CH}}_t
+=
+\tau^{\mathrm{CO_2}}_t
+E^{\mathrm{CO_2,tax,CH}}_t,
+$$ {#eq-national-co2-tax-revenue}
+
+where $E^{\mathrm{CO_2,tax,CH}}_t$ represents national emissions subject to the levy. A share of revenue is allocated to reducing building emissions and transferred to the cantons through the Buildings Programme. In general, the transfer to Ticino is
+
+$$
+F^{\mathrm{PE,TI}}_t
+=
+\omega^{\mathrm{PE}}
+s^{\mathrm{TI}}_t
+Y^{\mathrm{CO_2,CH}}_t,
+$$ {#eq-buildings-programme-transfer}
+
+where
+
+- $\omega^{\mathrm{PE}}$ is the share of revenue allocated to the Buildings Programme [@sfoe_il_nodate]
+- $s^{\mathrm{TI}}_t$ is the allocation key for Ticino.
+
+**Incentive funding requirements and cantonal coverage.**
+
+The expenditure required for building incentives is
+
+$$
+C^{\mathrm{BUI,req}}_t
+=
+C^{\mathrm{HT}}_t
++
+C^{\mathrm{RET}}_t,
+$$ {#eq-required-building-subsidies}
+
+where
+
+- $C^{\mathrm{HT}}_t$ is the cost of heating system incentives
+- $C^{\mathrm{RET}}_t$ is the cost of renovation incentives.
+
+The model assumes the unit amounts specified in the scenario are paid in full without reductions if funds run out. The amount covered by the Buildings Programme is
+
+$$
+C^{\mathrm{PE}}_t
+=
+\min
+\left[
+C^{\mathrm{BUI,req}}_t,\,
+F^{\mathrm{PE,TI}}_t
+\right].
+$$ {#eq-buildings-programme-coverage}
+
+The cantonal budget directly covers any shortfall
+
+$$
+C^{\mathrm{TI,additional}}_t
+=
+\max
+\left[
+0,\,
+C^{\mathrm{BUI,req}}_t
+-
+F^{\mathrm{PE,TI}}_t
+\right].
+$$ {#eq-cantonal-additional-spending}
+
+Total expenditure actually paid therefore remains
+
+$$
+C^{\mathrm{BUI,paid}}_t
+=
+C^{\mathrm{PE}}_t
++
+C^{\mathrm{TI,additional}}_t
+=
+C^{\mathrm{BUI,req}}_t.
+$$ {#eq-total-paid-building-subsidies}
+
+Additional cantonal spending is an explicit model indicator. It can be reported annually or cumulatively over the entire period
+
+$$
+C^{\mathrm{TI,additional,cum}}_T
+=
+\sum_{t=t_0}^{T}
+C^{\mathrm{TI,additional}}_t.
+$$ {#eq-cumulative-cantonal-additional-spending}
+
+This indicator measures the financial burden the canton must assume to maintain the incentives specified in the scenario when federal transfers are insufficient.
+
+### Cantonal incentives {#sec-incentivi-cantonali}
+
+Beyond the cantonal PV and battery instruments described in Section [-@sec-incentivi-pv], the model represents incentives for
+
+- replacement of fossil-fuel or inefficient heating systems
+- installation of renewable technologies
+- connection to district heating, where eligible
+- thermal renovation of roofs, exterior walls and floors in contact with the ground.
+
+Incentives vary by technology, building component, system size and, where applicable, performance level achieved.
+
+**Heating systems.**
+
+For technology $j$ installed in archetype $i$, the incentive is
+
+$$
+G^{\mathrm{HT}}_{j,i,t}
+=
+G^{A,\mathrm{HT}}_{j,t}
++
+G^{S,\mathrm{HT}}_{j,t}
+\cdot {Cap}_{j,i},
+$$ {#eq-heating-subsidy}
+
+where
+
+- $G^{A,\mathrm{HT}}_{j,t}$ is the fixed component
+- $G^{S,\mathrm{HT}}_{j,t}$ is the component per unit of capacity
+- $\operatorname{Cap}_{j,i}$ is the installed capacity.
+
+Annual spending is
+
+$$
+C^{\mathrm{HT}}_t
+=
+\sum_i
+\sum_j
+I^{\mathrm{HT}}_{j,i,t} \cdot
+G^{\mathrm{HT}}_{j,i,t}.
+$$ {#eq-total-heating-subsidies}
+
+**Envelope renovation.**
+
+For work on component $c$ intended to achieve energy class $j$, the incentive can be expressed as
+
+$$
+G^{\mathrm{RET}}_{c,j,i,t}
+=
+g^{\mathrm{RET}}_{c,j,t} \cdot
+A_{c,i},
+$$ {#eq-retrofit-area-subsidy}
+
+where $A_{c,i}$ is the renovated area and $g^{\mathrm{RET}}_{c,j,t}$ the specific rebate in CHF/m$^2$. Total spending is
+
+$$
+C^{\mathrm{RET}}_t
+=
+\sum_i
+\sum_c
+\sum_j
+R_{c,j,i,t}
+G^{\mathrm{RET}}_{c,j,i,t},
+$$ {#eq-total-retrofit-subsidies}
+
+where $R_{c,j,i,t}$ is the number of buildings undergoing this work. Unit amounts are scenario inputs. Total spending is endogenous because it depends on the number of buildings adopting each technology or undertaking each measure.
+
+### Cantonal regulations {#sec-regolamentazioni-cantonali}
+
+Cantonal regulations act as constraints before the economic choice of technologies. A non-compliant technology is excluded from the available alternatives, so its utility score cannot affect the choice. Depending on the scenario and year, the model considers
+
+- restrictions on installing new heating systems powered
+    exclusively by fossil fuels
+- renewable energy share requirements upon replacement
+- the phase-out of direct electric heating
+- PV requirements for new buildings
+- minimum energy efficiency requirements
+- possible exemptions linked to technical feasibility,
+    available infrastructure or economic proportionality.
+
+Cantonal regulations draw on the MoPEC requirements [@endk_cantonal_2014; @endk_cantonal_2025] and are implemented in Ticino through the RUEn and other applicable cantonal legislation [@ti_regolamento_2024].
+
+**PV requirement for new buildings.**
+
+When regulations require PV installation in new buildings, a share of new construction is transferred directly to archetypes with PV
+
+$$
+I^{\mathrm{PV,new}}_{i,t}
+=
+\omega^{\mathrm{PV,new}}_t
+B^{\mathrm{new}}_{i,t},
+$$ {#eq-mandatory-pv-new-buildings}
+
+where
+
+- $B^{\mathrm{new}}_{i,t}$ is the number of new buildings
+- $\omega^{\mathrm{PV,new}}_t$ is the share subject to the requirement, equal to zero in the absence of the measure.
+
+Regulations determine these installations independently of the binary logit model applied to existing buildings.
+
+**Heating regulations.**
+
+A renewable energy share requirement can be represented by excluding solutions that fall below the minimum share. Let $s^{\mathrm{REN}}_j$ denote the renewable share of solution $j$ and $s^{\mathrm{REN,min}}_t$ the minimum requirement
+
+$$
+M^{\mathrm{REN}}_{j,t}
+=
+\begin{cases}
+1,
+& s^{\mathrm{REN}}_j
+\geq
+s^{\mathrm{REN,min}}_t,\\
+0,
+& s^{\mathrm{REN}}_j
+<
+s^{\mathrm{REN,min}}_t.
+\end{cases}
+$$ {#eq-renewable-heating-requirement}
+
+For an explicit ban on fossil fuel solutions,
+
+$$
+M^{\mathrm{fossil}}_{j,t}
+=
+\begin{cases}
+0,
+& j \in
+\{
+\mathrm{Oil},
+\mathrm{Gas}
+\}
+\text{ and the ban is in force},\\
+1,
+& \text{otherwise}.
+\end{cases}
+$$ {#eq-fossil-heating-ban}
+
+Overall regulatory eligibility is the product of the applicable constraints
+
+$$
+M_{j,t}
+=
+M^{\mathrm{REN}}_{j,t}
+M^{\mathrm{fossil}}_{j,t}
+M^{\mathrm{EH}}_{j,t}
+M^{\mathrm{other}}_{j,t}.
+$$ {#eq-combined-regulatory-filter}
+
+Regulations entail no direct public expenditure but may substantially change spending on incentives. By excluding certain alternatives, they can increase the number of buildings choosing renewable technologies and thus the funding required from the Buildings Programme or cantonal budget. This model therefore supports joint analysis of financial and regulatory instruments. This matters because incentives change the relative attractiveness of alternatives, whereas regulations directly change the set of available options.
+
+### Distributional equity indicators {#sec-indicatori-equita}
+
+To assess the distributional effects of policy combinations, the model calculates three inequality indicators across residential archetypes. They cover i) total annual electricity, heating and renovation costs per household, ii) the balance between electricity surcharges paid and incentives received for PV systems and batteries, and iii) the balance between the CO$_2$ levy paid and incentives received for heating and renovation. The aim is to measure how unevenly these quantities are distributed across archetypes in the residential population.
+
+The indicator is a weighted mean absolute difference between archetypes. For a distributional variable $x_i$ associated with archetype $i$ and a weight $w_i$ representing the number of households in that archetype, the indicator is defined as
+
+$$
+D = \frac{
+\sum_i \sum_j w_i w_j |x_i - x_j|
+}{
+2 \left(\sum_i w_i\right)^2}
+$$ {#eq-c3-159}
+
+where $x_i$ represents the value of the variable of interest for archetype $i$ and $w_i$ the archetype's weight in the population. The indicator can be interpreted as the mean absolute distance between two households drawn from the population, accounting for the relative sizes of archetypes. Higher values indicate greater distributional differences between archetypes, while values close to zero indicate a more uniform distribution. The measure is calculated separately for three distributional dimensions
+
+$$
+D^{cost} =
+\frac{
+\sum_i \sum_j w_i^{cost} w_j^{cost} |C_i - C_j|
+}{
+2 \left(\sum_i w_i^{cost}\right)^2},
+$$ {#eq-c3-160}
+
+$$
+D^{levy} =
+\frac{
+\sum_i \sum_j w_i w_j |L_i - L_j|
+}{
+2 \left(\sum_i w_i\right)^2},
+$$ {#eq-c3-161}
+
+$$
+D^{tax} =
+\frac{
+\sum_i \sum_j w_i w_j |T_i - T_j|
+}{
+2 \left(\sum_i w_i\right)^2
+}.
+$$ {#eq-c3-162}
+
+In these expressions, $C_i$ denotes the cumulative total annual cost of electricity, heating and renovation for archetype $i$. The cumulative net balance $L_i$ equals electricity surcharges paid less incentives received for PV systems and stationary batteries. The cumulative net balance $T_i$ equals the CO$_2$ levy paid less incentives received for renewable heating technologies and thermal renovation of the building envelope. For the electricity surcharge and CO$_2$ levy indicators, the weights $w_i$ are the cumulative numbers of households represented by each archetype. The annual cost indicator uses the number of dwellings in the archetype in the final simulation year, denoted by $w_i^{cost}$.
+
+For each scenario, the model therefore returns three values, $D^{cost}$, $D^{levy}$ and $D^{tax}$. These indicators allow policy mixes to be compared both in terms of aggregate performance and in terms of the distribution of costs and benefits across residential archetypes.

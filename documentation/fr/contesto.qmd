@@ -1,0 +1,98 @@
+# Objectif, contexte et périmètre du modèle {#sec-scopo-contesto-e-perimetro-del-modello}
+
+## Contexte du projet SURE {#sec-contesto}
+
+La transition énergétique suisse nécessite une transformation profonde des modes de production, de distribution et de consommation d’énergie. Pour atteindre les objectifs climatiques nationaux, il faut introduire de nouvelles technologies à faibles émissions et garantir, tout au long de la transition, la sécurité d’approvisionnement, la viabilité économique, l’utilisation responsable des ressources naturelles et l’acceptabilité sociale.
+
+C’est dans ce contexte que s’inscrit le projet SURE – Sustainable and Resilient Energy for Switzerland. Il répond à la nécessité d’évaluer conjointement la durabilité et la résilience de la transition énergétique suisse. SURE a pour objectif général d’analyser les trajectoires possibles vers une économie à faibles émissions en tenant compte des effets sur l’environnement, de l’utilisation des ressources naturelles, de la santé publique, des coûts et bénéfices économiques, de la sécurité d’approvisionnement et du bien-être social. Le projet associe différents modèles énergétiques et outils quantitatifs pour construire et évaluer des scénarios à long terme, y compris en présence d’événements imprévus ou de perturbations susceptibles d’infléchir le cours de la transition.
+
+Au-delà des configurations futures possibles du système énergétique, SURE étudie aussi les questions suivantes.
+
+- Quelles dynamiques permettraient d’atteindre ces configurations ?
+- Quels compromis pourraient apparaître entre objectifs environnementaux, économiques et sociaux ?
+- Dans quelle mesure les différentes trajectoires sont-elles vulnérables aux chocs et aux conditions externes ?
+- Quelles stratégies conservent des performances satisfaisantes dans plusieurs futurs plausibles ?
+
+### Rôle de l’étude de cas {#sec-caso-studio}
+
+L’étude de cas du canton du Tessin relève du Work Package 13 du projet SURE. Elle relie le cadre d’analyse élaboré au niveau national aux besoins concrets de la planification énergétique régionale. Elle prend pour point de départ la structure fédérale de la Suisse. Si la Confédération fixe les grands objectifs climatiques et énergétiques, les cantons disposent de compétences importantes dans la mise en œuvre des politiques.
+
+Les autorités cantonales doivent donc traduire les objectifs nationaux en trajectoires de décarbonation compatibles avec les conditions locales, les ressources et infrastructures disponibles, les compétences institutionnelles et le degré d’acceptation politique et sociale. Elles ont besoin d’outils qui tiennent compte des spécificités du Tessin tout en restant cohérents avec l’évolution du système énergétique national. L’étude du WP13 assure cette articulation en complétant les modèles nationaux par un outil adapté aux questions des décideurs régionaux.
+
+Le développement du modèle cantonal a suivi une démarche participative fondée sur des rencontres régulières avec un groupe d’acteurs particulièrement concernés par le système énergétique cantonal et disposant d’une forte influence sur celui-ci. Ces parties prenantes ont progressivement contribué à définir le problème, à identifier les variables les plus pertinentes, à discuter des scénarios et des chocs, à choisir les indicateurs et à évaluer les hypothèses et les comportements simulés. Cette démarche vise à rapprocher les possibilités techniques de représentation du modèle des besoins réels d’information pour la prise de décision. Le modèle qui en résulte régionalise les données et les scénarios nationaux et intègre les spécificités institutionnelles, territoriales, sociales et infrastructurelles du canton du Tessin.
+
+### Le modèle comme outil d’aide à la décision publique {#sec-supporto}
+
+SEneCa est conçu pour analyser des scénarios et éclairer les décisions. Il ne vise ni à prévoir avec précision l’évolution du système énergétique ni à déterminer automatiquement une politique optimale. Le modèle permet de mener des expériences de type « et si… » en modifiant les politiques, les réglementations, les conditions technologiques et les hypothèses de contexte, puis en observant les conséquences dynamiques qui en découlent.
+
+La représentation des interactions entre secteurs permet d’étudier des effets indirects autrement difficiles à évaluer. Ainsi, la diffusion des pompes à chaleur et des véhicules électriques modifie la demande d’électricité, tandis que celle du photovoltaïque réduit les achats d’électricité sur le réseau. Ces changements peuvent agir sur les coûts de distribution et les prix de l’électricité, qui influencent à leur tour les décisions futures d’adoption. De même, l’efficacité des incitations peut dépendre de leur ampleur, de leur mode de financement et de l’évolution progressive de leur assiette fiscale.
+
+Le modèle se prête ainsi à plusieurs usages.
+
+- Comparer différentes combinaisons d’instruments de politique publique.
+- Examiner les interactions entre incitations, fiscalité et réglementation.
+- Repérer les éventuelles conséquences inattendues.
+- Mettre en évidence les compromis entre émissions, consommation, coûts, diffusion des technologies, autosuffisance et effets sur la répartition des charges et des bénéfices.
+- Rechercher des stratégies qui conservent des performances acceptables dans plusieurs futurs plausibles.
+
+Cette fonction exploratoire correspond aux objectifs de l’étude de cas tessinoise. Le modèle ne minimise ni ne maximise de fonction objectif et ne suppose pas que les acteurs disposent d’une information parfaite sur l’avenir. Il simule l’évolution dynamique du système et permet de comparer les résultats obtenus sous différentes politiques et conditions externes. Il peut ainsi faciliter le dialogue entre administrations, entreprises du secteur de l’énergie, chercheurs et autres parties prenantes en explicitant les hypothèses qui sous-tendent les décisions et les relations causales entre les interventions et les résultats observés.
+
+Le principal intérêt du modèle est d’offrir un cadre structuré et transparent pour explorer d’autres possibilités, comprendre les raisons des écarts entre scénarios et évaluer la robustesse des stratégies cantonales envisageables, sans désigner une trajectoire unique qui serait « la bonne ».
+
+## Raison d’être de l’application web {#sec-motivazione}
+
+Le modèle SEneCa (Système énergétique cantonal) a été développé dans Vensim pour analyser par simulation la transition énergétique cantonale. Son utilisation directe suppose toutefois de connaître sa structure interne et de disposer de l’environnement logiciel correspondant. L’application web (<https://seneca2050.isaac.supsi.ch/>) permet aux non-spécialistes d’exploiter les capacités d’analyse du modèle sans manipuler directement les fichiers de simulation.
+
+Une interface guidée permet de définir des scénarios en modifiant des politiques et des hypothèses, de lancer les simulations et de comparer les résultats au moyen d’indicateurs et de visualisations standardisés. L’utilisateur peut notamment comparer des mesures incitatives et réglementaires, explorer différentes hypothèses technologiques et économiques et évaluer leurs effets sur la consommation, les émissions, la diffusion des technologies, les coûts et la production d’énergie.
+
+L’application web donne accès au modèle et en communique les résultats sans le remplacer. Elle limite les modifications aux paramètres utiles à l’analyse, automatise l’exécution des simulations et présente les résultats sous une forme plus facile à interpréter. Elle offre trois avantages principaux par rapport à une utilisation directe de Vensim.
+
+- Elle réduit les compétences techniques nécessaires pour exécuter le modèle.
+- Elle simplifie la définition des scénarios et en améliore la reproductibilité.
+- Elle facilite la comparaison et la discussion des résultats entre utilisateurs de compétences différentes.
+
+## Objectifs de la documentation {#sec-obiettivi}
+
+Cette documentation constitue la référence technique pour comprendre et utiliser le modèle SEneCa et son application web. Elle couvre les domaines suivants.
+
+- La structure conceptuelle du modèle et l’organisation des calculs
+- Les principaux modules, les relations causales et les formulations mathématiques
+- Les données d’entrée, les sources et les procédures d’initialisation
+- Les hypothèses et les paramètres technologiques, économiques et comportementaux
+- La procédure de calibrage
+- L’implémentation logicielle et l’intégration à l’application web
+- Les principales hypothèses et limites
+
+La section suivante clarifie le périmètre analytique du modèle, en précisant les types de questions qui peuvent être traitées par les simulations et celles qui restent en dehors de son champ d’application.
+
+## Questions que le modèle permet d’étudier {#sec-scope-model}
+
+SEneCa est conçu pour analyser des scénarios à long terme. Ses résultats s’interprètent donc avant tout par comparaison. L’objectif est de comprendre comment les hypothèses, les politiques et les conditions externes peuvent modifier l’évolution du système énergétique cantonal par rapport à un scénario de référence ou à d’autres configurations possibles.
+
+Le modèle peut notamment contribuer à répondre aux questions suivantes.
+
+- Comment la diffusion du photovoltaïque, des pompes à chaleur, des rénovations, des batteries et des véhicules électriques peut-elle évoluer à long terme selon les conditions réglementaires ?
+- Quels effets différentes combinaisons de subventions, de taxes, de suppléments sur le réseau et de réglementations peuvent-elles avoir sur la diffusion des technologies ?
+- Comment l’électrification du chauffage et des transports peut-elle modifier la demande cantonale d’électricité et sa répartition entre les secteurs ?
+- Comment la croissance de la production décentralisée et de l’autoconsommation peut-elle influer sur la demande couverte par le réseau, les coûts de distribution et le prix de l’électricité ?
+- Comment la production cantonale d’électricité, les importations, les exportations et le degré d’autosuffisance peuvent-ils évoluer selon les scénarios d’offre et de demande ?
+- Quelles interactions peuvent apparaître entre les instruments de politique énergétique et leurs mécanismes de financement, par exemple entre les subventions PV et les suppléments sur l’électricité ou entre la taxe sur le CO$_2$, le Programme Bâtiments et les dépenses cantonales ?
+- Quels effets différentes combinaisons de mesures peuvent-elles avoir sur la consommation d’énergie, les émissions, les coûts supportés par les usagers et les indicateurs d’équité distributive ?
+- Quelles différences peuvent apparaître entre les districts selon la composition du parc immobilier, la diffusion des technologies et les conditions locales ?
+
+Le modèle permet aussi d’étudier les mécanismes à l’origine des résultats. La dynamique des systèmes permet de suivre les rétroactions entre adoption des technologies, demande d’énergie, prix, coûts des infrastructures et ressources publiques disponibles. On peut ainsi observer les écarts entre deux scénarios et analyser les relations causales qui contribuent à les produire.
+
+**Questions hors du champ du modèle.**
+
+Le modèle n’est pas un outil de prévision ponctuelle. Les valeurs simulées pour 2030, 2040 ou 2050 résultent des hypothèses et des relations propres au scénario considéré et ne décrivent pas un état que le système énergétique atteindra nécessairement. Les usages suivants sortent notamment du champ du modèle.
+
+- Prévoir précisément l’année ou le nombre exact des futures installations technologiques.
+- Déterminer automatiquement la combinaison « optimale » de technologies ou de politiques en minimisant une fonction objectif.
+- Représenter les décisions individuelles des ménages, des entreprises ou des propriétaires de bâtiments.
+- Réaliser des évaluations technico-économiques à l’échelle d’un bâtiment ou dimensionner en détail des installations particulières.
+- Vérifier la faisabilité électrique locale en analysant les flux de puissance, les congestions, les tensions ou la capacité de chaque ligne ou transformateur.
+- Simuler le fonctionnement opérationnel du marché de l’électricité ou la programmation de la mise en service des unités de production (unit commitment).
+- Représenter de manière endogène les changements macroéconomiques, les transformations structurelles de l’industrie ou les variations de la demande liées à la conjoncture.
+- Estimer en détail les effets non énergétiques, notamment sur l’emploi, la macroéconomie ou la répartition des charges et des bénéfices à l’échelle d’un ménage.
+
+Ces aspects gardent leur importance. Les limites indiquées définissent le cadre d’interprétation des résultats du modèle. La section [-@sec-limitations] examine plus en détail les principales hypothèses et limites des différentes représentations.

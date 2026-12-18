@@ -1,0 +1,340 @@
+# Implementation, simulation and web application {#sec-implementazione}
+
+## Software architecture {#sec-software}
+
+The SEneCa implementation (<https://github.com/supsi-dacd-isaac/SEneCa>) separates the System Dynamics model from the software that runs simulations, generates scenarios and presents results in the web application. The model is developed and maintained in Vensim. All automated simulations use a single Julia implementation that a dedicated translator generates directly from the Vensim model file. The web application, built with Streamlit, uses this implementation without changing the model's causal structure or equations.
+
+Figure [-@fig-arch-sw] outlines the overall architecture. The Vensim model provides the conceptual and formal basis for the implementation and serves as the sole numerical reference. The Julia implementation is verified by comparing its results with simulations run directly in Vensim. Julia runs offline simulations for the thematic pages and policy mix analysis and serves as the backend for live simulations.
+
+This chapter describes the approach and the criteria used. The public project repository contains the translator source code, the validation report specifying the tolerances and scenarios compared, and instructions for regenerating the reference simulations in Vensim.
+
+![Software architecture of the SEneCa model and web application. The System Dynamics model is developed and maintained in Vensim and automatically translated into Julia. Direct numerical comparisons with reference simulations run in Vensim verify the accuracy of the translation. Julia runs the simulations in advance for the thematic pages and policy mix analysis and also handles live simulations. The Streamlit interface reads the precomputed scenarios from Parquet files.](figures/arch-sw.png){#fig-arch-sw width="100%"}
+
+The model covers 2011–2050 in annual time steps. The electricity module also captures variation within each year using one representative 24-hour day per month. The same model therefore returns annual trajectories and hourly profiles from a single simulation.
+
+The web application does not interact directly with the Vensim graphical interface. It converts user selections into the parameters required by the backend. Depending on the page, the application then retrieves precomputed results or runs a new simulation.
+
+### From the Vensim model to Julia {#sec-translation}
+
+The System Dynamics model is developed and maintained in Vensim. To run the model outside its native environment, a translator developed for SEneCa automatically converts the model file (.mdl) into Julia. The translator reads the original file exactly as Vensim saves it. There is no need to prepare a separate copy of the model or modify its equations for translation.
+
+Translation proceeds in two stages. The first produces an explicit description of the model. It records the dimensions of the variables, the equations and the set of elements to which each applies, and the dependencies between variables that determine the order of calculation. This stage also checks that each element of every variable is defined exactly once. The second stage generates Julia code from this description. Each new version of the model is translated afresh, with no manual edits to the generated code.
+
+The Julia implementation reproduces both the equations and the behaviour of Vensim. The following features are particularly important.
+
+- The Vensim functions used in the model (lookups, delays, smoothing, priority allocation and reading external data) retain their original semantics, including edge cases such as values outside the range of a table or delays shorter than the simulation time step.
+- The simulation uses the same numerical precision as Vensim for both inputs and calculations.
+- Calibration parameters and scenario levers are applied as in Vensim, without translating or compiling the model again.
+- The external data that Vensim reads from .vdfx files are exported once using Vensim and stored so that every simulation uses exactly the same inputs.
+
+The translator recognises only the Vensim constructs used in the model and verified individually. If a new version introduces an unsupported function or structure, translation stops and reports the variable and line number in the source file. This prevents silent approximations. The two environments thus have distinct roles. Vensim is used to develop, calibrate and maintain the model and provides the numerical reference for verifying the translation. Julia generates the scenarios and runs the web application's simulations.
+
+### Verifying the translation {#sec-validation}
+
+Verification consists of a single comparison between Julia and Vensim DSS, the sole numerical reference. Reference simulations are run in Vensim once for each model version and stored together with checksums for the model, calibration and input data. Subsequent comparisons, including those on compute servers, use these stored data. Vensim exports results to six significant figures. Reference values are therefore read in double precision directly from the results files. Where the values cannot be identified unambiguously, the six-digit values are retained.
+
+The reference set comprises 76 scenarios.
+
+- The 2011–2025 calibration simulation
+- The 2011–2050 Baseline scenario
+- Two extreme scenarios with all levers at their minimum or all at their maximum
+- 42 scenarios in which one web application lever at a time is set to its minimum or maximum
+- 30 combinations of policy mixes and uncertainty samples
+
+The comparison covers every variable, cell and year. A value is accepted if its deviation from Vensim falls within a relative tolerance of $10^{-8}$ for double-precision values or $10^{-5}$ for six-digit values, plus an absolute term that is small relative to the magnitude of the series. The same tolerances apply to all cells and years.
+
+The only methodological difference between the two implementations concerns hourly electricity supply allocation (`ALLOCATE BY PRIORITY`). Julia computes the exact solution, whereas Vensim uses an iterative procedure that leaves a small residual in the hourly balance. To isolate this effect, each scenario is simulated twice, once in full and once with Julia using the hourly allocation calculated by Vensim. The generated code reproduces the other Vensim conventions (single-precision input storage, sub-step delays, smoothing and reading external data), which are verified against the reference.
+
+For the model version described here (`SURE.mdl`), 2'155'438'928 values were compared. With the Vensim allocation, 99{,}9993% of values fall within tolerance. The remaining deviations concern a few input parameters, are below $2\cdot10^{-6}$ in relative terms and arise from single-precision representation. In the full simulation, 99{,}14% of values fall within tolerance. Deviations occur mainly in hourly dispatch quantities and the variables that depend on them. Among the annual variables used by the web application, the maximum deviation is of the order of $10^{-5}$ relative to the maximum value in the series (energy price). For stocks it is of the order of $3\cdot10^{-6}$. In hourly dispatch series it reaches $10^{-2}$ and, in a single scenario, $1{,}2\cdot10^{-1}$ for hourly exports.
+
+The simulations are also repeatable. Repeated runs of the same simulations, whether
+in series or in parallel, produce bit-for-bit identical results. The web application
+excludes from its data stores any simulation that fails the numerical comparison or
+physical checks (non-finite values or negative stocks inconsistent with the physical
+meaning of the variable). The validation report, with results for each scenario and
+variable, is available in the public project repository.
+
+### Simulation backend {#sec-backend}
+
+Table [-@tbl-backend-current] summarises the complementary roles of the two environments in the current architecture.
+
+| Engine | Function | Use |
+| ----------- | -------------------------------------------- | -------------------------------------------- |
+| Vensim | Development and maintenance of the System Dynamics model | Defining equations, calibration, managing the original data and running reference simulations to verify the translation. |
+| Julia | Implementation automatically generated from the Vensim model and optimised for execution | Precomputing thematic scenarios, analysing policy mixes and running live simulations. |
+
+: Roles of the engines in the software architecture. {#tbl-backend-current}
+
+Julia is the application's sole backend. For each simulation, it receives a complete vector of scenario parameters, reconstructs the initial states and returns outputs spanning the same years and with the same dimensions for both precomputed and live simulations. The web application runs independently of Vensim. Vensim is needed only for model maintenance and to generate reference simulations for each new version.
+
+### Technology stack {#sec-stack}
+
+Each technology used in the implementation has a
+distinct role.
+
+- Vensim for developing, calibrating and maintaining the System Dynamics model and running reference simulations
+- Julia for translating the model, running it efficiently and comparing results with reference simulations
+- Python for coordinating batch simulations and running the web application
+- pandas and similar libraries for processing time series and building the application data stores
+- Parquet files for compressed storage of precomputed scenarios
+- Streamlit for the multipage web application
+- Apache ECharts for time series, radar charts, box plots, bar charts and hourly profiles
+
+## Generating and managing scenarios {#sec-scenario-production}
+
+### Precomputing simulations with Julia {#sec-precompute}
+
+The four thematic pages of the web application use precomputed scenarios. Each page has a discrete grid of available policy levers. All combinations in the grid are simulated offline using the Julia model version verified against Vensim. The results are then consolidated into Parquet files.
+
+Batch simulations use persistent Julia processes. Each process loads and prepares the model once and can then run multiple scenarios without recompiling it. Simulations can run across multiple processes, each using a single thread for numerical calculations. Intermediate results are saved progressively so that an interrupted batch can resume without rerunning completed and verified scenarios.
+
+Table [-@tbl-scenario-counts] summarises the configurations used by the web application pages.
+
+| Section | Design | Configurations | Main content |
+| ------------------------------- | ------------ | -------------------- | ------------------------------------- |
+| PV & batteries | $3^4\times2^3$ | 648 | Trajectories and equity indicators |
+| Heating & renovation | $5^2\times3^2$ | 225 | Trajectories and equity indicators |
+| Vehicles | $3\times4\times4\times3$ | 144 | Trajectories |
+| Electricity | $2\times3\times2^6$ | 384 | Hourly profiles and annual aggregates |
+| Policy mixes and uncertainty | $2^7\times100$ | 12 800 | Nine KPIs |
+
+: Precomputed scenarios for the web application pages. {#tbl-scenario-counts}
+
+### Application data stores {#sec-stores}
+
+The data stores for the thematic pages contain annual trajectories from 2011 to 2050 and columns identifying each combination of inputs. For PV & batteries and Heating & renovation, they also store distributional indicators calculated for the final year. The electricity data store provides more detail. Each scenario includes the years, the twelve months, the 24 hours of the representative day and, where necessary, the source of generation or destination of the electricity. The page displays selected profiles for January and July in 2024, 2035 and 2050. Annual indicators are calculated using all months.
+
+As each month is represented by a typical day, the hourly profiles give values directly for those 24 representative hours. Monthly and annual totals are calculated by weighting the results by the number of days represented. This preserves the distinction between the shape of the daily profile and the annual energy volume.
+
+### Policy mix and uncertainty analysis {#sec-exploratory}
+
+The exploratory analysis goes beyond the sector-specific grids. It combines seven policy levers at two levels each to obtain $2^7=128$ policy mixes. Each mix is simulated using the same 100 samples of uncertain parameters, giving a total of 12 800 combinations of policies and uncertainty samples.
+
+Uncertainty samples are generated using a Latin hypercube design with a fixed seed. Parameters are sampled from uniform distributions within the ranges defined for the analysis. Applying the same set of samples to every policy mix allows policies to be compared under identical external conditions.
+
+| Lever | Unit | Low level | High level |
+| ------------------------------------------ | ------------------ | --------------------- | ------------------- |
+| Cantonal PV incentives | – | No | Yes |
+| Battery rebate | share of CAPEX | 0 | 0.3 |
+| Renewable heating incentives | share of CAPEX | 0 | 0.2 |
+| Renovation rebate | CHF/m$^2$ | 50 | 100 |
+| New-building PV requirement | – | No | Yes |
+| Heating requirements | – | None | MoPEC 2025 |
+| Virtual self-consumption group (RCPv) | – | No | Yes |
+
+: Levers used in the policy mix analysis. {#tbl-policy-levers}
+
+The uncertain parameters capture variations in PV costs and remuneration, renovation and battery costs, the interest rate, import prices, construction and demolition rates, demand in industry and services, service lives and energy carrier costs, and the cost, service life and efficiency of heat pumps. The nine KPIs listed in Table [-@tbl-exploratory-kpis] are stored for each combination.
+
+| Indicator | Unit | Preferred direction |
+| ------------------------------------------------- | ----------------------- | ---------------------------- |
+| Electricity surcharge equity (raw GMD) | – | lower |
+| CO$_2$ levy equity (raw GMD) | – | lower |
+| Cost equity (raw GMD) | – | lower |
+| Average household energy cost | CHF/dwelling | lower |
+| Annual PV generation in 2050 | GWh | higher |
+| Average specific net consumption in 2050 | kWh/(m$^2$ a) | lower |
+| Cumulative CO$_2$ emissions through 2050 | MtonCO$_2$ | lower |
+| Cumulative cantonal spending 2025–2050 | million CHF | lower |
+| Demand covered by self-consumed PV in 2050 | % | higher |
+
+: KPIs for the policy mix and uncertainty analysis. {#tbl-exploratory-kpis}
+
+The last indicator is the share of electricity demand met by self-consumed PV electricity. Its denominator is total electricity demand. The share of PV generation that is self-consumed is a different measure.
+
+## Web application architecture {#sec-webapp}
+
+The web application provides access to the model. It selects a subset of policy inputs, retrieves or runs simulations and presents the results in standardised indicators and charts, leaving the equations and causal structure unchanged. This enables non-specialists to conduct *what-if* analyses consistent with the technical model.
+
+### Page structure {#sec-nav}
+
+The application is built with Streamlit and is available in Italian, English, French and German. The sidebar provides direct access to *Home* and *Methodology*. The simulation pages are divided into two groups.
+
+- **SEneCa simulations** includes *PV & batteries*, *Heating & renovation*, *Vehicles* and *Electricity*. These pages let users explore precomputed sector-specific scenarios.
+- **Exploratory analysis** includes *Measures & uncertainty* and *Live simulation*. These pages let users analyse interactions between policies across sectors, both under uncertainty and by running new simulations.
+
+The *Contact and feedback* button is at the bottom of the sidebar.
+
+### Introductory pages {#sec-intro-pages}
+
+**Home.**
+
+The home page presents the project, the context of the canton's energy transition, the scope of the SEneCa model and the main questions the web application seeks to address. Charts of PV generation and energy use for heating illustrate how scenarios with different incentive levels compare. The trajectories show possible developments in the cantonal energy system. They are not point forecasts. Home provides links to the thematic simulations, the methodology, the SURE project website, the technical documentation and the source code.
+
+**Methodology.**
+
+This page describes the participatory process involving eight workshops between 2022 and 2026. Local stakeholders helped define the problem, causal relationships and relevant indicators. The priority chart shows how participants at the sixth workshop rated the proposed analyses. The section on System Dynamics introduces stocks, flows and feedback mechanisms. It then describes the four stages of model development, covering problem definition, construction of the qualitative model, quantitative formalisation and calibration. Each stage is also accessible via a direct link.
+
+### How the thematic pages work {#sec-precomputed-pages}
+
+The four *SEneCa simulations* pages work in the same way. The user selects a combination of levers in the sidebar. The application generates the scenario key, retrieves the corresponding trajectories from the data stores and, on request, compares them with the Baseline scenario for that section.
+
+Browsing these pages does not start a new simulation. Each combination corresponds to a Julia simulation run and verified in advance. Two users selecting the same inputs therefore receive the same results published in the application data stores. Charts show annual trajectories, cumulative values, breakdowns by technology or district and, on the Electricity page, hourly profiles. Each page also shows selected KPIs and their deviations from the Baseline scenario.
+
+### Thematic page levers {#sec-leve}
+
+The thematic pages have a total of twenty-one distinct controls. The tables express investment shares as fractions of cost and the annual EV price reduction as a rate. The interface displays these values as percentages. Some levers appear in several sections. For example, the PV feed-in premium and federal PV remuneration appear in both the PV and electricity analyses and refer to the same model parameters in each.
+
+| Input | Unit | Baseline | Levels |
+| ---------------------------------------------- | ------------------- | ------------ | ----------------------- |
+| Cantonal PV rebate | share of CAPEX | 0.1 | 0 / 0.1 / 0.2 |
+| PV feed-in premium | ct./kWh | 0 | 0 / 5 / 10 |
+| Battery rebate | share of CAPEX | 0 | 0 / 0.25 / 0.5 |
+| Federal PV remuneration | share of CAPEX | 0.2 | 0 / 0.2 / 0.4 |
+| New-building PV requirement | – | Yes | No / Yes |
+| Virtual self-consumption group (RCPv) | – | Yes | No / Yes |
+| Buildings without PV connected to an RCPv | buildings | 1 | 1 / 2 |
+
+: Levers on the PV & batteries page (648 combinations). Rebates are expressed as a share of the investment cost. {#tbl-pv-inputs}
+
+| Input | Unit | Baseline | Levels |
+| --------------------------------- | ----------------- | --------------- | ----------------------------------- |
+| Heat pump rebate | share of CAPEX | 0.2 | 0 / 0.2 / 0.4 |
+| Renovation rebate | CHF/m$^2$ | 50 | 0 / 25 / 50 / 75 / 100 |
+| CO$_2$ levy | CHF/tCO$_2$ | 120 | 0 / 60 / 120 / 180 / 240 |
+| Heating requirements | – | MoPEC 2014 | None / MoPEC 2014 / MoPEC 2025 |
+
+: Levers on the Heating & renovation page (225 combinations). {#tbl-heat-inputs}
+
+| Input | Unit | Baseline | Levels |
+| --------------------------------------- | ------------- | ------------- | ---------------------------------- |
+| Private EV charging rebate | CHF | 2 000 | 0 / 2 000 / 4 000 |
+| ICE vehicle tax coefficient | – | 2 | 1 / 2 / 3 / 4 |
+| Annual EV price reduction | 1/a | 0.01 | 0 / 0.01 / 0.02 / 0.03 |
+| ICE fuel price | CHF/l | 2.0 | 2.0 / 2.5 / 3.0 |
+
+: Levers on the Vehicles page (144 combinations). {#tbl-vehicle-inputs}
+
+| Input | Unit | Baseline | Levels |
+| --------------------------------------------- | -------------------- | ------------- | ---------------------- |
+| PV feed-in premium | ct./kWh | 0 | 0 / 5 |
+| Federal PV remuneration | share of CAPEX | 0.2 | 0 / 0.2 / 0.4 |
+| PECC measure 1.2 (hydro dam) | – | No | No / Yes |
+| PECC measure 1.3 (PHS) | – | No | No / Yes |
+| PECC measure 1.4 (RoR) | – | No | No / Yes |
+| PECC measure 1.7 (hydro dam) | – | No | No / Yes |
+| Minimum residual flows under the WPA/LPAc (hydro dam) | – | Yes | No / Yes |
+| Climate change (hydro dam) | – | Yes | No / Yes |
+
+: Levers on the Electricity page (384 combinations). {#tbl-elec-inputs}
+
+### Content of the thematic pages {#sec-thematic-pages}
+
+**PV & batteries.**
+
+This page lets users analyse the combined effects of cantonal and federal PV incentives, the PV feed-in premium, battery incentives, the PV requirement for new buildings and the uptake of virtual self-consumption groups (RCPv), including the number of buildings without PV connected to each group.
+
+The results track installed PV capacity and annual capacity additions by size class and building type. The page also shows PV generation, electricity fed into the grid, self-consumption, electricity demand and battery capacity. Some charts break down the results by district to show geographical differences. KPIs include total PV capacity, annual generation, battery capacity, average annual cost per dwelling and two equity indicators.
+
+**Heating & renovation.**
+
+This page lets users combine heat pump incentives with renovation incentives, the CO$_2$ levy and heating system regulations. The charts track specific final and net energy consumption in buildings, energy demand by carrier, the uptake of heating technologies and renovation activity. They also show annual and cumulative incentives, the cantonal funding required and residential sector emissions. The KPIs summarise cumulative emissions, CO$_2$ levy equity and cumulative cantonal funding.
+
+**Vehicles.**
+
+This page lets users adjust the EV charging point rebate, taxation of internal combustion vehicles, the annual EV price reduction and the fuel price. The results track the vehicle fleet by powertrain, growth in the number of electric vehicles, their distribution by district and annual and cumulative emissions from the sector. The KPIs show cumulative emissions, the total number of battery electric vehicles and their share of the fleet.
+
+**Electricity.**
+
+This page combines the PV feed-in premium, federal PV remuneration, four PECC hydropower measures, application of the minimum residual flows required under the Water Protection Act (WPA/LPAc) and the impact of climate change on generation at storage hydropower plants. The results show electricity dispatched, exported, consumed and offered to the market, broken down by source. The page also displays hourly generation and demand profiles, including electricity demand for pumped storage. Users can examine representative periods in January and July of 2024, 2035 and 2050. The KPIs give annual totals for local supply, solar supply, electricity consumed, exports and imports.
+
+### Measures & uncertainty page {#sec-policy-page}
+
+The *Measures & uncertainty* page uses the results of 12 800 precomputed Julia simulations. As the user explores the page, the application retrieves results for the selected mix and recalculates aggregates, normalised values and rankings without running new simulations. Two views are available.
+
+- *Explore a combination of measures* lets users select a combination of the seven levers and displays the distribution of the nine KPIs across the 100 uncertainty samples. Box plots show the median and the spread of the results. The table gives the median and the P10 and P90 percentiles for each indicator. The P10–P90 interval covers the central 80% of the simulated values.
+
+- *Best combinations of measures* lets users assign weights to environmental, economic, energy and distributional indicators. Each indicator is oriented so that higher values always represent better outcomes, then normalised to a common scale. The score for a policy mix is calculated by aggregating the weighted KPIs and averaging performance across uncertainty samples. The page shows the composition and radar profile of the five combinations with the highest mean scores. Users can export the full table.
+
+### Live simulation {#sec-live-simulation}
+
+The *Live simulation* page lets users adjust levers across all four sectors together. Numeric controls can use finer increments than the grids on the precomputed pages. Binary and categorical inputs remain restricted to the values supported by the model. When the user starts a comparison, the application runs both the selected scenario and the Baseline scenario in Julia. It reconstructs the required states, delays and numerical structures for each request so that one simulation cannot influence the next. The Julia process remains active between requests, avoiding repeated loading and compilation at each interaction.
+
+Four subpages present the results, corresponding to the thematic sections PV & batteries, Heating & renovation, Vehicles and Electricity. Each subpage uses the same KPIs and charts as its precomputed counterpart. The top of the page lists parameters that differ from the Baseline scenario. Below the charts, a table summarises the differences between the two scenarios in the final year. The live page is particularly useful for analysing interactions between measures in different sectors or combinations outside the precomputed grids. Previously calculated results can be cached. The cache key includes all inputs and a model identifier that combines the Vensim model version, translator version, checksums of the generated Julia code and version of the data stores. A result therefore cannot be reused after any change to the model, translation or data.
+
+If users change parameters after running a simulation, a warning indicates that the charts and downloadable data still refer to the last simulation run. Starting a new calculation updates the comparison.
+
+### Indicators and visualisations {#sec-kpi}
+
+At the top of each thematic page, a set of summary KPIs appears alongside deviations from the Baseline scenario and, where appropriate, a normalised radar chart. Detailed charts show annual trajectories, cumulative values, breakdowns by technology or district and hourly electricity profiles.
+
+| Indicator | Aggregation | Unit | Scope |
+| ---------------------------------- | ----------------------------------- | ------------- | ------------------ |
+| Total PV capacity | sum across building types | MW | canton |
+| Total PV generation | annual value | GWh | canton |
+| Total battery capacity | sum across districts | MWh | canton |
+| Average annual cost | mean | CHF/a | dwelling |
+| Electricity surcharge equity | index derived from GMD | 0–1 | archetypes |
+| Cost equity | index derived from GMD | 0–1 | archetypes |
+
+: KPIs on the PV & batteries page for 2050. {#tbl-kpi-pv}
+
+| Indicator | Aggregation | Unit | Scope |
+| ---------------------------------- | --------------------------------- | ---------------- | ---------------- |
+| Cumulative CO$_2$ emissions | cumulative through 2050 | MtCO$_2$ | canton |
+| CO$_2$ levy equity | index derived from GMD | 0–1 | archetypes |
+| Cumulative cantonal funding | sum over 2011–2050 | million CHF | canton |
+
+: KPIs on the Heating & renovation page. {#tbl-kpi-ris}
+
+| Indicator | Aggregation | Unit | Period |
+| ----------------------------------- | ---------------------------- | ---------------- | -------------------- |
+| Cumulative CO$_2$ emissions | cumulative | MtCO$_2$ | through 2050 |
+| Total EVs | stock | vehicles | 2050 |
+| EV share of fleet | share of total | % | 2050 |
+
+: KPIs on the Vehicles page. The total number and share of EVs refer to battery electric vehicles. {#tbl-kpi-vehicles}
+
+| Indicator | Aggregation | Unit |
+| ------------------------------------ | -------------------------------------------------- | --------------- |
+| Local supply | sum across local sources | GWh |
+| Solar supply | sum of solar profiles | GWh |
+| Electricity consumed | sum across sources | GWh |
+| Electricity exported | sum of exports | GWh |
+| Imports | sum of import profiles | GWh |
+
+: KPIs on the Electricity page. Values are annual totals for 2050. Local supply excludes imports. {#tbl-kpi-electricity}
+
+The equity indicators are based on the weighted Gini mean difference
+
+$$
+\mathrm{GMD}=
+\frac{\sum_i\sum_j w_iw_j\lvert x_i-x_j\rvert}{2W^2},
+\qquad W=\sum_i w_i.
+$$ {#eq-gmd}
+
+On the thematic pages, the raw value is converted to a relative index using the minimum and maximum observed across the entire data store for the section
+
+$$
+e=\frac{v_{\max}-G}{v_{\max}-v_{\min}},
+$$ {#eq-equity-index}
+
+where $G$ is the GMD for the scenario in question. A value of 1 indicates the lowest inequality among the available scenarios and 0 the highest. The index is therefore relative to the grid analysed and cannot measure inequality in absolute terms.
+
+### Viewing and exporting results {#sec-esportazione}
+
+The *Table* control lets users view the values plotted in the chart and switch back to the graphical view. The application offers two export formats for saving results together with the parameters used to generate them.
+
+- **Excel**. The *Results* sheet contains the trajectories, with one row per variable and one column per year. The *Parameters* sheet lists scenario settings, units of measurement and reference values.
+- **ZIP**. The archive contains the same data in two files. The CSV contains the trajectories, with one row per year and one column per variable. The `parametri.json` file contains the parameters in model units, the values displayed in the interface and the SHA-256 fingerprint of the CSV.
+
+On the *PV & batteries*, *Heating & renovation* and *Vehicles* pages, exports contain the trajectories for the selected combination. In Live simulation, the preview displays annual indicators on request. The downloaded file contains the full results for the selected scenario, including hourly series. Both formats identify the versions of the application and data used.
+
+In the *Best combinations of measures* view, both formats contain the ranking of all 128 combinations, the weights assigned to the indicators and the normalised weights used to calculate the score.
+
+## Reproducibility and distribution {#sec-reproducibility}
+
+To ensure reproducibility, the source model, translator and generated Julia model are kept together with the Vensim reference simulations, grid configurations, uncertainty sampling design and information needed to identify the resulting data stores. Dependencies for the Julia and Python environments are defined explicitly. Container images can be used for distribution to ensure the same numerical environment in development and production.
+
+Simulation data stores are distributed separately from the code and accompanied by checksums. Before the web application starts, it checks that the data are present, intact and compatible. The web application runs without Vensim. The native software is required only to maintain and calibrate the model and to run the reference simulations used in validation. A full system update therefore follows the steps below.
+
+1. Modify the Vensim model and recalibrate it if necessary.
+2. Freeze the model version and record checksums for the model, calibration parameters and input data.
+3. Run the reference simulations in Vensim.
+4. Translate the model automatically into Julia.
+5. Compare the Julia results with the Vensim reference simulations and run physical checks.
+6. Generate the thematic scenarios and policy mixes in Julia.
+7. Verify and publish the new data stores.
+8. Distribute the web application together with the validated artefacts.
+
+Changes to the Vensim source file alone do not automatically appear in the web application. Results change only after the full sequence of reference simulations, translation, validation and scenario generation is complete.

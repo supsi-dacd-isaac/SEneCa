@@ -186,18 +186,19 @@ msgstr ""
 "\n"
 "This creates an important feedback: more PV means more self-consumption, leaving **fewer kWh over which to spread the incentives** and a higher unit surcharge, even when incentive payments stay unchanged.\n"
 
+#, python-brace-format
 msgid ""
 "\n"
 "La transizione energetica svizzera non dipende soltanto dall'introduzione di\n"
 "tecnologie a basse emissioni: richiede che il sistema resti sicuro,\n"
 "economicamente sostenibile e socialmente accettabile lungo l'intero percorso.\n"
-"È la domanda a cui risponde il progetto **SURE — Sustainable and Resilient\n"
+"È la domanda a cui risponde il progetto [**SURE**]({sure_url}) **— Sustainable and Resilient\n"
 "Energy for Switzerland**, di cui il caso ticinese è la declinazione cantonale.\n"
 msgstr ""
 "\n"
 "Switzerland’s energy transition depends on more than introducing low-emission technologies: the "
 "system must remain secure, economically sustainable and socially acceptable throughout the "
-"transition. **SURE — Sustainable and Resilient Energy for Switzerland** addresses this challenge,"
+"transition. [**SURE**]({sure_url}) **— Sustainable and Resilient Energy for Switzerland** addresses this challenge,"
 " with Ticino as its cantonal case study.\n"
 
 msgid ""
@@ -226,7 +227,7 @@ msgstr ""
 #, python-brace-format
 msgid ""
 "\n"
-"Sviluppato da [**SUPSI**]({supsi_url}) nell'ambito del progetto **SURE — Sustainable and\n"
+"Sviluppato da [**SUPSI**]({supsi_url}) nell'ambito del progetto [**SURE**]({sure_url}) **— Sustainable and\n"
 "Resilient Energy for Switzerland**, il modello è uno strumento di analisi di\n"
 "scenari. Questa webapp lo rende consultabile: si provano nuove politiche o\n"
 "cambiamenti dei fattori esterni e si osserva come il sistema cantonale\n"
@@ -234,7 +235,7 @@ msgid ""
 "all'altro.\n"
 msgstr ""
 "\n"
-"Developed by [**SUPSI**]({supsi_url}) within **SURE — Sustainable and Resilient Energy for Switzerland**, the "
+"Developed by [**SUPSI**]({supsi_url}) within [**SURE**]({sure_url}) **— Sustainable and Resilient Energy for Switzerland**, the "
 "model is a scenario-analysis tool. This web app makes it accessible: users can try policies or "
 "changes in external drivers and observe how the cantonal system might evolve, including effects "
 "that propagate between sectors.\n"
@@ -344,17 +345,17 @@ msgstr " (observed)"
 msgid " (storico: incremento netto)"
 msgstr " (observed: net increase)"
 
-msgid "#### :earth_africa: SURE, livello nazionale"
-msgstr "#### :earth_africa: SURE at national level"
+msgid "SURE, livello nazionale"
+msgstr "SURE at national level"
 
-msgid "#### :material/link: Il progetto SWEET SURE"
-msgstr "#### :material/link: The SWEET SURE project"
+msgid "Il progetto SWEET SURE"
+msgstr "The SWEET SURE project"
 
-msgid "#### :material/menu_book: Documentazione tecnica"
-msgstr "#### :material/menu_book: Technical documentation"
+msgid "Documentazione tecnica"
+msgstr "Technical documentation"
 
-msgid "#### :round_pushpin: Il caso Ticino, WP13"
-msgstr "#### :round_pushpin: The Ticino case study, WP13"
+msgid "Il caso Ticino, WP13"
+msgstr "The Ticino case study, WP13"
 
 #, python-format
 msgid "% del costo"
@@ -370,17 +371,17 @@ msgstr "**Adoption calibration — {technology}** ({unit})"
 msgid "**Confronto con lo scenario Base**"
 msgstr "**Comparison with the Baseline scenario**"
 
-msgid "**La chiave per comprendere la transizione energetica del Canton Ticino**"
-msgstr "**Understanding the energy transition in the Canton of Ticino**"
+msgid "**Esplora la transizione energetica con SEneCa, il simulatore sviluppato dalla SUPSI.**"
+msgstr "**Explore the energy transition with SEneCa, the simulator developed by SUPSI.**"
 
 msgid "/anno"
 msgstr "/year"
 
-msgid ":green-badge[:material/check_circle: Può contribuire a rispondere a]"
-msgstr ":green-badge[:material/check_circle: Can help answer]"
+msgid "Può contribuire a rispondere a"
+msgstr "Can help answer"
 
-msgid ":red-badge[:material/block: Non è destinato a]"
-msgstr ":red-badge[:material/block: Not designed to]"
+msgid "Non è destinato a"
+msgstr "Not designed to"
 
 msgid "Accumulatori"
 msgstr "Batteries"
@@ -811,8 +812,8 @@ msgstr "Methodology"
 msgid "Mio CHF"
 msgstr "CHF million"
 
-msgid "Modello SEneCa per il Ticino"
-msgstr "The SEneCa model for Ticino"
+msgid "Scenari energetici per il Ticino al 2050"
+msgstr "Energy scenarios for Ticino through 2050"
 
 #, python-brace-format
 msgid "Mostra calibrazione — {technology}"
@@ -1182,10 +1183,10 @@ msgstr "Sum of all components, by district"
 
 msgid ""
 "Struttura del modello, formulazioni matematiche, dati di input, calibrazione, architettura della "
-"web app e limitazioni (102 pagine)."
+"web app e limitazioni."
 msgstr ""
 "Model structure, mathematical formulations, input data, calibration, web app architecture and "
-"limitations (102 pages)."
+"limitations."
 
 msgid "Supplemento PV in rete"
 msgstr "PV feed-in premium"
@@ -1892,10 +1893,10 @@ msgid ""
 "        gli elementi del sistema sulla base delle tre categorie definite dal\n"
 "        **Multi-Level Perspective (MLP)**:\n"
 "\n"
-"        - :earth_africa: **Landscape** → livello macro: contesto esterno e fattori di lungo "
+"        - :material/public: **Landscape** → livello macro: contesto esterno e fattori di lungo "
 "periodo\n"
-"        - :brick: **Regimes** → livello intermedio: strutture, regole e pratiche consolidate\n"
-"        - :arrow_heading_up: **Nicchie** → livello micro: innovazioni e sperimentazioni\n"
+"        - :material/account_balance: **Regimes** → livello intermedio: strutture, regole e pratiche consolidate\n"
+"        - :material/lightbulb: **Nicchie** → livello micro: innovazioni e sperimentazioni\n"
 "        "
 msgstr ""
 "### Problem definition\n"
@@ -1907,9 +1908,9 @@ msgstr ""
 "At the first meeting, we described these elements using the three categories of the **Multi-Level"
 " Perspective (MLP)**:\n"
 "\n"
-"- :earth_africa: **Landscape** → macro level: external context and long-term factors\n"
-"- :brick: **Regimes** → intermediate level: established structures, rules and practices\n"
-"- :arrow_heading_up: **Niches** → micro level: innovation and experimentation"
+"- :material/public: **Landscape** → macro level: external context and long-term factors\n"
+"- :material/account_balance: **Regimes** → intermediate level: established structures, rules and practices\n"
+"- :material/lightbulb: **Niches** → micro level: innovation and experimentation"
 
 msgid ""
 "\n"
@@ -2069,8 +2070,8 @@ msgstr ""
 msgid "Immagine non trovata: `{v0}`"
 msgstr "Image not found: `{v0}`"
 
-msgid ":brick: La struttura"
-msgstr ":brick: Structure"
+msgid "La struttura"
+msgstr "Structure"
 
 msgid ""
 "\n"
@@ -2099,8 +2100,8 @@ msgstr ""
 " vehicle fleet by powertrain. **Flows** include installations, replacements, construction, "
 "demolition and decommissioning."
 
-msgid ":repeat: I feedback loop"
-msgstr ":repeat: Feedback loops"
+msgid "I feedback loop"
+msgstr "Feedback loops"
 
 msgid ""
 "\n"
@@ -2135,8 +2136,8 @@ msgid ""
 "dinamico."
 msgstr "Functional model architecture: four main components forming a single dynamic system."
 
-msgid "**:material/layers: Struttura ibrida**"
-msgstr "**:material/layers: Hybrid structure**"
+msgid "Struttura ibrida"
+msgstr "Hybrid structure"
 
 msgid ""
 "Rappresentazione *bottom-up* del residenziale tramite **archetipi edilizi**, aggregata *top-down*"
@@ -2147,8 +2148,8 @@ msgstr ""
 "aggregated *top-down* into demand, generation, costs and emissions; prices and grid costs then "
 "feed back into decisions."
 
-msgid "**:timer_clock: Risoluzione temporale**"
-msgstr "**:timer_clock: Time resolution**"
+msgid "Risoluzione temporale"
+msgstr "Time resolution"
 
 msgid ""
 "Orizzonte **2011-2050** con passo **annuale**, coerente con i cicli di sostituzione e "
@@ -2157,8 +2158,8 @@ msgstr ""
 "**2011–2050** horizon with an **annual** time step, consistent with replacement and investment "
 "cycles. Only the electricity balance uses **hourly profiles** for representative days."
 
-msgid "**:material/map: Risoluzione spaziale**"
-msgstr "**:material/map: Spatial resolution**"
+msgid "Risoluzione spaziale"
+msgstr "Spatial resolution"
 
 msgid ""
 "**Otto distretti** ticinesi per le caratteristiche territoriali, più il livello **cantonale** per"
@@ -2174,8 +2175,8 @@ msgstr ""
 "Results of the first workshop analysis. Numbers inside the circles indicate how often each "
 "element was mentioned."
 
-msgid "**:material/arrow_right_alt: Come si legge una freccia**"
-msgstr "**:material/arrow_right_alt: Reading an arrow**"
+msgid "Come si legge una freccia"
+msgstr "Reading an arrow"
 
 msgid ""
 "\n"
@@ -2190,8 +2191,8 @@ msgstr ""
 "- :blue-badge[**−**] they move **in opposite directions**: if the first increases, the second "
 "decreases"
 
-msgid "**:material/loop: Come si legge un loop**"
-msgstr "**:material/loop: Reading a loop**"
+msgid "Come si legge un loop"
+msgstr "Reading a loop"
 
 msgid ""
 "\n"
@@ -2223,8 +2224,8 @@ msgstr ""
 "implementation of these relationships, not from the presence of any individual loop in the "
 "diagram."
 
-msgid "**:material/groups: Diffusione sociale e limiti fisici**"
-msgstr "**:material/groups: Social diffusion and physical limits**"
+msgid "Diffusione sociale e limiti fisici"
+msgstr "Social diffusion and physical limits"
 
 msgid ""
 "\n"
@@ -2256,8 +2257,8 @@ msgstr ""
 "Together, these mechanisms produce typical **S-shaped curves**: a slow start, acceleration and a "
 "final slowdown."
 
-msgid "**:material/bolt: Prezzo dell'elettricità**"
-msgstr "**:material/bolt: Electricity price**"
+msgid "Prezzo dell'elettricità"
+msgstr "Electricity price"
 
 msgid ""
 "\n"
@@ -2286,8 +2287,8 @@ msgstr ""
 ":loop-r[R9] **Renovation.** Lower energy needs mean less demand and higher unit prices, "
 "increasing the savings available from insulating the building envelope."
 
-msgid "**:material/electrical_services: Costi di adeguamento della rete**"
-msgstr "**:material/electrical_services: Grid reinforcement costs**"
+msgid "Costi di adeguamento della rete"
+msgstr "Grid reinforcement costs"
 
 msgid ""
 "\n"
@@ -2307,8 +2308,8 @@ msgstr ""
 ":loop-b[B3] :loop-b[B5] **Heat pumps and electric vehicles.** The same reinforcement and price "
 "increase have the opposite effect here: electricity is an **operating cost**, so adoption slows."
 
-msgid "**:material/account_balance: Politiche e loro finanziamento**"
-msgstr "**:material/account_balance: Policies and their funding**"
+msgid "Politiche e loro finanziamento"
+msgstr "Policies and their funding"
 
 msgid ""
 "\n"
@@ -2438,8 +2439,8 @@ msgid ""
 "            "
 msgstr "The residential sector is the main source of consumption. Buildings are classified into **archetypes** (type, PV, heating technology and efficiency). The map shows an example for the municipality of Massagno."
 
-msgid "**:material/tune: Cosa si stima**"
-msgstr "**:material/tune: What is estimated**"
+msgid "Cosa si stima"
+msgstr "What is estimated"
 
 msgid ""
 "Si cambiano alcuni parametri del modello, quelli che descrivono come le persone scelgono, finché "
@@ -2450,8 +2451,8 @@ msgstr ""
 "adoptions **reproduce the historical data** available for each technology. Technical and economic"
 " parameters remain fixed."
 
-msgid "**:material/database: Contro quali dati**"
-msgstr "**:material/database: Data used for comparison**"
+msgid "Contro quali dati"
+msgstr "Data used for comparison"
 
 msgid ""
 "Le serie annuali osservate di adozione: fotovoltaico, pompe di calore, accumulatori, sostituzioni"
@@ -4024,8 +4025,8 @@ msgstr "Message could not be sent. Try again later."
 msgid "Contatti e segnalazioni"
 msgstr "Contact and feedback"
 
-msgid "#### :material/code: Codice sorgente"
-msgstr "#### :material/code: Source code"
+msgid "Codice sorgente"
+msgstr "Source code"
 
 msgid "Consulta il codice di SEneCa, le istruzioni per eseguire il modello e le versioni pubblicate."
 msgstr "Browse the SEneCa source code, instructions for running the model and published releases."
@@ -4128,3 +4129,138 @@ msgstr "Comparison with the baseline"
 
 msgid "Calibrazione"
 msgstr "Calibration"
+
+msgid "Tabella"
+msgstr "Table"
+
+msgid "Confronta gli effetti delle politiche pubbliche sulla produzione e sui consumi di energia, sulle emissioni e sui costi per le famiglie."
+msgstr "Compare how public policies affect energy production and use, emissions and household costs."
+
+msgid "Produzione fotovoltaica"
+msgstr "Solar power generation"
+
+msgid "Consumi per il riscaldamento"
+msgstr "Energy use for heating"
+
+msgid "Incentivi più alti"
+msgstr "Higher incentives"
+
+msgid "Incentivi più bassi"
+msgstr "Lower incentives"
+
+msgid "GWh all’anno"
+msgstr "GWh per year"
+
+msgid "kWh/m² all’anno"
+msgstr "kWh/m² per year"
+
+msgid "Scegli un ambito"
+msgstr "Choose a topic"
+
+msgid "Contesto e finanziamenti"
+msgstr "Context and funding"
+
+msgid "Il progetto SURE è coordinato dal Paul Scherrer Institut e finanziato dall’Ufficio federale dell’energia (UFE) attraverso il programma SWEET (contratto n. SI/502266-01)."
+msgstr "The Paul Scherrer Institute coordinates SURE. The Swiss Federal Office of Energy (SFOE) funds it through the SWEET programme (contract no. SI/502266-01)."
+
+msgid "Lo sviluppo di SEneCa ha beneficiato anche del sostegno della Fondazione Aldo e Cele Daccò attraverso il finanziamento dell’Area strategica transdisciplinare [LowCarbon](https://www.supsi.ch/tlcs) della SUPSI."
+msgstr "The Aldo e Cele Daccò Foundation also supported the development of SEneCa through its funding of SUPSI’s [LowCarbon](https://www.supsi.ch/tlcs) transdisciplinary strategic area."
+
+msgid "Dati delle simulazioni"
+msgstr "Simulation data"
+
+msgid "pubblicati il 15 novembre 2026"
+msgstr "published on 15 November 2026"
+
+msgid "Calibrazione del modello dell’11 novembre 2026"
+msgstr "Model calibrated on 11 November 2026"
+
+msgid "Anno simulato"
+msgstr "Simulation year"
+
+msgid "Metti in pausa l’alternanza"
+msgstr "Pause chart rotation"
+
+msgid "Riprendi l’alternanza"
+msgstr "Resume chart rotation"
+
+msgid "Mostra la produzione fotovoltaica"
+msgstr "Show solar power generation"
+
+msgid "Mostra i consumi per il riscaldamento"
+msgstr "Show energy use for heating"
+
+msgid "Produzione solare, accumulo e autoconsumo."
+msgstr "Solar generation, storage and self-consumption."
+
+msgid "Effetti dei risanamenti sui consumi e sulle emissioni."
+msgstr "How renovations affect energy use and emissions."
+
+msgid "Quota di auto elettriche ed emissioni di CO₂."
+msgstr "Share of electric cars and CO₂ emissions."
+
+msgid "Produzione locale e importazioni ora per ora."
+msgstr "Local generation and imports by hour."
+
+msgid "Passo {current} di {total}"
+msgstr "Step {current} of {total}"
+
+msgid "Torna all’inizio"
+msgstr "Back to start"
+
+msgid "La mappa del primo workshop"
+msgstr "Map from the first workshop"
+
+msgid "La mappa delle relazioni e dei cicli di retroazione"
+msgstr "Map of causal relationships and feedback loops"
+
+msgid "Produzione elettrica per fonte"
+msgstr "Electricity generation by source"
+
+msgid "Fotovoltaico per distretto e tipo di edificio"
+msgstr "Solar installations by district and building type"
+
+msgid "Consumi di energia e di elettricità"
+msgstr "Energy and electricity consumption"
+
+msgid "La mappa degli edifici di Massagno"
+msgstr "Map of buildings in Massagno"
+
+msgid "Come si stimano i parametri"
+msgstr "How parameters are estimated"
+
+msgid "SEneCa è un modello di simulazione del sistema energetico cantonale sviluppato dalla SUPSI mediante l’approccio **System Dynamics (SD)**. La sua realizzazione ha coinvolto gli attori del settore energetico ticinese attraverso un percorso partecipativo articolato in otto workshop, tra il 2022 e il 2026."
+msgstr "SEneCa is a simulation model of Ticino’s energy system, developed by SUPSI using **System Dynamics (SD)**. Stakeholders from Ticino’s energy sector contributed to its development through eight workshops held between 2022 and 2026."
+
+msgid "Percorso partecipativo"
+msgstr "Participatory process"
+
+msgid "Sviluppo del modello"
+msgstr "Model development"
+
+msgid "Il percorso partecipativo"
+msgstr "The participatory process"
+
+msgid "Nel corso degli incontri, rappresentanti dell’amministrazione cantonale, del settore energetico e del Gran Consiglio ticinese hanno contribuito a delineare il sistema energetico cantonale, a individuare le questioni di interesse per la politica energetica e a definire le priorità di analisi. Con il progressivo sviluppo del modello, il confronto si è esteso alle ipotesi di modellizzazione, all’interpretazione dei risultati e alle possibili applicazioni dello strumento."
+msgstr "During the workshops, representatives of the cantonal administration, the energy sector and Ticino’s Grand Council helped map the cantonal energy system, identify key energy policy questions and set priorities for analysis. As the model took shape, discussions expanded to cover modelling assumptions, the interpretation of results and potential uses of the tool."
+
+msgid "Il gruppo di ricerca ha tradotto le indicazioni emerse in una rappresentazione quantitativa del sistema energetico ticinese, tenendo conto della disponibilità dei dati, della scala di analisi e dei limiti dell’approccio metodologico adottato."
+msgstr "The research team drew on these contributions to develop a quantitative representation of Ticino’s energy system, taking into account the available data, the scale of the analysis and the limitations of the chosen method."
+
+msgid "Come sono state definite le priorità di analisi?"
+msgstr "How were the priorities for analysis set?"
+
+msgid "A partire dalle indicazioni raccolte nei primi cinque workshop, il gruppo di ricerca ha formulato 24 possibili analisi, riguardanti sia misure di politica energetica sia fattori esterni che possono influenzare la transizione energetica cantonale."
+msgstr "Drawing on the first five workshops, the research team proposed 24 analyses covering both energy policy measures and external factors that could influence the canton’s energy transition."
+
+msgid "Nel corso del sesto workshop, i partecipanti hanno valutato individualmente la priorità di ciascuna proposta e ne hanno aggiunte altre due. Il grafico riporta le valutazioni espresse dai partecipanti."
+msgstr "At the sixth workshop, participants individually rated the priority of each proposal and added two more. The chart shows their ratings."
+
+msgid "Priorità delle analisi, sesto workshop, novembre 2024."
+msgstr "Priorities for analysis, sixth workshop, November 2024."
+
+msgid "Le priorità emerse hanno orientato le successive attività di sviluppo del modello. La possibilità di rappresentare le singole proposte è dipesa anche dalla disponibilità dei dati, dalle caratteristiche del modello e dalle risorse a disposizione."
+msgstr "The priorities identified in the workshop guided the next stages of model development. Whether each proposal could be represented also depended on the available data, the characteristics of the model and the resources available."
+
+msgid "Consulta la documentazione online"
+msgstr "Read the documentation online"

@@ -1,0 +1,221 @@
+<div class="seneca-rotation">
+  <div class="seneca-chart-head">
+    <div class="seneca-headings" aria-live="off" aria-atomic="true"></div>
+    <button type="button" class="seneca-toggle"></button>
+    <button type="button" class="seneca-next"></button>
+  </div>
+  <div class="seneca-trend">
+    <input type="range" step="1">
+    <div class="seneca-readout" aria-hidden="true" hidden></div>
+  </div>
+</div>
+<script>
+(() => {
+  // Both charts share the year cursor and legend. No Streamlit reruns.
+  const data = /*series*/;
+  const root = document.currentScript.parentElement.querySelector('.seneca-rotation');
+  const headings = root.querySelector('.seneca-headings');
+  const toggle = root.querySelector('.seneca-toggle');
+  const next = root.querySelector('.seneca-next');
+  const plot = root.querySelector('.seneca-trend');
+  const slider = plot.querySelector('input');
+  const readout = plot.querySelector('.seneca-readout');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const delay = 8000;
+  let playing = !reduced.matches, hovering = false, visible = false, timer;
+  let index = 0;
+  let chart = data.charts[index];
+  const last = chart.series.base.length - 1;
+  const dash = {high:'6 4', base:'none', low:'1 4'};
+  root.lang = data.lang;
+  for (const item of data.charts) {
+    item.format = new Intl.NumberFormat(data.lang + '-CH', {maximumFractionDigits:item.decimals});
+    item.heading = document.createElement('div');
+    const title = document.createElement('h2');
+    title.textContent = item.title;
+    const unit = document.createElement('small');
+    unit.textContent = item.unit;
+    item.heading.append(title,unit);
+    headings.append(item.heading);
+  }
+  slider.min = data.start;
+  slider.max = data.start + last;
+  slider.value = slider.max;
+
+  function add(parent, tag, attrs, label) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name,value] of Object.entries(attrs)) node.setAttribute(name,value);
+    if (label !== undefined) node.textContent = label;
+    parent.append(node);
+    return node;
+  }
+
+  // Streamlit strips inline SVG from the HTML template.
+  const icon = {viewBox:'0 0 20 20', 'aria-hidden':true};
+  const playback = add(toggle, 'svg', icon);
+  add(playback,'path',{class:'seneca-pause',d:'M6.5 4.5v11m7-11v11',fill:'none',
+    stroke:'currentColor','stroke-width':2.7,'stroke-linecap':'round'});
+  add(playback,'path',{class:'seneca-play',d:'M5.5 3.4L16.5 10 5.5 16.6Z',fill:'currentColor'});
+  add(add(next,'svg',icon),'path',{d:'M7 4.5 12.5 10 7 15.5',fill:'none',
+    stroke:'currentColor','stroke-width':2.1,'stroke-linecap':'round','stroke-linejoin':'round'});
+  const svg = add(plot, 'svg', {'aria-hidden':true});
+  const axis = add(svg, 'g', {});
+  const active = add(svg, 'g', {});
+  const left = 40;
+  let right, bottom;
+  const x = i => left + (right - left) * i / last;
+  function y(n) {
+    const [min, max] = chart.domain;
+    return bottom - (bottom - 12) * (n - min) / (max - min);
+  }
+
+  function showYear() {
+    const i = slider.valueAsNumber - data.start;
+    const xx = x(i);
+    active.replaceChildren();
+    readout.replaceChildren();
+    const year = document.createElement('strong');
+    year.textContent = slider.value;
+    readout.append(year);
+    readout.classList.toggle('on-left', i > last / 2);
+    if (!readout.hidden) {
+      add(active, 'line', {x1:xx,x2:xx,y1:12,y2:bottom,stroke:'#94a3b8'});
+    }
+    const values = [];
+    for (const [key,label] of Object.entries(data.labels)) {
+      const value = chart.series[key][i];
+      const row = document.createElement('span');
+      row.className = 'seneca-' + key;
+      const number = document.createElement('b');
+      number.textContent = chart.format.format(value);
+      row.append(label, number);
+      readout.append(row);
+      values.push(label + ' ' + number.textContent);
+      add(active,'circle',{cx:xx,cy:y(value),r:key==='base'?3.8:3.1,
+        fill:'var(--'+key+')',stroke:'white','stroke-width':1.3});
+    }
+    slider.setAttribute('aria-valuetext', [slider.value, chart.unit, ...values].join(', '));
+  }
+
+  function draw() {
+    right = svg.clientWidth - 18;
+    bottom = svg.clientHeight - 25;
+    if (right <= left || bottom <= 12) return;
+    axis.replaceChildren();
+    for (const n of chart.ticks) {
+      add(axis,'line',{x1:left,x2:right,y1:y(n),y2:y(n),stroke:'#dce3ed'});
+      add(axis,'text',{x:left-7,y:y(n)+4,'text-anchor':'end'},chart.format.format(n));
+    }
+    for (let i=0; i<=last; i++) {
+      const year = data.start + i;
+      if (i === 0 || i === last || year % 10 === 0) {
+        add(axis,'text',{x:x(i),y:bottom+19,'text-anchor':'middle'},year);
+      }
+    }
+    const points = key => chart.series[key].map((v,i) => x(i) + ',' + y(v));
+    add(axis,'polygon',{points:points('high').concat(points('low').reverse()).join(' '),
+      fill:'var(--base)','fill-opacity':.15});
+    for (const key of ['low','high','base']) {
+      add(axis,'polyline',{points:points(key).join(' '),fill:'none',stroke:'var(--'+key+')',
+        'stroke-dasharray':dash[key],'stroke-width':key==='base'?2.8:2,
+        'stroke-linejoin':'round','stroke-linecap':'round'});
+    }
+    showYear();
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (playing && visible && !document.hidden && !hovering && document.activeElement !== slider) {
+      timer = setTimeout(() => { if (root.isConnected) advance(); }, delay);
+    }
+  }
+  function labelButton(button, text) {
+    button.title = text;
+    button.setAttribute('aria-label', text);
+  }
+  function setPlaying(enabled) {
+    playing = enabled;
+    toggle.dataset.playing = String(playing);
+    labelButton(toggle, playing ? data.pause : data.play);
+    headings.setAttribute('aria-live', playing ? 'off' : 'polite');
+    schedule();
+  }
+  function render() {
+    for (const item of data.charts) item.heading.setAttribute('aria-hidden', item !== chart);
+    labelButton(next, data.charts[(index + 1) % data.charts.length].show);
+    slider.setAttribute('aria-label', chart.title + ' · ' + data.year);
+    slider.value = slider.max;
+    readout.hidden = true;
+    draw();
+  }
+  function advance() {
+    index = (index + 1) % data.charts.length;
+    chart = data.charts[index];
+    render();
+    if (!reduced.matches) {
+      for (const el of [headings, plot]) {
+        el.animate([{opacity:.08}, {opacity:1}], {duration:350, easing:'ease-out'});
+      }
+    }
+    schedule();
+  }
+  toggle.onclick = () => setPlaying(!playing);
+  next.onclick = () => { setPlaying(false); advance(); };
+  for (const button of [toggle, next]) {
+    button.onfocus = () => { if (button.matches(':focus-visible')) clearTimeout(timer); };
+    button.onblur = schedule;
+  }
+  // Reading temporarily suspends the timer. Manual selection stays put until play.
+  plot.onpointerenter = event => {
+    if (event.pointerType === 'mouse') { hovering = true; schedule(); }
+  };
+  plot.onpointerleave = event => {
+    if (event.pointerType === 'mouse') { hovering = false; schedule(); }
+  };
+  function inspect() {
+    readout.hidden = false;
+    showYear();
+  }
+  function reset() {
+    slider.value = slider.max;
+    readout.hidden = true;
+    showYear();
+  }
+  slider.onfocus = () => { schedule(); inspect(); };
+  slider.oninput = () => {
+    // Touch input can fire before focus, followed immediately by pointerleave.
+    if (document.activeElement !== slider) slider.focus({preventScroll:true});
+    inspect();
+  };
+  slider.onblur = () => { reset(); schedule(); };
+  slider.onkeydown = event => { if (event.key === 'Escape') reset(); };
+  slider.onpointermove = event => {
+    if (event.pointerType !== 'mouse' || event.buttons || document.activeElement === slider) return;
+    const px = event.clientX - plot.getBoundingClientRect().left;
+    slider.value = data.start + Math.round(last * (px - left) / (right - left));
+    inspect();
+  };
+  slider.onpointerleave = event => {
+    if (event.pointerType === 'mouse' && document.activeElement !== slider) reset();
+  };
+  const events = new AbortController();
+  const viewport = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    schedule();
+  });
+  const size = new ResizeObserver(() => {
+    if (root.isConnected) return draw();
+    // Streamlit can replace the entire Home on a language change or navigation.
+    clearTimeout(timer);
+    events.abort();
+    viewport.disconnect();
+    size.disconnect();
+  });
+  document.addEventListener('visibilitychange', schedule, {signal:events.signal});
+  reduced.addEventListener('change', () => { if (reduced.matches) setPlaying(false); }, {signal:events.signal});
+  setPlaying(playing);
+  render();
+  viewport.observe(root);
+  size.observe(plot);
+})();
+</script>
