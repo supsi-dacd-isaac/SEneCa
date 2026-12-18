@@ -1,0 +1,228 @@
+# Methodological foundations and overall architecture {#sec-fondamenti-metodologici-e-architettura-generale}
+
+## Methodological approach {#sec-approccio}
+
+### System Dynamics {#sec-sd}
+
+The SEneCa model uses System Dynamics (SD), a simulation method for analysing how complex systems with stocks, delays, non-linearities and feedback mechanisms behave over time [@forrester_industrial_1997; @richardson_reflections_2011; @sterman_system_2002]. This approach explains the evolution of a system through the causal structure linking its components. Treating events as independent would miss these links. Observed behaviour emerges from interactions between the system's accumulated states, the flows that change them and the information actors use to make decisions.
+
+Four main types of elements form the quantitative structure of an SD model.
+
+- Stocks represent quantities accumulated over time.
+- Flows increase or decrease stocks.
+- Auxiliary variables represent technical, economic, behavioural or institutional relationships.
+- Parameters and exogenous variables follow paths specified outside the endogenous structure of the model.
+
+In general, the evolution of a stock $S$ can be expressed as
+
+$$
+S(t)=S(t_0) + \int_{t_0}^t[I(\tau)-O(\tau)]d\tau
+$$ {#eq-c2-1}
+
+where $I$ and $O$ represent inflows and outflows respectively. Examples of stocks in SEneCa include the number of buildings with a given technology configuration and the vehicle fleet by powertrain. Installations, replacements, construction, demolition and retirements are examples of flows that change these stocks.
+
+Feedback loops are central to this approach. They are causal chains through which an initial change produces effects that feed back into the original variable. Feedback can take two forms.
+
+- Reinforcing feedback amplifies an initial change.
+- Balancing feedback counteracts the change and tends to stabilise the system.
+
+The peer effect illustrates reinforcing feedback. As a technology spreads, it becomes more visible and socially accepted, encouraging further adoption. An example of balancing feedback is the gradual decline in the number of buildings still eligible for PV installation or replacement of a particular technology. The causal diagrams in Section [-@sec-diagramma-causale] illustrate the main feedback mechanisms in qualitative terms.
+
+SD is particularly well suited to studying energy transitions because they depend on processes that unfold over different timescales and exhibit strong path dependence. Buildings, heating systems, vehicles and energy infrastructure have relatively long service lives. Investment decisions occur only at certain times, and the effects of a policy may be delayed. Technology adoption also changes prices, energy demand, infrastructure costs and the availability of public resources, influencing subsequent decisions [@hafner_building_2024].
+
+The model does not assume that households, electricity utilities and public authorities know in advance how the entire system will evolve. Decisions depend on conditions observed or perceived at the time, including current prices, technology costs, available incentives, existing adoption levels and regulations in force. For the main decentralised technologies, the model combines economic, technical, social and behavioural attributes into a perceived utility, then converts it into a choice probability. This formulation represents bounded rationality in aggregate. Actors respond to incentives and system conditions without complete information or perfect foresight and may not choose the economically optimal alternative [@li_actors_2017; @li_review_2015].
+
+This distinguishes the model from optimisation models. An optimisation model seeks the configuration that minimises or maximises an objective function subject to constraints and may assume perfect foresight, depending on its formulation. SEneCa simulates the behaviour arising from specified decision rules and causal relationships without automatically identifying an optimal configuration. Alternative policies are assessed by comparing the resulting scenarios, with no assumption that the system or individual actors converge on a global optimum. This approach reveals direct policy effects as well as indirect and potentially unexpected consequences.
+
+### Hybrid structure of the model {#sec-hybrid-model}
+
+The model combines bottom-up and top-down approaches. Here “hybrid” refers to integrating a disaggregated representation of actors and technologies with aggregate system dynamics in a single framework [@ghersi_hybrid_2015]. It does not imply coupling independent software models. Integration addresses limitations that arise when the approaches are applied separately. Bottom-up models can represent technical, geographical and behavioural differences in detail but often treat prices, policies and general system conditions as exogenous. Top-down models can represent aggregate feedback, delays and macroeconomic or institutional relationships but tend to reduce the diversity of buildings and actors to a few average configurations [@connolly_review_2010]. SEneCa combines the strengths of both levels.
+
+**Bottom-up representation.**
+
+Residential archetypes group buildings with similar technical, geographical and technological characteristics. Adoption decisions are calculated at this level of aggregation and transfer shares of the stock between configurations. The model does not simulate stochastic decisions by individual buildings. Section [-@sec-archetipi] details the archetype definitions, classification dimensions and stock structure.
+
+**Top-down representation**
+
+The effects of disaggregated decisions are combined to calculate key system variables, including electricity demand, final consumption by energy carrier, PV generation, greenhouse gas emissions, energy costs, demand served by the grid, distribution costs, final electricity prices and resources available for incentives and other support instruments. The top-down level also includes modules for centralised electricity generation, supply and demand balancing, electricity utilities and public authorities. These processes depend on the combined effects of decentralised decisions and cannot be attributed to a single building archetype.
+
+#### Linking the two levels {#sec-collegamento-livelli .unnumbered}
+
+The bottom-up and top-down levels interact in both directions
+
+$$
+\text{disaggregated decisions}
+\;\longrightarrow\;
+\text{aggregate results}
+\;\longrightarrow\;
+\text{new decision conditions}.
+$$
+
+For example, PV adoption across archetypes reduces grid purchases through self-consumption. Lower demand served by the grid can increase distribution costs per unit if a substantial share of grid costs remains fixed. The resulting increase in electricity prices changes the economic attractiveness of PV and heat pumps in subsequent decisions. The hybrid structure therefore captures three aspects simultaneously.
+
+1. Differences in technology choices
+2. Their aggregate effects on demand, generation, costs and emissions
+3. Feedback from the energy system and institutions into future decisions
+
+Integrating archetypes, discrete choice models and aggregate feedback thus links decentralised technology decisions to changes in key system variables. Conversely, it captures how prices, infrastructure costs and policy instruments influence subsequent decisions.
+
+### Temporal and spatial resolution {#sec-risoluzione}
+
+#### Time horizon and resolution {#sec-risoluzione-temporale .unnumbered}
+
+The current model version simulates the period from 2011 to 2050. The 2011–2025 period is used to compare simulated behaviour with historical data and calibrate adoption dynamics. The last available year varies by observed series. Residential and non-residential PV and heat pump adoptions are calibrated through 2025. For other technologies calibration ends in the last year with complete data (see Chapter [-@sec-calibrazione] for the periods by module). From 2026, policy levers take their scenario values, and the period 2026–2050 is used to explore future scenarios. The end year of 2050 aligns with Swiss climate and energy objectives and the main long-term federal scenarios.
+
+The model uses an annual time step. Each year it updates
+
+- building and technology stocks
+- replacements of systems reaching the end of their service lives
+- new installations
+- renovations
+- the vehicle fleet
+- generation capacity
+- energy consumption
+- emissions
+- prices
+- infrastructure costs
+- revenue and expenditure associated with policy instruments.
+
+Annual resolution suits the model's main purpose of analysing technology diffusion and structural change over several decades. Decisions generally follow replacement, investment and policy review cycles lasting a year or more. Finer resolution would greatly increase the number of variables and computational cost without necessarily improving the representation of the adoption decisions at the heart of the analysis.
+
+#### Demand and generation profiles within the year {#sec-profili-annuali .unnumbered}
+
+Stocks are simulated annually, but the electricity module uses representative time profiles to distribute demand and generation within each year. Annual consumption by sector and end use is assigned to normalised load profiles. Similarly, generation from sources such as PV, wind, run-of-river and other hydropower is distributed using profiles consistent with each source's characteristics. In general, demand for a sector or end use in hour $h$ is calculated as
+
+$$
+D_{u,m,h,t} = D^{\mathrm{ann}}_{u,t} \cdot \phi^{D}_{u,m,h}
+$$ {#eq-c2-2}
+
+where $D^{\mathrm{ann}}_{u,t}$ is annual demand for end use $u$ in year $t$ and $\phi^{D}_{u,m,h}$ is the normalised demand profile defined for a typical day in each month. Each typical day represents $365/12$ days. The sum of the profile over all months and hours, weighted accordingly, equals one. Generation uses a similar formulation
+
+$$
+G_{k,m,h,t} = G^{\mathrm{ann}}_{k,t} \cdot \phi^{G}_{k,m,h}
+$$ {#eq-c2-3}
+
+where $G^{\mathrm{ann}}_{k,t}$ is annual generation from technology $k$ and $\phi^{G}_{k,m,h}$ its normalised profile, with the same monthly and hourly structure. Hourly results are then aggregated and used in the annual dynamics. The model therefore simulates the transition at annual resolution with a representative electricity balance calculation. It does not model unit commitment, power flows or electricity markets in detail.
+
+#### Geographical scope and spatial resolution {#sec-risoluzione-spaziale .unnumbered}
+
+The model covers the Canton of Ticino. Its main subdivisions are the eight districts of Bellinzona, Blenio, Leventina, Locarno, Lugano, Mendrisio, Riviera and Vallemaggia. The district scale captures important geographical differences while keeping computation manageable. Characteristics that can vary by district include
+
+- the composition of the building stock
+- the distribution of heating system types
+- building energy classes
+- PV potential
+- the share of primary and secondary residences
+- vehicle uptake.
+
+Variables are not all represented at the same scale. The model combines three geographical and institutional levels.
+
+1. The district level covers local characteristics and some demand and adoption dynamics.
+2. The cantonal level covers the overall energy balance, centralised generation, the grid and policies under cantonal authority.
+3. The federal level covers national instruments, their parameters and some external conditions.
+
+District quantities are aggregated to obtain cantonal results. Conversely, variables defined at cantonal or federal level are applied to archetypes or districts according to specific model rules. District resolution does not imply explicit modelling of network topology. The model does not simulate individual power lines, substations, gas pipelines or district heating networks. Infrastructure availability is represented through indicators, shares of eligible buildings or aggregate costs.
+
+## Overall model architecture {#sec-architettura}
+
+### Overview of the modules {#sec-panoramica-moduli}
+
+Figure [-@fig-model-architecture] gives a simplified functional view of SEneCa's architecture. Chapter [-@sec-descrizione-moduli] details the individual causal relationships and equations omitted from this overview. The figure shows the main components, their functions and the information exchanged between demand sectors, the electricity supply system, utilities and public authorities.
+
+The architecture has four main components covering demand and technology adoption, energy supply and the electricity balance, electricity utilities and distribution networks, and public authorities and policies. Shown separately for clarity, they form a single dynamic system in which technology decisions change consumption and production, while prices, infrastructure costs and policies influence subsequent decisions. This approach links choices across sectors to aggregate outcomes such as electricity demand, fuel consumption, decentralised generation and import requirements.
+
+![Functional architecture of SEneCa. The main modules fall into four groups covering demand and technology adoption, energy supply and the electricity balance, electricity utilities and distribution networks, and public authorities and policies.](figures/model-architecture.png){#fig-model-architecture width="100%"}
+
+#### Demand and technology adoption {#sec-domanda-tecnologie .unnumbered}
+
+The first component covers the sectors that determine cantonal energy demand and, where modelled endogenously, the evolution of technology stocks. It comprises three modules covering residential buildings, transport, and industry and services. The residential sector is the most disaggregated part of the model. Its building archetypes capture four main processes.
+
+- Changes in building stock through construction and demolition
+- Heating system replacement
+- Energy renovation of the building envelope
+- Adoption of PV systems, batteries and individual or collective self-consumption arrangements
+
+Heating, renovation and PV decisions are interdependent. Renovation changes a building's heat demand and therefore heating system operating costs and sizing. A heat pump increases electricity demand and may improve the economics of PV. The availability of decentralised generation and storage influences self-consumption and grid purchases. The model integrates these decisions within a common framework and captures their aggregate effects on consumption, emissions and prices.
+
+The transport module represents changes in the vehicle fleet and choices among different powertrain technologies. The mix of new registrations depends on the perceived utility of available alternatives and their inclusion in consumers' consideration sets. Different fleet configurations determine fuel demand, electricity demand for charging and associated emissions.
+
+The industry and services module covers electricity and heat demand in the other main consumption sectors. Compared with residential buildings and transport, these sectors depend mainly on exogenous trajectories and assumptions, supplemented where appropriate by assumptions about the electrification of heat uses. The cantonal model thus distinguishes sectors with explicit technology decisions from those included primarily to complete the energy balance. All three modules contribute to total energy demand. PV and batteries also determine the share of demand met through self-consumption and the amount of electricity fed into the grid.
+
+#### Electricity supply and balance {#sec-offerta .unnumbered}
+
+The second component integrates electricity generation with demand from the different sectors. It distinguishes decentralised generation, centralised generation, and the electricity balance and dispatch. Decentralised generation includes electricity from distributed PV systems. End-user modules calculate adoption of these systems. The supply module quantifies generation, self-consumption and any electricity fed into the grid. This separates the decision to install a technology from the energy contribution of the installed capacity.
+
+Centralised generation represents the plants and sources used to meet cantonal demand in aggregate. The module covers the main technologies relevant to Ticino, including storage hydropower, run-of-river, pumped storage, wind, waste-to-energy and other sources or stakes in external facilities within the model's scope. Exogenous assumptions determine the capacity and generation of some technologies. For PV, developments may depend on endogenous adoption dynamics.
+
+The electricity balance and dispatch module compares demand with available generation. Representative time profiles distribute annual consumption and generation by technology to assess how supply and demand match within the year. The module uses available technologies, generation profiles and marginal costs to determine each source's contribution and the use of pumping, imports and exports.
+
+Imports cover electricity consumed in Ticino but generated outside the capacity attributed to the canton. Exports are surpluses that cannot be used locally or stored. Comparing cantonal generation with consumption yields energy self-sufficiency indicators, which can be calculated annually or with seasonal variability taken into account.
+
+#### Electricity utilities and distribution networks {#sec-utility .unnumbered}
+
+This module represents in aggregate the operators responsible for electricity supply and grid management. It links changes in the electricity system with the economic conditions perceived by end users. The electricity balance helps determine the energy component of the electricity price. Other components cover transmission, distribution, taxation and energy policy funding. The model also captures additional grid reinforcement costs associated with growth in PV generation, heat pumps and electric mobility.
+
+The distribution component depends on both the utility's total costs and the volume of energy supplied through the grid. Changes in demand and self-consumption can therefore alter distribution costs per unit. The resulting price and grid costs feed back into demand modules, influencing the economic attractiveness of PV, heat pumps, electric vehicles and other technologies. Federal applications of the model use the same logic to link technology adoption, demand served, infrastructure reinforcement and final electricity prices. Aggregate costs and representative operators describe the grid.
+
+#### Public authorities and policies {#sec-autorita-pubbliche .unnumbered}
+
+This module represents the actions of federal and cantonal authorities. Public interventions directly influence decisions through
+
+- investment incentives
+- remuneration for electricity generated
+- energy taxes and levies
+- regulations and technology requirements.
+
+Policies are not treated solely as independent inputs. Where applicable, the model also includes the mechanisms used to fund them. PV incentives are linked to the surcharge on electricity consumption. Incentives for renewable heating and renovation depend on revenue from the CO$_2$ levy. Electricity demand, self-consumption and fossil fuel consumption therefore affect the funding base for policies. This creates a two-way link between public authorities and demand sectors. Incentives and regulations change the probability of adopting new technologies. Adoption in turn changes taxable consumption, incentive spending and revenue available to fund further measures.
+
+### Endogeneity in the model {#sec-natura-endogena}
+
+The degree of endogeneity varies by module. Internal dynamics determine some processes, such as residential technology adoption and vehicle fleet composition, while other quantities follow externally defined trajectories. In some cases both endogenous and exogenous variables contribute to the same result. Table [-@tbl-endogenous-exogenous] summarises how the model treats its main quantities. “Exogenous” means that the variable's evolution is specified externally, independently of model feedback. It need not be constant over time.
+
+| Quantity / process | Treatment | How it is determined |
+| ------------------------------------------ | ---------------- | ------------------------------------------ |
+| Residential building stock | Mixed | Endogenous transfers occur between archetypes. Construction and demolition depend on external assumptions. |
+| Heating system adoption | Endogenous | Service life triggers replacement, and a multinomial logit model determines the new technology. |
+| Residential PV adoption | Endogenous | A binary logit model determines installations from remaining potential, economic attractiveness and behavioural attributes. Half of each year's decisions lead to installations the following year. For 2011–2017, economic attractiveness reflects historical incentive schemes (federal RIC with an acceptance probability, one-off remuneration and cantonal RIC). |
+| RCP and RCPv | Mixed | Regulatory and geographical conditions define eligibility. Effects on PV adoption emerge endogenously. |
+| Battery adoption | Endogenous | A choice model determines installation, conditional on PV. |
+| Envelope renovation | Endogenous | The component replacement cycle triggers the decision, represented by a multinomial logit model. |
+| Vehicle fleet composition | Endogenous | New registrations are allocated among vehicle platforms based on perceived utility. |
+| Total vehicle fleet size | Exogenous | The net change in total stock follows an externally defined trajectory. |
+| Industry and services | Mixed | Non-thermal uses are largely exogenous. Electrification of heating is linked to residential heat pump adoption. |
+| Non-residential PV $>$ 30 kW | Endogenous | A binary logit model applied to the remaining potential determines orders based on economic attractiveness and peer effects. |
+| Non-residential PV $<$ 30 kW | Mixed | Added capacity is assumed proportional to residential capacity added in the same year. |
+| Non-residential battery adoption | Endogenous | The number of batteries equals new non-residential PV installations multiplied by the share of residential PV adoptions with a battery and an externally defined class factor. |
+| Hydropower generation | Exogenous | Capacity and generation follow external trajectories, including those associated with the reversion of concessions. |
+| Wind, waste-to-energy, nuclear and coal | Exogenous | Generation follows trajectories specified in the scenario. |
+| Imports and exports | Endogenous | These result from the balance between demand and available generation. |
+| Electricity dispatch | Endogenous | The merit order determines how much generation from each source is used. |
+| Retail electricity price | Mixed | Combines endogenous components such as energy and DSO charges with exogenous or partly endogenous components such as TSO charges and taxes. |
+| Grid upgrade costs | Endogenous | Costs depend on the uptake of PV, heat pumps and electric vehicles, using externally defined unit coefficients. |
+| CO$_2$ levy | Exogenous | The levy rate is a policy input. |
+| Incentives and public spending | Mixed | The scenario specifies unit amounts. Spending in Ticino depends on simulated adoptions and interventions. Federal PV spending in the rest of Switzerland is an external input from model simulations at different levels of federal support. |
+| Cantonal regulations | Exogenous | The scenario defines when requirements take effect and what they entail, changing the choice sets. |
+
+: Treatment of the main model quantities. “Endogenous” means that internal dynamics determine how a quantity evolves. “Exogenous” denotes an externally specified trajectory or parameter. “Mixed” processes combine both. {#tbl-endogenous-exogenous}
+
+### Causal loop diagram {#sec-diagramma-causale}
+
+Figure [-@fig-cld-overview] summarises the main causal relationships behind the model's endogenous behaviour. Figure [-@fig-model-architecture] describes how the modules are organised by function. The causal loop diagram (CLD) highlights how a change in one part of the system can feed back into the conditions that gave rise to it. It selects the feedback most relevant to interpreting simulated dynamics without depicting every variable and equation. The sign on each arrow indicates the direction of the causal relationship *ceteris paribus*. A positive sign indicates change in the same direction and a negative sign indicates change in the opposite direction. Reinforcing loops (R) tend to amplify an initial change, while balancing loops (B) tend to counteract or limit it. The R/B classification describes feedback polarity without judging the desirability of the effect.
+
+![Causal loop diagram of the main endogenous feedback mechanisms in SEneCa. Arrows indicate positive (+) or negative ($-$) causal relationships. R denotes reinforcing loops and B balancing loops. The diagram highlights interactions between the uptake of PV, heat pumps, electric vehicles, energy communities and renovation, demand from the grid, electricity prices, grid upgrade costs and policy instruments.](figures/cld-overview.png){#fig-cld-overview width="100%"}
+
+The first feedback mechanisms concern social diffusion. Loop R1 represents the PV peer effect. As more buildings have PV, the technology becomes more visible and familiar to potential adopters, increasing the share of buildings considering installation. This raises adoption probability, annual installations and ultimately the number of buildings with PV. The peer effect uses an installed base in which the weight of previous installations declines by 10% per year. It does not use the entire unweighted stock. Recent installations therefore count more, and each doubling of the installed base contributes the same increment of utility to adoption probability. Non-residential PV uses the same approach and decay rate. Loops R2 and R10 describe the same mechanism for heat pumps and electric vehicles respectively. Physical limits on diffusion counteract these reinforcing mechanisms. Loop B1 represents saturation of PV potential. Each new installation increases the stock of buildings with PV and reduces the number of buildings with suitable roofs that still lack PV and could adopt it. The shrinking pool of potential adopters slows further installations. Loop B2 describes the corresponding process for heat pumps. As more buildings are equipped, fewer remain available for a new installation, accounting for replacement cycles. These loops help generate typical S-shaped adoption trajectories, with a slow start, acceleration and subsequent slowdown near saturation.
+
+Loop B4 introduces another form of saturation associated with energy communities. By joining a community, buildings without their own system can access and self-consume locally generated electricity. Communities can therefore widen access to decentralised generation and, in some configurations, make larger installations more economically attractive. At the same time, buildings that benefit from community electricity without installing their own system may have less incentive to add rooftop PV later. Growth in community membership among buildings without PV thus reduces the pool of potential individual adopters and limits further uptake.
+
+A second family of feedback loops links technology adoption to electricity purchases from the grid and the final price. Loop R3 represents the mechanism commonly known as the utility death spiral. Greater PV adoption increases self-consumption and reduces the share of electricity purchased from the grid. As a substantial share of distribution costs is independent of the energy volume supplied, spreading these costs over lower demand can raise the DSO charge per unit and the final electricity price. Higher prices increase the value of self-consumed electricity and thus the economic utility of new PV installations, encouraging further adoption. The model calculates the DSO component as operator costs divided by demand served through the grid. Loops R4 and R11 represent the opposite effect of electrification. More heat pumps increase electricity demand served by the grid. With fixed costs unchanged, higher demand spreads them over a greater volume of energy and lowers the price component per unit. Lower prices increase the economic utility of heat pumps and encourage further installations, completing reinforcing loop R4. Loop R11 applies the same mechanism to electric vehicles. Growth in the EV fleet increases charging demand, potentially reducing grid costs per unit and making electric mobility more economically attractive.
+
+Wider adoption of PV, heat pumps and electric vehicles may require distribution grid upgrades. The model accounts separately for costs associated with each technology because they affect generation and consumption profiles differently. Loop R5 describes the effect of PV. More buildings with PV increase the need for upgrades, raising DSO costs and final electricity prices. Higher prices increase the value of self-consumption, making PV more attractive and reinforcing uptake. For technologies that consume electricity, the same price increase slows adoption. Loop B3 shows how greater heat pump uptake increases grid upgrade costs. The resulting rise in electricity prices lowers the perceived utility of heat pumps and slows installations. Loop B5 describes the corresponding mechanism for electric vehicles. The asymmetry between R5, B3 and B5 thus reflects the different roles of electricity prices. Higher prices increase operating costs for heat pumps and electric vehicles while increasing the savings from PV self-consumption.
+
+Loop R6 represents technical and economic complementarities between PV and heat pumps. A heat pump increases a building's electricity consumption and creates more opportunities to use PV electricity locally, improving the profitability of a new PV installation. Conversely, PV may reduce the perceived cost of electricity used by a heat pump and make it more attractive than fossil fuel alternatives. Adopting either technology facilitates adoption of the other, creating a reinforcing process of joint adoption. In the diagram, self-consumption also links to electric mobility. Home charging may increase the share of PV generation used locally, raising the perceived utility of PV. Conversely, PV can improve the economics of electric vehicles by reducing perceived charging costs.
+
+Loops R7 and R8 link PV adoption to public funding of incentives. With a fixed incentive per unit, more installations increase total funding requirements. In loop R7, higher federal funding requirements increase the federal electricity surcharge. Loop R8 represents the same process for cantonal funds and the cantonal surcharge. Together they form the total surcharge included in electricity prices. Both loops act with a delay. Through 2030 surcharges stay at reference levels (2.3 Rp/kWh federal and 0.2 Rp/kWh cantonal). In 2031, 2036, 2041 and 2046 they are recalculated by dividing spending by demand subject to the surcharge over the previous five years. They remain constant until the next recalculation. In loop R7, only spending on installations in Ticino is endogenous. Federal PV spending in the rest of Switzerland is an external input interpolated according to the scenario's federal contribution and does not respond to simulated dynamics in Ticino. Loop R8 involves only spending and demand in Ticino. Cantonal spending is net of revenue from the Lünen power plant and includes possible battery incentives from 2026. Higher electricity prices increase the benefit of avoiding grid purchases through self-consumption, raising PV utility and encouraging further installations. Both loops are reinforcing. Incentives accelerate adoption directly, and their funding mechanism can indirectly make adoption even more attractive. At the same time, this mechanism transfers a growing share of costs to electricity consumers, including those without PV systems, making it relevant to distributional analysis.
+
+Loop R9 links energy renovation to grid demand and electricity prices. Growth in the number of highly efficient buildings reduces energy demand and, in electrically heated buildings, demand served by the grid. With unchanged fixed costs, lower demand may increase electricity prices per unit. Greater potential energy cost savings in turn make renovation more attractive, increasing its probability and leading to further transitions to higher efficiency classes. Targeted incentives also directly encourage renovation. The relationship between heat pumps and renovation is less straightforward. Improving the envelope reduces heat demand and thus consumption and the required size of the heating system. Conversely, the uptake of heat pumps with relatively low operating costs can reduce the monetary value of savings from deep envelope renovations, making them less economically attractive in some cases. The model therefore represents heating and renovation as separate but interdependent decisions without assuming a fully exogenous renovation rate. Heat pump and renovation incentives directly affect perceived utility and investment probability. The CLD shows these links as policy variables external to the corresponding adoption loops.
+
+The CLD is a qualitative representation of causal structure. It does not quantify the strength of relationships or show parameter values, formulae, delays, disaggregation by archetype or all regulatory and infrastructure constraints. These elements are described in the sections on individual modules. Simulated behaviour emerges from the combined quantitative implementation of these relationships and how they evolve over time. A single loop in the diagram cannot explain that behaviour on its own.

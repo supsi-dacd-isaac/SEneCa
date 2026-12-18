@@ -1,0 +1,2608 @@
+# Detaillierte Beschreibung der Module {#sec-descrizione-moduli}
+
+## Wohngebäudearchetypen {#sec-archetipi}
+
+Der Wohngebäudebestand des Kantons Tessin wird weder durch ein einziges Durchschnittsgebäude noch durch die explizite Simulation jedes einzelnen Gebäudes dargestellt. Das Modell verwendet eine Reihe von *Wohngebäudearchetypen*. Jeder Archetyp steht für einen Bestand an Gebäuden mit ähnlichen baulichen, technologischen und räumlichen Eigenschaften. So bleibt ein wesentlicher Teil der Vielfalt des Gebäudebestands erhalten, während der Rechenaufwand die Simulation zahlreicher Szenarien zulässt.
+
+Ein Archetyp ist kein repräsentatives Einzelgebäude aus der Datenbank. Er ist ein aggregierter Bestand. Jedem Archetyp $i$ ist eine Anzahl Gebäude $B_{i,t}$ zugeordnet. Quantitative Eigenschaften wie Flächen, Wohnungszahl, Wärmebedarf und installierbare PV-Leistung werden als gewichtete Mittelwerte der zugehörigen Gebäude berechnet. Alle nachfolgend beschriebenen Module verwenden diese Aggregationseinheit. Die Klassifikation der Gebäude umfasst sechs Dimensionen. Dazu gehören der Gebäudetyp (3 Kategorien, SFH, DFH und MFH), der Bezirk (8 Kategorien), die Energieeffizienzklasse der Gebäudehülle (5 Kategorien von sehr niedrig bis sehr hoch), das Heizsystem (11 Lösungen gemäss Abschnitt [-@sec-riscaldamento-residenziale]), das Vorhandensein einer PV-Anlage (2 Zustände, mit oder ohne PV) und einer Hausbatterie (2 Zustände, mit oder ohne Batterie). Die Kombination dieser Dimensionen ergibt die maximale Anzahl der Wohngebäudearchetypen im Modell.
+$$
+3\ \text{Typen} \times
+8\ \text{Bezirke} \times
+5\ \text{Energieklassen} \times
+11\ \text{Heizungen} \times
+2\ \text{PV-Zustände} \times
+2\ \text{Batteriezustände} = 5280.
+$$
+
+Da eine Hausbatterie nur zusammen mit einer PV-Anlage installiert wird, bleiben Archetypen ohne PV mit Batterie stets leer. Zulässig sind somit 3960 Archetypen, davon 2640 mit PV und mit oder ohne Batterie sowie 1320 ohne PV und ohne Batterie. Diese Kombinationen sind theoretisch möglich. Einige bleiben im Ausgangsjahr leer, weil sie in den Daten nicht vorkommen. Sie bleiben dennoch in der Modellstruktur erhalten, damit Gebäude später durch neue Technologien oder Sanierungen dorthin wechseln können. Die Archetypen bilden die Bestandsstruktur des Wohnmoduls. Die simulierten Entscheidungen schaffen keine neuen Gebäude. Sie *verschieben* Gebäude zwischen Archetypen. Eine PV-Installation verschiebt ein Gebäude in die entsprechende Kategorie mit PV, mit oder ohne Batterie. Der nachträgliche Einbau einer Batterie führt in die Kategorie mit Batterie. Beim Heizungsersatz wechseln Gebäude zu Archetypen mit einer anderen Heizungslösung, bei einer Sanierung der Gebäudehülle in höhere Effizienzklassen. Gebäudetyp und Bezirk bleiben unverändert. Nur Neubau und Abbruch verändern die Gesamtzahl der Gebäude.
+
+## Heizung in Wohngebäuden {#sec-riscaldamento-residenziale}
+
+Das Heizungsmodul bildet die Entwicklung der Technologien für Raumwärme und Warmwasser in Wohngebäuden ab. Ein Ersatz steht an, sobald das bestehende System das Ende seiner Nutzungsdauer erreicht. Diese Annahme berücksichtigt die Trägheit des Anlagenbestands und die relativ langen Zeiträume für die Umgestaltung des Gebäudesektors.
+
+Abbildung [-@fig-heating-decision] zeigt die drei aufeinanderfolgenden Schritte bei der Wahl des neuen Systems. Zunächst werden Technologien ausgeschlossen, die mit den geltenden Vorschriften unvereinbar sind. Danach wird geprüft, ob die erforderliche Infrastruktur verfügbar ist. Schliesslich werden die Gebäude mit anstehendem Heizungsersatz anhand der Wahrscheinlichkeiten aus dem multinomialen Logit-Modell auf die verbleibenden Alternativen verteilt. Die folgenden Abschnitte erläutern die drei Schritte.
+
+![Wahl des neuen Heizsystems am Ende der Nutzungsdauer der bestehenden Anlage. Die Alternativen werden zunächst anhand der kantonalen Vorschriften und anschliessend nach Verfügbarkeit der Infrastruktur gefiltert. Für die verbleibenden Technologien bestimmt ein multinomiales Logit-Modell anhand des wahrgenommenen Nutzens die Anteile an den Neuinstallationen.](figures/heating-decision.png){#fig-heating-decision width="100%"}
+
+**Auslösen des Heizungsersatzes.**
+
+Für jeden Archetyp $i$ und jedes Jahr $t$ ermittelt das Modell die mit $BC_{i,t}$ bezeichnete Anzahl Gebäude, deren Heizung ersetzt werden muss. Einen vorzeitigen Ersatz noch funktionsfähiger Systeme bildet es nicht explizit ab. Die Wahl steht am Ende der angenommenen technischen Nutzungsdauer an. Für das Gebäude kommen dabei nicht zwingend alle Technologien des Modells infrage. Für jeden Archetyp wird eine eigene Menge zulässiger Alternativen gebildet.
+
+**Berücksichtigte Technologien.**
+
+Die Ausgangsmenge der Heizungslösungen lautet
+
+$$
+\begin{aligned}
+\mathcal{J} = \{&
+\mathrm{Olio},\,
+\mathrm{Gas},\,
+\mathrm{Legna},\,
+\mathrm{Pellet},\,
+\mathrm{Elettrico\ Diretto\ (EH)},\,
+\mathrm{Pompa\ di\ Calore\ (HP)},\\
+&
+\mathrm{Rete\ Termica\ (RT)},\,
+\mathrm{OlioST},\,
+\mathrm{GasST},\,
+\mathrm{HPST},\,
+\mathrm{LegnaST}
+\}.
+\end{aligned}
+$$ {#eq-c3-1}
+
+Die Technologien $\mathrm{Olio}$, $\mathrm{Gas}$, $\mathrm{Legna}$, $\mathrm{Pellet}$, $\mathrm{EH}$, $\mathrm{HP}$ und $\mathrm{DH}$ decken sowohl den Raumwärme- als auch den Warmwasserbedarf. Bei Hybridlösungen mit Solarthermie (ST) deckt die Haupttechnologie den Heizwärmebedarf und die Solarthermie dient der Warmwasserbereitung. In der Lösung $\mathrm{OlioST}$ beispielsweise beheizt ein Ölkessel die Räume und thermische Sonnenkollektoren erwärmen das Wasser.
+
+**Erster Filter nach geltenden Vorschriften.**
+
+Zunächst wird für jede Alternative geprüft, ob sie mit den im jeweiligen Jahr geltenden Vorschriften vereinbar ist. Für jede Technologie $j$, jeden Archetyp $i$ und jedes Jahr $t$ lässt sich eine binäre Variable definieren.
+
+$$
+R_{j,i,t}
+=
+\begin{cases}
+1, & \text{wenn die Technologie zulässig ist},\\
+0, & \text{wenn die Technologie ausgeschlossen ist}.
+\end{cases}
+$$ {#eq-c3-2}
+
+Der Filter erfasst das Inkrafttreten verschiedener Massnahmen in unterschiedlichen Jahren. Dazu gehören
+
+- das Verbot, Elektrodirektheizungen zu installieren oder zu ersetzen,
+- die Pflicht, beim Heizungsersatz einen Mindestanteil des Bedarfs mit erneuerbarer Energie zu decken,
+- Beschränkungen oder Verbote für die Installation neuer, ausschliesslich fossil betriebener Systeme,
+- besondere Anforderungen an Neubauten,
+- allfällige Ausnahmen aufgrund der Energieklasse des Gebäudes oder unverhältnismässiger Kosten erneuerbarer Alternativen.
+
+Im Modell werden diese Massnahmen durch die Anwendung der MuKEn 2014 oder der MuKEn 2025 abgebildet. Für die MuKEn 2014 gilt folgende Annahme. Beim Heizungsersatz in bestehenden Gebäuden niedriger Effizienzklassen entfallen die Lösungen Heizöl und Gas, wenn die annualisierten Kosten der Wärmepumpe unter denen der günstigeren der beiden Lösungen liegen. Varianten mit Solarthermie bleiben zulässig und bilden vereinfacht die Standardlösungen mit erneuerbarem Anteil ab. Für Gebäude hoher Effizienzklassen gilt keine Einschränkung. Mit Inkrafttreten der MuKEn 2025 sind beim Heizungsersatz in sämtlichen Energieklassen alle nicht erneuerbaren Lösungen ausgeschlossen. Das betrifft Heizöl, Gas, Elektrodirektheizung, OlioST und GasST.
+
+**Zweiter Filter nach verfügbarer Infrastruktur.**
+
+Bei den verbleibenden Alternativen wird anschliessend der technische Zugang zur Infrastruktur geprüft. Die beiden Einschränkungen betreffen das Gasnetz und die Fernwärme. Die Gasverfügbarkeit wird anhand der Standorte bereits angeschlossener Gebäude geschätzt. Gebäude in der Nähe des bestehenden Netzes gelten als potenziell anschliessbar. Die Referenzmethode verwendet eine Höchstdistanz von 500 m. Aus den Einzelgebäudedaten wird für jede Kombination aus Bezirk und Gebäudetyp der Anteil potenziell versorgbarer Gebäude ermittelt. Das Modell geht davon aus, dass das Gasnetz nicht wesentlich über das ursprüngliche Versorgungsgebiet hinaus erweitert wird.
+
+Für Fernwärme wird die Anschlussmöglichkeit anhand der örtlichen Wärmebedarfsdichte bestimmt [@sfoe_thermal_nodate; @sfoe_thermal_nodate-1]. Auch hier ergibt sich für jeden Gebäudetyp und Bezirk ein Anteil geeigneter Gebäude. Dass die Technologie $\mathrm{RT}$ zur Auswahl steht, bedeutet daher nicht, dass sie für alle Gebäude verfügbar ist.
+
+**Dritter Schritt mit dem multinomialen Logit-Modell.**
+
+Die Wahl zwischen den Technologien aus $\mathcal{J}^{\mathrm{feas}}_{i,t}$ wird durch ein multinomiales Logit-Modell abgebildet [@michelsen_homeowners_2012]. Für die Anzahl neuer Installationen der Lösung $j$ im Archetyp $i$ und Jahr $t$ gilt
+
+$$
+I^{\mathrm{HS}}_{j,i,t} = BC_{i,t} \rho^{\mathrm{HS}}_{j,i,t},
+$$ {#eq-heating-installations}
+
+wobei $\rho^{\mathrm{HS}}_{j,i,t}$ die Wahrscheinlichkeit für die Wahl der Lösung $j$ ist.
+
+$$
+\rho^{\mathrm{HS}}_{j,i,t}
+=
+\frac{
+\exp\left(\lambda^{\mathrm{HS}}_{j,i,t}\right)
+}{
+\displaystyle
+\sum_{h \in \mathcal{J}^{\mathrm{feas}}_{i,t}}
+\exp\left(\lambda^{\mathrm{HS}}_{h,i,t}\right)
+}.
+$$ {#eq-heating-mnl}
+
+Die Grösse $\lambda^{\mathrm{HS}}_{j,i,t}$ steht für den wahrgenommenen Nutzen der Lösung. Allgemein gilt
+
+$$
+\lambda^{\mathrm{HS}}_{j,i,t}
+=
+\sum_m
+\beta_m
+x_{m,j,i,t}
+$$ {#eq-heating-utility}
+
+wobei $x_{m,j,i,t}$ die Attribute der Lösung und des Archetyps und $\beta_m$ die zugehörigen Koeffizienten sind. Die Koeffizienten werden bei der Kalibrierung durch Vergleich der simulierten Installationen mit historischen Beobachtungen geschätzt. Die Wahrscheinlichkeiten dienen nicht dazu, zufällig eine Wahl für jedes Gebäude zu ziehen. Da jeder Archetyp einen aggregierten Bestand darstellt, bestimmen sie direkt, welcher Anteil der Gebäude mit anstehendem Heizungsersatz zu welcher Lösung wechselt. Die Summe der Installationen entspricht damit der Gesamtzahl der Ersatzfälle.
+
+$$
+\sum_{j \in \mathcal{J}^{\mathrm{feas}}_{i,t}}
+I^{\mathrm{HS}}_{j,i,t} = BC_{i,t}.
+$$ {#eq-c3-6}
+
+Zur Attraktivität der Lösung $j$ trägt unter anderem ihre Wirtschaftlichkeit bei. Für die Lösung $j$ im Archetyp $i$ berechnet sich der Wirtschaftsindikator wie folgt.
+
+$$
+Eco_{j,i,t}
+=
+C^{V}_{j,i,t} + C^{I}_{j,i,t} - G^{I}_{j,i,t},
+$$ {#eq-heating-economic-utility}
+
+Dabei gelten folgende Bezeichnungen.
+
+- $C^{I}_{j,i,t}$ sind die anfänglichen Investitionskosten.
+- $C^{V}_{j,i,t}$ ist der Barwert der variablen Kosten und der Betriebskosten.
+- $G^{I}_{j,i,t}$ ist der bei der Installation gewährte Förderbeitrag.
+
+Eine Heizungslösung kann eine oder mehrere Technologien $k$ umfassen. Die Investitionskosten betragen daher
+
+$$
+C^{I}_{j,i,t} = \sum_{k \in j} C_{k,t} \cdot {Cap}_{j,i,k},
+$$ {#eq-c3-8}
+
+wobei $C_{k,t}$ die spezifischen Investitionskosten und ${Cap}_{j,i,k}$ die installierte Leistung bezeichnet. Die erforderliche Leistung wird anhand des Nutzenergiebedarfs und der Volllaststunden dimensioniert.
+
+$$
+{Cap}_{j,i,k} =
+\frac{ D_{j,i,k}
+}{H_k}.
+$$ {#eq-c3-9}
+
+Der Förderbeitrag kann einen festen und einen zur Leistung proportionalen Anteil enthalten.
+
+$$
+G^{I}_{j,i,t} =
+\sum_{k \in j}
+\left( G^{S}_{k,t}
+\cdot{Cap}_{j,i,k} + G^{A}_{k,t}
+\right),
+$$ {#eq-c3-10}
+
+Dabei ist $G^{S}_{k,t}$ der spezifische Beitrag je Leistungseinheit und $G^{A}_{k,t}$ der feste Betrag. Der Barwert der variablen Kosten beträgt
+
+$$
+C^{V}_{j,i,t} =
+\sum_{k \in j}
+\left[
+\left(
+\frac{D_{j,i,k}}{\eta_k}
+CC_{k,t} + OM_k \cdot{Cap}_{j,i,k}
+\right)
+\frac{1-(1+r)^{-L_k}}{r}
+\right],
+$$ {#eq-heating-variable-costs}
+
+wobei $\eta_k$ den Wirkungsgrad oder die Leistungszahl, $CC_{k,t}$ den Energieträgerpreis, $OM_k$ die jährlichen Betriebs- und Unterhaltskosten, $L_k$ die Nutzungsdauer und $r$ den Diskontsatz bezeichnet. Bei Wärmepumpen hängt die Leistungszahl (COP) von der Effizienzklasse $c$ des Gebäudes ab. Bei den übrigen Technologien bleibt der Wirkungsgrad konstant. Die Preise für Heizöl, Gas, Holz und Pellets folgen bis 2025 historischen Jahresreihen [@sfoe_overall_nodate; @sfoe_osservazione_nodate]. Der Bedarf $D_{j,i,k}$ hängt von der beheizten Fläche und der Energieklasse des Archetyps ab. Eine Sanierung ändert deshalb sowohl den künftigen Verbrauch als auch die erforderliche Leistung der neuen Anlage. Da höhere Kosten die Wahlwahrscheinlichkeit verringern sollen, geht die Variable $Eco_{j,i,t}$ mit negativem Koeffizienten in die Nutzenfunktion ein.
+
+Die Entscheidung hängt nicht allein vom Barwert der Kosten ab. Die Nutzenfunktion umfasst weitere Attribute, die soziale, verhaltensbezogene und technische Faktoren in aggregierter Form abbilden.
+
+- Der **Peer-Effekt** erhöht die Wahrscheinlichkeit, eine Lösung zu wählen, wenn dieselbe Technologie unter vergleichbaren Gebäuden im Bezirk bereits verbreitet ist.
+- Eine **vorhandene PV-Anlage** kann die Attraktivität einer Wärmepumpe steigern, da ein Teil des benötigten Stroms vor Ort erzeugt und selbst verbraucht werden kann.
+- Bei **Hybridlösungen** mit zwei Technologien, etwa einer Haupttechnologie und Solarthermie, bildet eine Indikatorvariable die höhere wahrgenommene Komplexität ab.
+- Der **manuelle Versorgungsaufwand** ist ein wahrgenommener Nachteil von Technologien, die regelmässigen Brennstoffnachschub oder mehr Betreuung erfordern, etwa Heizöl oder Biomasse. Eine Indikatorvariable bildet ihn ab.
+- Der **Wert der Liegenschaft** ist eine der mittleren Eigenschaften des Archetyps, anhand derer die Einführung erneuerbarer Technologien differenziert wird. Diese Technologien haben oft höhere Anfangskosten.
+
+Die Attribute beschreiben das individuelle Verhalten nicht vollständig. Sie sind aggregierte Näherungsgrössen, die so kalibriert werden, dass sie historische Unterschiede der Installationsraten zwischen Technologien und Gebäudesegmenten wiedergeben.
+
+Nach der Wahl scheiden die Gebäude aus dem Bestand des bisherigen Heizsystems aus und wechseln zum Archetyp der neuen Lösung. Mit $h(i)$ als Ausgangstechnologie des Archetyps lässt sich die Aktualisierung schematisch darstellen als
+
+$$
+B_{i,t+1} = B_{i,t} - BC_{i,t} + \sum_{q} I^{\mathrm{HS}}_{h(i),q,t},
+$$ {#eq-c3-12}
+
+wobei der letzte Term die Gebäude aus anderen Archetypen zusammenfasst, die die Lösung $h(i)$ wählen. Bei diesem Wechsel bleibt die Gesamtzahl der Gebäude erhalten. Nur das Heizsystem ändert sich. Die neue Zusammensetzung des Technologiebestands bestimmt
+
+- den Verbrauch von Heizöl, Gas, Biomasse und Strom,
+- die betriebsbedingten Emissionen der Heizung,
+- die Zahlungen der CO$_2$-Abgabe,
+- den Strombedarf der Wärmepumpen und Elektroheizungen,
+- die Netzverstärkungskosten,
+- die Wirtschaftlichkeit von PV durch die gemeinsame Einführung von Technologien,
+- die zur Finanzierung der Förderung erforderlichen öffentlichen Ausgaben.
+
+Das Heizungsmodul ist somit mit den physischen Eigenschaften der Archetypen und den Modulen für Sanierung, Photovoltaik, Strompreis und öffentliche Hand verknüpft. Die Technologiewahl beruht auf den im Ersatzjahr beobachteten Bedingungen, ohne perfekte Voraussicht künftiger Kosten und politischer Massnahmen.
+
+## Photovoltaik in Wohngebäuden {#sec-pv-residenziale}
+
+Das PV-Modul für Wohngebäude bildet die Verbreitung von PV-Anlagen auf Gebäuden, das anwendbare Eigenverbrauchsmodell und die allfällige gleichzeitige Installation einer stationären Batterie ab. Die Entscheidungen werden für jeden Gebäudearchetyp separat berechnet. Sie hängen von den technischen Gebäudeeigenschaften, der Wirtschaftlichkeit der Investition, der bisherigen Verbreitung der Technologien und den regulatorischen Bedingungen ab.
+
+Über die Installation der Anlage entscheidet der Gebäudeeigentümer. Ob die Eigentümer selbst oder Mietparteien das Gebäude bewohnen, ändert daher nichts an der Zuständigkeit für den Entscheid. Es beeinflusst aber den wirtschaftlichen Nutzen, den der Eigentümer aus dem Eigenverbrauch ziehen kann. Diese Unterscheidung ist besonders bei Mehrfamilienhäusern wichtig und bestimmt die relative Wirtschaftlichkeit verschiedener Formen der Energiegemeinschaft.
+
+### Photovoltaik {#sec-pv-residenziale-adozione}
+
+**Technisches Potenzial und installierbare Leistung.**
+
+Eine PV-Anlage kann nur auf Gebäuden mit einem technisch geeigneten Dach installiert werden. Für jeden Archetyp $i$ bezeichnet $\epsilon_i$ den Anteil geeigneter Gebäude. Er wird anhand der Grösse, Ausrichtung, Neigung und des Solarpotenzials der Dachflächen berechnet [@sfoe_suitability_nodate]. Die Anzahl der für eine Neuinstallation im Jahr $t$ potenziell geeigneten Gebäude beträgt
+
+$$
+B^{\mathrm{elig}}_{i,t}
+=
+B^{\mathrm{TOT}}_{i,t}\epsilon_i
+-
+B^{\mathrm{PV}}_{i,t},
+$$ {#eq-pv-eligible}
+
+wobei $B^{\mathrm{TOT}}_{i,t}$ die Gesamtzahl der Gebäude des Archetyps und $B^{\mathrm{PV}}_{i,t}$ die Anzahl Gebäude mit bestehender PV-Anlage bezeichnet. Können Gebäude ohne eigene Anlage in einem Szenario über eine Energiegemeinschaft dezentrale Erzeugung nutzen, kann sich das verbleibende Potenzial um die Anzahl der Gebäude verringern, die bereits einen Teil ihres Bedarfs über die Gemeinschaft decken. Jedem Archetyp wird eine aus historischen Daten abgeleitete mittlere installierbare Leistung $P^{\mathrm{PV}}_i$ zugeordnet [@sfoe_electricity_nodate]. Die jährliche Erzeugung berechnet sich als
+
+$$
+G^{\mathrm{PV}}_{i,t}
+=
+B^{\mathrm{PV}}_{i,t}
+P^{\mathrm{PV}}_i
+y^{\mathrm{PV}}_i,
+$$ {#eq-pv-generation}
+
+wobei $y^{\mathrm{PV}}_i$ der mittlere spezifische Ertrag in $\mathrm{kWh\,kW^{-1}\,a^{-1}}$ ist. Die Leistung $P^{PV}_i$ hängt von Bezirk und Gebäudetyp ab und bleibt im Zeitverlauf konstant. Anlagen, die in verschiedenen Jahren im selben Archetyp installiert werden, haben somit dieselbe mittlere Leistung. Bei Anlagen im Rahmen eines vZEV erhöht sich die Leistung um 50%, um den Bedarf der angeschlossenen Teilnehmenden zu berücksichtigen.
+
+**Entscheidung über die Installation.**
+
+Ein binäres Logit-Modell bildet die Entscheidung für eine PV-Anlage ab [@muller_adoption_2013]. Die Zahl der Neuinstallationen im Archetyp $i$ und Jahr $t$ beträgt
+
+$$
+I^{\mathrm{PV}}_{i,t}
+=
+B^{\mathrm{elig}}_{i,t}
+\rho^{\mathrm{PV}}_{i,t},
+$$ {#eq-pv-installations}
+
+wobei $\rho^{\mathrm{PV}}_{i,t}$ die Installationswahrscheinlichkeit bezeichnet.
+
+$$
+\rho^{\mathrm{PV}}_{i,t}
+=
+\frac{
+1
+}{
+1+\exp\left(-\lambda^{\mathrm{PV}}_{i,t}\right)
+}.
+$$ {#eq-pv-binary-logit}
+
+Die Wahrscheinlichkeit dient nicht zur zufälligen Auswahl der Entscheidung eines Einzelgebäudes. Da jeder Archetyp für einen aggregierten Bestand steht, bestimmt sie direkt den Anteil der geeigneten Gebäude, für die im betrachteten Zeitraum eine PV-Installation beschlossen wird. Entscheidung und Inbetriebnahme fallen im Modell nicht zwingend zusammen. Erstens entspricht die in jedem Jahr verwendete Wahrscheinlichkeit dem gleich gewichteten Mittel der Wahrscheinlichkeiten des laufenden und des vorherigen Jahres. Zweitens vergehen zwischen Entscheidung und Inbetriebnahme im Durchschnitt 3 Monate für die Vorbereitung. Für ZEV und vZEV gelten dieselben Verzögerungen. Der wahrgenommene Nutzen lässt sich allgemein wie folgt ausdrücken.
+
+$$
+\lambda^{PV}_{i,t} =
+\beta_{0} +
+\beta_{b(i)} +
+\beta_{Sec} s^{Sec}_i +
+\beta_{\mathrm{PE}} PE^{\mathrm{PV}}_{d(i),t} +
+\beta_{C}\,C_{t} +
+\beta_{HP}\,HP_{i} +
+\beta_{Eco}\,Eco^{PV}_{i,t} +
+\beta_{\mathrm{Val}} Val_i
+$$ {#eq-utility-pv}
+
+Die Variablen haben folgende Bedeutung.
+
+- $Eco^{\mathrm{PV}}_{i,t}$ beschreibt die Wirtschaftlichkeit der Investition.
+- $PE^{\mathrm{PV}}_{d(i),t}$ beschreibt den Peer-Effekt im Bezirk des Archetyps. Neuere Installationen zählen stärker als ältere, deren Beitrag pro Jahr um 10% abnimmt.
+- $C_t$ ist der Index der Sorge um die Energieversorgung [@ubs_barometro_nodate].
+- $s^{Sec}_i$ ist der Zweitwohnungsanteil im jeweiligen Bezirk.
+- $HP_{i,t}$ gibt an, ob eine Wärmepumpe vorhanden ist.
+- $Val_i$ steht in Zusammenhang mit dem mittleren Gebäudewert.
+- $b(i)$ ist ein Korrekturterm für Mehrfamilienhäuser (MFH).
+- Die Koeffizienten $\beta$ werden bei der Kalibrierung anhand historischer Installationsdaten geschätzt.
+
+**Wirtschaftlichkeit.**
+
+Ein Indikator für die Investitionsrendite bildet die Wirtschaftlichkeit der Installation ab.
+
+$$
+Eco^{\mathrm{PV}}_{i,t}
+=
+\frac{
+S^{\mathrm{PV}}_{i,t}
+-
+C^{\mathrm{PV}}_{i,t}
+}{
+C^{\mathrm{PV}}_{i,t}
+},
+$$ {#eq-pv-roi}
+
+Dabei sind $C^{\mathrm{PV}}_{i,t}$ die anfänglichen Nettokosten und $S^{\mathrm{PV}}_{i,t}$ der Barwert des erwarteten wirtschaftlichen Nutzens. Die Nettokosten berechnen sich als
+
+$$
+C^{\mathrm{PV}}_{i,t}
+=
+\left(
+C^{I,\mathrm{PV}}_{i,t}
+-
+R^{\mathrm{PV}}_{i,t}
+\right)
+\left(1-\chi\right),
+$$ {#eq-pv-net-cost}
+
+wobei $C^{I,\mathrm{PV}}_{i,t}$ die Bruttokosten der Installation, $R^{\mathrm{PV}}_{i,t}$ den erhaltenen Förderbeitrag und $\chi$ den steuerlich abzugsfähigen Investitionsanteil bezeichnet. Der Förderbeitrag ist die Summe aus Bundes- und Kantonsbeitrag. Von 2018 bis 2025 folgt der Bundesbeitrag den damaligen Regeln der Einmalvergütung (Grundbeitrag plus Beitrag pro kW, höchstens 30% der Kosten). Der Kantonsbeitrag entspricht einem Bruchteil davon (1/3 bis 2021, 1/2 im Zeitraum 2022–2025). Für 2011–2017 richtet sich die Wirtschaftlichkeitsrechnung nach den nachfolgend beschriebenen damaligen Fördersystemen.
+Die Bruttokosten hängen von der installierten Leistung ab.
+
+$$
+C^{I,\mathrm{PV}}_{i,t}
+=
+c^{\mathrm{PV}}
+\left(P^{\mathrm{PV}}_i,t\right)
+P^{\mathrm{PV}}_i,
+$$ {#eq-pv-gross-cost}
+
+Dabei variieren die spezifischen Kosten $c^{\mathrm{PV}}$ mit der Anlagengrösse [@sfoe_osservazione_nodate]. Der Nutzen hängt vom anwendbaren Eigenverbrauchsmodell, der Nutzung des Gebäudes durch die Eigentümer, dem Preis des Netzstroms und der Vergütung für eingespeisten Strom ab. Abschnitt [-@sec-comunita-energetiche] enthält die einzelnen Formulierungen.
+
+Bis 2017 berücksichtigt die Wirtschaftlichkeitsrechnung die damals verfügbaren Förderinstrumente, die von den heutigen abweichen. Der Eigentümer vergleicht drei Alternativen.
+
+- KEV des Bundes. Für eingespeisten Strom gilt eine kostendeckende Vergütung nach den offiziellen Tarifen des Inbetriebnahmejahres. Der Anlagentarif ist der leistungsgewichtete Mittelwert der Tarife der Leistungsklassen (<10 kW, 10–30 kW, 30–100 kW). Der Nutzen besteht im Aufschlag gegenüber dem ordentlichen Verkaufspreis, der nach einer Wartezeit für die verbleibende Vergütungsdauer gezahlt wird. Wegen der Warteliste ist die Aufnahme unsicher. Die wahrgenommene Aufnahmewahrscheinlichkeit beträgt 0.8 bei Entscheidungen im Jahr 2011 (3.7 Jahre Wartezeit), 0.4 im Jahr 2012 (6 Jahre Wartezeit) und ab 2013 null. Ab 2014 sind Anlagen unter 10 kW ausgeschlossen.
+- Ordentlicher Verkauf mit Einmalvergütung. Der eingespeiste Strom wird zum üblichen Preis verkauft. Anlagen unter 30 kW erhalten die Einmalvergütung des Bundes von höchstens 30% der Kosten. 2011–2012 erhalten Anlagen ohne Aufnahme in die KEV die Einmalvergütung nach Ablauf der Wartezeit. Ab 2014 kommt für Anlagen unter 10 kW ein Kantonsbeitrag von 1/3 der Einmalvergütung bis höchstens 5000 CHF hinzu.
+- Kantonale KEV (2014–2017). Für Anlagen zwischen 10 und 30 kW gewährt das kantonale Programm einen Tarif für 16 Jahre. Die Aufnahmewahrscheinlichkeiten für Gesuche von 2013 bis 2017 betragen der Reihe nach 1, 1, 0.55, 0.15 und 0, die Wartezeiten 0.5 bis 2 Jahre. Berücksichtigt wird auch eine Variante mit Einmalvergütung, bei der der kantonale Tarif sinkt.
+
+Der historische wirtschaftliche Nutzen ist der mit der Aufnahmewahrscheinlichkeit in die KEV des Bundes $p_t$ gewichtete Mittelwert der Alternativen. Mit der Wahrscheinlichkeit $p_t$ erhält der Eigentümer die KEV. Andernfalls wählt er die günstigere der beiden Alternativen ordentlicher Verkauf mit Einmalvergütung oder kantonales Programm.
+
+**Aktualisierung des Bestands.**
+
+Der Bestand an Gebäuden mit PV entwickelt sich gemäss
+
+$$
+B^{\mathrm{PV}}_{i,t+1}
+=
+B^{\mathrm{PV}}_{i,t}
++
+I^{\mathrm{PV}}_{i,t}.
+$$ {#eq-pv-stock}
+
+Am Ende der Nutzungsdauer wird angenommen, dass die Anlage ersetzt wird und das Gebäude in der Kategorie mit PV bleibt. Der Ersatz beeinflusst somit Kosten und installierte Leistung, verringert aber nicht die Zahl der Gebäude mit PV.
+
+### Energiegemeinschaften {#sec-comunita-energetiche}
+
+Das Modell unterscheidet drei Formen der Nutzung und Vergütung von PV-Strom aus Wohngebäuden.
+
+1. Einzelanlage mit Eigenverbrauch, Modell *PV*
+2. Zusammenschluss zum Eigenverbrauch an einem einzigen physischen Übergabepunkt, Modell *ZEV*
+3. Virtueller Zusammenschluss zum Eigenverbrauch, Modell *vZEV*, bei dem der Verteilnetzbetreiber mehrere Messpunkte virtuell zusammenfasst
+
+Beim individuellen PV-Modell verbraucht das Gebäude den erzeugten Strom selbst und speist Überschüsse ins Netz ein. Das ist besonders bei selbst genutztem Wohneigentum vorteilhaft. Bei Mietobjekten entsteht dagegen ein Anreizkonflikt [@lang_profitability_2016]. Der Eigentümer trägt die Anlagenkosten, während der Eigenverbrauch vor allem den Mietparteien zugutekommt. Der ZEV fasst den Verbrauch der Wohnungen hinter einem gemeinsamen physischen Übergabepunkt zusammen. Der Eigentümer kann den vor Ort erzeugten Strom den Teilnehmenden zu einem Preis unter dem Endkundentarif verkaufen. Im Modell beträgt der interne Preis 80% des Netzstrompreises. Beim vZEV werden die Messpunkte der Teilnehmenden virtuell zusammengefasst. Sie müssen daher nicht alle hinter demselben physischen Übergabepunkt liegen. So können benachbarte Gebäude einbezogen werden, die dieselbe Netzanschlussinfrastruktur nutzen. In städtischen Gebieten gilt die Bildung eines vZEV wegen der grösseren Gebäudedichte und der kürzeren Abstände zwischen Gebäuden als wahrscheinlicher.
+
+**Voraussetzungen und Zuweisung des Eigenverbrauchsmodells.**
+
+Der Eigentümer wählt im Modell nicht gleichzeitig zwischen PV, ZEV und vZEV. Das anwendbare Eigenverbrauchsmodell wird vorab anhand der Vorschriften, des Gebäudetyps und der räumlichen Gegebenheiten festgelegt. Endogen entscheidet der Eigentümer weiterhin über die PV-Installation. Das Eigenverbrauchsmodell bestimmt deren Wirtschaftlichkeit.
+
+Vor Einführung des gemeinschaftlichen Eigenverbrauchs gilt für alle Gebäude das individuelle PV-Modell. Seit Einführung der ZEV können Mehrfamilienhäuser den gemeinschaftlichen Eigenverbrauch nutzen. Für Ein- und Zweifamilienhäuser gilt weiterhin das individuelle PV-Modell. Mit Einführung der vZEV können Gebäude in Gebieten teilnehmen, in denen die räumliche Nähe und die Netzkonfiguration einen Stromaustausch über mehrere Messpunkte plausibel machen. Wie in den Anwendungen des Modells auf Bundesebene dient der Urbanisierungsgrad als Näherung für diese Eignung. Ein Teil der Gebäude in städtischen Gebieten kommt potenziell für einen vZEV infrage. Bei ungeeigneten Gebäuden gilt je nach Gebäudetyp weiterhin das individuelle PV-Modell oder der ZEV.
+
+| Zeitraum | Gebäudetyp | Anwendbares Modell |
+| ------------------------ | --------------------------------------------- | ------------------------------ |
+| Vor 2018 | SFH, DFH, MFH | Individuelles PV-Modell. |
+| 2018–2024 | SFH, DFH | Individuelles PV-Modell. |
+| 2018–2024 | MFH | ZEV. |
+| Ab 2025 | SFH, DFH mit vZEV-Eignung | vZEV. |
+| Ab 2025 | SFH, DFH ohne vZEV-Eignung | Individuelles PV-Modell. |
+| Ab 2025 | MFH mit vZEV-Eignung | vZEV. |
+| Ab 2025 | MFH ohne vZEV-Eignung | ZEV. |
+
+: Anwendbares Eigenverbrauchsmodell nach Zeitraum, Gebäudetyp und Eignung für einen vZEV. Im Referenzszenario sind vZEV ab 2025 aktiviert. Bei deaktivierter Stellgrösse gelten ab 2025 die Regeln von 2018–2024. {#tbl-ec-eligibility}
+
+**Bildung der Zusammenschlüsse im Modell.**
+
+Bei der Simulation der Bildung eines ZEV oder vZEV werden Gebäudegruppen oder einzelne Teilnehmende nicht explizit identifiziert. Das Modell bildet die Möglichkeit eines Zusammenschlusses auf Ebene der Archetypen aggregiert ab.
+
+Für jeden Archetyp wird zunächst der Anteil der Gebäude bestimmt, für den das jeweilige Eigenverbrauchsmodell infrage kommt. Beim ZEV sind dies Mehrfamilienhäuser, in denen mehrere Verbrauchseinheiten die Erzeugung hinter einem gemeinsamen Übergabepunkt nutzen können. Beim vZEV kommt ein räumliches Kriterium hinzu, das die gemeinsame Nutzung der nötigen Netzinfrastruktur durch verschiedene Gebäude abbildet. Geeignete Gebäude bilden nicht automatisch einen Zusammenschluss. Die tatsächliche Verbreitung von ZEV und vZEV ergibt sich aus dem Zusammenspiel der regulatorischen und räumlichen Voraussetzungen mit der Entscheidung für eine PV-Anlage. Das Modell ermittelt nicht, welche Gebäude physisch verbunden sind. Es schätzt anhand aggregierter Anteile die Zahl der erzeugenden und teilnehmenden Gebäude sowie die Auswirkungen auf Eigenverbrauch und Wirtschaftlichkeit. Bezeichnet $u_{d,\tau}$ den Anteil der Gebäude im Bezirk $d$ vom Typ $\tau$, für die ein vZEV als möglich gilt, so beträgt die maximale Anzahl potenziell geeigneter Gebäude im Archetyp $i$
+
+$$
+B^{RCPv,elig}_{i,t} = u_{d(i),\tau(i)}\, B^{TOT}_{i,t}
+$$ {#eq-rcpv-eligibility}
+
+Der Anteil $u_{d,\tau}$ verknüpft die räumliche Gemeindetypologie [@ust_tipologia_nodate] mit der Zahl der Wohngebäude aus dem eidgenössischen Gebäude- und Wohnungsregister [@fso_register_nodate]. Gebäude städtischer Gemeinden erhalten das Gewicht 1, jene intermediärer Gemeinden 0.5 und jene ländlicher Gemeinden 0.25. Die Eignung ist damit nicht auf städtische Gebiete beschränkt, gilt bei geringerer Gebäudedichte aber als weniger wahrscheinlich. Tabelle [-@tbl-rural-urban-district] zeigt die Werte.
+
+| Bezirk | SFH | DFH | MFH |
+| ---------------------------------- | ---------------------- | ---------------------- | ---------------------- |
+| Bellinzona | 0.92 | 0.91 | 0.95 |
+| Blenio | 0.25 | 0.25 | 0.25 |
+| Leventina | 0.25 | 0.25 | 0.25 |
+| Locarno | 0.53 | 0.59 | 0.79 |
+| Lugano | 0.76 | 0.79 | 0.88 |
+| Mendrisio | 0.86 | 0.90 | 0.94 |
+| Riviera | 0.50 | 0.50 | 0.50 |
+| Vallemaggia | 0.25 | 0.25 | 0.25 |
+
+: Anteil der für einen vZEV geeigneten Gebäude $u_{d,\tau}$ nach Bezirk und Gebäudetyp. {#tbl-rural-urban-district}
+
+Bei der PV-Verbreitung unterscheidet das Modell zwischen Gebäuden mit eigener Anlage und Gebäuden, die ohne eigene Dachanlage über einen vZEV Zugang zu dezentraler Erzeugung haben. Letztere beeinflussen das Restpotenzial. Ein Teil der Gebäude, die ihren Bedarf über die Gemeinschaft decken, kommt nicht mehr für eine eigene Anlage infrage. Dieser Mechanismus erzeugt die in Abschnitt [-@sec-diagramma-causale] beschriebene ausgleichende Rückkopplung B4.
+
+Der Eigentümer entscheidet über die PV-Installation und die Aktivierung eines Gemeinschaftsmodells. Die erzielbaren Einnahmen hängen jedoch von der Art der Nutzung des Gebäudes ab, wie Tabelle [-@tbl-ec-business-models] zeigt.
+
+| Modell | Bewohnerschaft | Abbildung im Modell |
+| ----------------- | ------------------------ | ------------------------------------------------------------ |
+| PV | Eigentümer | Der erzeugte Strom wird im Gebäude selbst verbraucht. Überschüsse werden ins Netz eingespeist und zum Vergütungssatz abgegolten. |
+| PV | Mietparteien | Der Eigentümer profitiert nicht unmittelbar vom Eigenverbrauch der Mietparteien. Massgebend für den Wert der Erzeugung ist deshalb vor allem die Einspeisevergütung. |
+| ZEV | Eigentümer | Der Strom wird im Gebäude selbst verbraucht. Überschüsse werden ins Netz eingespeist und zum Vergütungssatz abgegolten. |
+| ZEV | Mietparteien | Der Eigentümer verkauft den erzeugten Strom den Mietparteien zum internen Preis der Gemeinschaft, angenommen mit 80% des Endkundentarifs. Überschüsse werden ins Netz eingespeist. |
+| vZEV | Eigentümer | Neben dem Eigenverbrauch im Gebäude kann ein Teil des Stroms an die übrigen Gebäude des vZEV verkauft werden. Verbleibende Überschüsse werden ins Netz eingespeist. |
+| vZEV | Mietparteien | Der Eigentümer verkauft den im Gebäude selbst verbrauchten und den mit anderen Teilnehmenden geteilten Strom zum internen vZEV-Preis. Verbleibende Überschüsse werden ins Netz eingespeist. |
+
+: Erzeugungs- und Eigenverbrauchsmodelle nach Art der Nutzung des Gebäudes. {#tbl-ec-business-models}
+
+Tabelle [-@tbl-ec-savings] enthält die Formeln zur Berechnung des Barwerts des Investitionsnutzens für die einzelnen Fälle.
+
+| Modell | Selbst genutztes Gebäude | Vermietetes Gebäude |
+| ------------ | -------------------------------------------- | -------------------------------------------- |
+| PV | $\begin{aligned} S^{\mathrm{PV,own}}_{i,t} ={}& \big[ SC_iG_ip_{i,t} \\ &+ (1-SC_i)G_icp_{t} - OM_i \big]AF \end{aligned}$ | $\begin{aligned} S^{\mathrm{PV,rent}}_{i,t} ={}& \big[ G_icp_{t} - OM_i \big]AF \end{aligned}$ |
+| ZEV | $\begin{aligned} S^{\mathrm{RCP,own}}_{i,t} ={}& \big[ SC_iG_ip_{i,t} \\ &+ (1-SC_i)G_icp_{t} - OM_i \big]AF \end{aligned}$ | $\begin{aligned} S^{\mathrm{RCP,rent}}_{i,t} ={}& \big[ SC_iG_i\xi p_{i,t} \\ &+ (1-SC_i)G_icp_{t} - OM_i \big]AF \end{aligned}$ |
+| vZEV | $\begin{aligned} S^{\mathrm{RCPv,own}}_{i,t} ={}& \big[ SC_iG_ip_{i,t}(1+\phi\xi) \\ &+ \left(1-SC_i(1+\phi)\right) G_icp_{t} \\ &- OM_i \big]AF \end{aligned}$ | $\begin{aligned} S^{\mathrm{RCPv,rent}}_{i,t} ={}& \big[ SC_iG_i\xi p_{i,t}(1+\phi) \\ &+ \left(1-SC_i(1+\phi)\right) G_icp_{t} \\ &- OM_i \big]AF \end{aligned}$ |
+
+: Barwert des wirtschaftlichen Nutzens der PV-Anlage nach Eigenverbrauchsmodell und Art der Gebäudenutzung. {#tbl-ec-savings}
+
+Für die Gleichungen in Tabelle [-@tbl-ec-savings] gelten folgende Bezeichnungen.
+
+- $G_i$ ist die jährliche Stromerzeugung der Anlage.
+- $SC_i$ ist der im Gebäude selbst verbrauchte Anteil der Erzeugung ohne Austausch mit anderen Gebäuden. Bei PV und ZEV umfasst er neben dem Haushaltsverbrauch auch den durch PV gedeckten Ladestrom für Elektrofahrzeuge zu Hause.
+- $p_{i,t}$ ist der Endkundenpreis für Netzstrom.
+- $cp_{i,t}$ ist die Vergütung für eingespeisten Strom.
+- $OM_i$ bezeichnet die jährlichen Betriebs- und Unterhaltskosten.
+- $\xi$ ist das Verhältnis des internen Preises für die Teilnehmenden zum Endkundenpreis und beträgt annahmegemäss 0.8.
+- $\phi$ bezeichnet die Zunahme des Eigenverbrauchs durch den Austausch mit anderen Gebäuden des vZEV. Es gilt $\phi$ = 0.8 $\cdot$ $n$, wobei $n$ die Zahl angeschlossener Gebäude ohne PV je Anlage ist. Der Eigenverbrauch jedes angeschlossenen Gebäudes beträgt 0.8 des Eigenverbrauchs des Erzeugergebäudes.
+- $AF$ ist der Faktor zur Abzinsung der Zahlungsströme über die Nutzungsdauer der Anlage.
+
+Der kumulierte Abzinsungsfaktor beträgt
+
+$$
+AF
+=
+\frac{
+1-(1+r)^{-L^{\mathrm{PV}}}
+}{
+r
+}
+$$ {#eq-pv-annuity-factor}
+
+wobei r = 2% der Diskontsatz und $L_{PV}$ die Nutzungsdauer der Anlage ist. Im Referenzszenario bleibt der Diskontsatz konstant. Bei den Alternativen mit tariflicher Vergütung von 2011–2017 gilt stattdessen die Vergütungsdauer. Die Energiegemeinschaft beeinflusst die PV-Verbreitung also über die wirtschaftliche Nutzenkomponente in Gleichung [-@eq-utility-pv]. Besonders wichtig ist dieser Effekt bei vermieteten Mehrfamilienhäusern. Ein ZEV oder vZEV ermöglicht dort dem Eigentümer, Einnahmen aus dem Stromverbrauch der Mietparteien zu erzielen. Die Teilnahme an einem vZEV kann jedoch bei einem Gebäude ohne PV die Bereitschaft zur späteren Installation einer eigenen Anlage verringern. Das Gebäude kann dezentral erzeugten Strom anderer Teilnehmender beziehen, ohne selbst investieren zu müssen. Dadurch sinkt das verbleibende Installationspotenzial. Es entsteht eine ausgleichende Rückkopplung. Die Gemeinschaften sind aggregiert dargestellt.
+
+### Batterien {#sec-batterie-residenziali}
+
+Stationäre Batterien ergänzen die Photovoltaik. Ihre Hauptfunktion besteht darin, den lokal genutzten Anteil der Erzeugung zu erhöhen. Sie speichern einen Teil des Stroms, der sonst ins Netz eingespeist würde, und stellen ihn später bereit. Die Entscheidung über eine Batterie setzt im Modell eine PV-Installation voraus. Bei Gebäuden mit neuer PV-Anlage im Jahr $t$ kann gleichzeitig eine Batterie installiert werden. Gebäude ohne PV erhalten somit keine Batterie. In der Referenzformulierung wird auch keine Batterie separat an einer bestehenden Anlage nachgerüstet.
+
+Die Zahl der Neuinstallationen beträgt
+
+$$
+I^{\mathrm{BAT}}_{i,t}
+=
+I^{\mathrm{PV}}_{i,t}
+\rho^{\mathrm{BAT}}_{i,t},
+$$ {#eq-battery-installations}
+
+wobei $\rho^{\mathrm{BAT}}_{i,t}$ die bedingte Wahrscheinlichkeit einer Batterieinstallation zusammen mit der PV-Anlage ist. Diese Wahrscheinlichkeit berechnet ein binäres Logit-Modell
+
+$$
+\rho^{\mathrm{BAT}}_{i,t}
+=
+\frac{
+1
+}{
+1+\exp\left(-\lambda^{\mathrm{BAT}}_{i,t}\right)
+},
+$$ {#eq-battery-logit}
+
+mit dem wahrgenommenen Nutzen
+
+$$
+\lambda^{BAT}_{i,t} = \delta_0 + \delta_{\tau(i)} + \beta_{Eco}\,Eco^{BAT}_{i,t} + \delta_{PE}\,PE^{BAT}_{t}
+$$ {#eq-battery-utility}
+
+Dabei ist $\delta_{\tau(i)}$ eine gebäudetypabhängige Konstante, die für SFH und DFH gleich ist. $\beta_{Eco}$ entspricht dem Koeffizienten der Wirtschaftlichkeit von PV (Gl. [-@eq-utility-pv]). So werden PV-Anlage und Batterie auf derselben Skala bewertet. $PE^{BAT}_{t}$ ist der Anteil der Gebäude mit PV, die bereits eine Batterie haben. Diese Koeffizienten werden bei der gemeinsamen Kalibrierung anhand des Anteils neuer PV-Anlagen mit Batterie nach Gebäudetyp bis 2024 geschätzt.
+
+**Wirtschaftlichkeit der Batterie.**
+
+Für die Wirtschaftlichkeit gilt
+
+$$
+Eco^{\mathrm{BAT}}_{i,t}
+=
+\frac{
+S^{\mathrm{BAT}}_{i,t}
+-
+C^{\mathrm{BAT}}_{i,t}
+}{
+C^{\mathrm{BAT}}_{i,t}
+},
+$$ {#eq-battery-roi}
+
+wobei $C^{\mathrm{BAT}}_{i,t}$ die Nettoinvestitionskosten und $S^{\mathrm{BAT}}_{i,t}$ den Barwert des zusätzlichen Nutzens gegenüber einer reinen PV-Anlage bezeichnet. Der wirtschaftliche Nutzen entsteht durch PV-Strom, der gespeichert und später im Gebäude genutzt wird, anstatt ins Netz eingespeist zu werden. Die von der Batterie abgegebene Energie erspart den Bezug zum Endkundenpreis. Für die geladene Energie entfällt die Einspeisevergütung.
+
+$$
+S^{BAT}_{i,t} = \left[ \eta_{BAT}\,E^{ch}_{i,t}\,p_{i,t} - E^{ch}_{i,t}\,cp_{t} \right] AF_{BAT}
+$$ {#eq-battery-savings}
+
+$$
+E^{ch}_{i,t} = \min\left[ G_i\left(SC^{BAT}_i - SC_i\right),\; G_i - E^{dir}_i,\; \frac{D_i - E^{dir}_i}{\eta_{BAT}} \right]
+$$ {#eq-c3-29}
+
+Dabei ist $\eta_{BAT}$ der Lade- und Entladewirkungsgrad. $E^{dir}_i$ = min($D_i$, $G_i \cdot SC_i$) ist der direkt genutzte PV-Strom. $SC_i$ und $SC^{BAT}_i$ sind die Eigenverbrauchsanteile des reinen Haushaltsverbrauchs ohne und mit Speicher. Sie ergeben sich aus Kurven in Abhängigkeit vom Verhältnis der Batteriekapazität zum Bedarf. $D_i$ ist der Strombedarf des Gebäudes. Der jährliche Umrechnungsfaktor beträgt
+
+$$
+AF^{\mathrm{BAT}}
+=
+\frac{
+1-(1+r)^{-L^{\mathrm{BAT}}}
+}{
+r
+}.
+$$ {#eq-battery-annuity-factor}
+
+Die Investitionskosten lassen sich ausdrücken als
+
+$$
+C^{\mathrm{BAT}}_{i,t}
+=
+c^{E,\mathrm{BAT}}_t
+E^{\mathrm{BAT}}_i
+-
+G^{\mathrm{BAT}}_{i,t},
+$$ {#eq-battery-cost}
+
+wobei $E^{\mathrm{BAT}}_i$ die Energiekapazität, $c^{E,\mathrm{BAT}}_t$ die zugehörigen spezifischen Kosten und $G^{\mathrm{BAT}}_{i,t}$ einen allfälligen Förderbeitrag bezeichnet. Die Batteriegrösse hängt von der PV-Leistung ab und ist durch den Verbrauch des Gebäudes begrenzt.
+
+$$
+E^{BAT}_{i} = \min\left[ \kappa_{BAT}\,P^{PV}_{i},\; \frac{D_i}{2 \cdot 365} \right]
+$$ {#eq-battery-sizing}
+
+Dabei ist $\kappa^{\mathrm{BAT}}$ in $\mathrm{kWh\,kW^{-1}}$ ein Dimensionierungsparameter mit dem angenommenen Wert 1.5. Der zweite Term entspricht der Hälfte des mittleren Tagesverbrauchs. Sinkt der Verbrauch durch Effizienzsteigerungen und Sanierungen, nimmt die mittlere Grösse neuer Batterien im Zeitverlauf ab.
+
+**Peer-Effekt bei Batterien.**
+
+Der Peer-Effekt hängt von der Verbreitung der Batterien unter Gebäuden mit PV ab. Mit dem beobachteten Anteil der PV-Anlagen mit Speicher wächst die Vertrautheit mit der Technologie und über Gleichung [-@eq-battery-utility] die Installationswahrscheinlichkeit. Der Bestand an Gebäuden mit Batterie entwickelt sich gemäss
+
+$$
+B^{\mathrm{BAT}}_{i,t+1}
+=
+B^{\mathrm{BAT}}_{i,t}
++
+I^{\mathrm{BAT}}_{i,t}
+$$ {#eq-battery-stock}
+
+Die Installation einer Batterie erhöht den Eigenverbrauchsanteil.
+
+$$
+SC^{\mathrm{PV+BAT}}_{i,t}
+=
+\min
+\left[
+1,\,
+SC^{\mathrm{PV}}_{i,t}
++
+\Delta SC^{\mathrm{BAT}}_{i,t}
+\right].
+$$ {#eq-battery-self-consumption}
+
+Dadurch sinken sowohl der Netzbezug als auch die PV-Einspeisung. Das beeinflusst die Strombilanz, die vom Verteilnetzbetreiber gedeckte Nachfrage und die Wirtschaftlichkeit der PV-Konfigurationen. Die Lade- und Entladeverluste betragen (1 - $\eta_{BAT}$) der geladenen Energie und werden bei Batterien im Wohn- und Nichtwohnbereich vom eingespeisten PV-Strom abgezogen. Die Formulierung erfasst Batterien auf Ebene einzelner Gebäude. Sie berücksichtigt weder die betriebliche Koordination von Batterien einer Energiegemeinschaft noch Netzdienstleistungen, Arbitrage bei dynamischen Tarifen oder die Teilnahme an Strommärkten. Dies würde eine detailliertere unterjährige Darstellung und zusätzliche Entscheidungsregeln erfordern.
+
+## Sanierung von Wohngebäuden {#sec-risanamento-residenziale}
+
+Das Sanierungsmodul bildet Massnahmen zur Verbesserung des Wärmeschutzes der Gebäudehülle ab. Eine Sanierung verändert im Modell die Effizienzklasse des Gebäudes und damit den Nutzenergiebedarf für Raumwärme. Die Entscheidung wird für jeden Wohngebäudearchetyp separat berechnet. Berücksichtigt werden der Gebäudetyp, der Bezirk, die
+ursprüngliche Energieklasse, das Heizsystem und die mittleren Gebäudeeigenschaften.
+
+Für die Sanierung gilt keine einheitliche exogene Rate für den gesamten Gebäudebestand. Es handelt sich um eine endogene Entscheidung, die der Ersatzzyklus der wichtigsten Bauteile der Gebäudehülle auslöst. Erreicht ein Bauteil das Ende seiner Nutzungsdauer, kann der Eigentümer zwischen einem einfachen Ersatz bei unveränderter energetischer Qualität und einer umfassenderen Massnahme wählen, die das Gebäude in eine höhere Effizienzklasse bringt.
+
+**Bauteile der Gebäudehülle und Zeitpunkt der Entscheidung.**
+
+Das Modell berücksichtigt Dach, Aussenwände und Boden gegen Erdreich als drei Hauptbauteile. Jedem Bauteil $c$ ist eine Nutzungsdauer $L_c$ gemäss Tabelle [-@tbl-retrofit-component-lifetime] zugeordnet. An deren Ende steht die Sanierungsentscheidung an.
+
+| Bauteil | Nutzungsdauer [Jahre] |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| Dach | 40 |
+| Aussenwände | 50 |
+| Boden gegen Erdreich | 50 |
+
+: Im Modell berücksichtigte Nutzungsdauern der Bauteile der Gebäudehülle. {#tbl-retrofit-component-lifetime}
+
+Bezeichnet $B_{k,i,t}$ die Anzahl Gebäude des Archetyps $i$ mit Ausgangsklasse $k$, so steht die Entscheidung über das Bauteil $c$ für eine mit $BC^{c}_{k,i,t}$ bezeichnete Anzahl Gebäude an. Dieser Fluss hängt vom Gebäudebestand und der Nutzungsdauer des Bauteils ab. Bei einer äquivalenten Darstellung mit gleichverteiltem Bauteilalter beträgt der mittlere jährliche Fluss
+
+$$
+BC^{c}_{k,i,t} = \frac{B_{k,i,t}}{L_c}.
+$$ {#eq-component-replacement-rate}
+
+Die Formulierung bildet einen mittleren Ersatzzyklus ab. Sie setzt nicht voraus, dass alle Gebäude eines Archetyps gleichzeitig saniert werden.
+
+**Verfügbare Alternativen.**
+
+Das Modell unterscheidet fünf Energieeffizienzklassen.
+
+$$
+\mathcal{E}
+=
+\{
+\text{Very Low},
+\text{Low},
+\text{Moderate},
+\text{High},
+\text{Very High}
+\}.
+$$ {#eq-c3-36}
+
+Steht die Entscheidung an, hat der Eigentümer zwei Möglichkeiten.
+
+1. Er ersetzt das Bauteil und behält die aktuelle Energieklasse bei.
+2. Er verbessert die Gebäudehülle und bringt das Gebäude in eine höhere Energieklasse.
+
+Wechsel in weniger effiziente Klassen sind ausgeschlossen. Bezeichnet $q_k^{\mathrm{ref}}$ den spezifischen Verbrauch der Ausgangsklasse und $q_j^{\mathrm{ref}}$ den der Zielklasse, so ergibt sich folgende Menge verfügbarer Alternativen.
+
+$$
+\mathcal{J}(k)
+=
+\left\{
+j \in \mathcal{E}
+\; \middle| \;
+q_j^{\mathrm{ref}}
+\leq
+q_k^{\mathrm{ref}}
+\right\}.
+$$ {#eq-retrofit-choice-set}
+
+Ein Gebäude der Klasse *Sehr niedrig* kann somit in dieser Klasse bleiben oder in die Klassen *Niedrig*, *Mittel*, *Hoch* oder *Sehr hoch* wechseln. In der Klasse *Sehr hoch* ist nur ein Bauteilersatz bei gleichbleibender energetischer Qualität möglich.
+
+**Parametrisierung der Sanierungskosten.**
+
+Das dynamische Modell bildet die thermische Qualität des Gebäudes nicht mit einem expliziten Wärmedurchgangskoeffizienten $U$ ab. Jeder Energieklasse ist direkt ein spezifischer Heizwärmebedarf $q^{ref}_j$ zugeordnet. Dieser bestimmt den Wärmebedarf des Gebäudes nach einem allfälligen Klassenwechsel. Wärmedurchgangskoeffizienten und Dämmstärken dienen ausschliesslich zur Parametrisierung der Sanierungskosten. Jeder Energieklasse ist dazu ein Referenzwert des Wärmedurchgangskoeffizienten $U_j$ zugeordnet. Daraus ergibt sich die erforderliche äquivalente Dämmstärke gemäss
+
+$$
+s_j = \frac{\lambda_{\mathrm{ins}}}{U_j},
+$$ {#eq-c3-38}
+
+Dabei bezeichnet $\lambda_{\mathrm{ins}}=0.035$ Wm$^{-1}$K$^{-1}$ die angenommene äquivalente Wärmeleitfähigkeit des Dämmstoffs. Diese Beziehung wird während der Simulation nicht neu berechnet. Sie dient bei der Datenaufbereitung dazu, die spezifischen Kosten für die verschiedenen Kombinationen aus Bauteil und Zielklasse abzuleiten. Die Werte für $U_j$ und $s_j$ in Tabelle [-@tbl-retrofit-uvalues] dokumentieren die Herleitung dieser Kosten.
+
+| Energieklasse | $\boldsymbol{U_j}$ **[W m$^{-2}$ K$^{-1}$]** | Dämmstärke [m] |
+| -------------------------------- | -------------------------------------------- | ------------------------- |
+| Niedrig | 0.25 | 0.14 |
+| Mittel | 0.20 | 0.18 |
+| Hoch | 0.15 | 0.23 |
+| Sehr hoch | 0.10 | 0.35 |
+
+: Referenzwerte für Wärmedurchgang und äquivalente Dämmstärken zur Ableitung der spezifischen Sanierungskosten. {#tbl-retrofit-uvalues}
+
+**Investitionskosten.**
+
+Das Modell verwendet für jedes Bauteil $c$ und jede Zielklasse $j$ vorberechnete spezifische Kosten. Ausgangspunkt ist ein Grundpreis für den Ersatz $c_c^0$. Hinzu kommen die Kosten der Dämmung, die zum Erreichen der gewünschten Qualität nötig ist.
+
+$$
+c^R_{c,j}=c_c^0+c_c^s s_j,
+$$ {#eq-c3-39}
+
+Dabei bezeichnet $c_c^s$ den von der Dämmstärke abhängigen Kostenanteil. Die Gleichung beschreibt somit die Bildung der Matrix der spezifischen Kosten $c^R_{c,j}$. Während der Simulation nutzt das Modell die Matrixwerte direkt und berechnet weder Wärmedurchgangskoeffizienten noch Dämmstärken neu. Tabelle [-@tbl-retrofit-thickness-cost] enthält die Koeffizienten der von der Dämmstärke abhängigen Komponente.
+
+| Bauteil | Von der Dämmstärke abhängige Kosten [CHF/m] |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| Dach | 398 |
+| Aussenwände | 472 |
+| Boden gegen Erdreich | 260 |
+
+: Mehrkosten der Dämmung in Abhängigkeit von ihrer Stärke. {#tbl-retrofit-thickness-cost}
+
+Das beschriebene Verfahren liefert für jedes Bauteil und jede Zielklasse die spezifischen Kosten $c^R_{c,j}$ des Modells. Die in der aktuellen SEneCa-Version verwendeten Zahlenwerte stehen in Tabelle [-@tbl-retrofit] in Kapitel [-@sec-dati-input]. Die gesamten Investitionskosten bei Wahl der Klasse $j$ ergeben sich aus dem Produkt der spezifischen Kosten und der mittleren Bauteilfläche des Archetyps.
+
+$$
+C^{I,R}_{c,j,i}
+=
+c^{R}_{c,j}
+A_{c,i},
+$$ {#eq-retrofit-investment-cost}
+
+Dabei bezeichnet $A_{c,i}$ die mittlere Fläche des Dachs, der Aussenwände bzw. des Bodens gegen Erdreich. Bei öffentlicher Förderung ergeben sich die vom Eigentümer wahrgenommenen
+anfänglichen Nettokosten als
+
+$$
+C^{N,R}_{c,j,i,t}
+=
+C^{I,R}_{c,j,i}
+-
+G^{R}_{c,j,i,t},
+$$ {#eq-retrofit-net-cost}
+
+wobei $G^{R}_{c,j,i,t}$ der im Jahr $t$ verfügbare Förderbeitrag ist.
+
+**Künftige Energiekosten.**
+
+Neben den Anfangskosten berücksichtigt der Eigentümer die künftigen Kosten für Raumwärme. Der Wechsel in eine effizientere Energieklasse senkt den Nutzenergiebedarf des Gebäudes und damit den Verbrauch der im Archetyp vorhandenen Heiztechnologie. Der jährliche Bedarf nach der Sanierung beträgt
+
+$$
+Q^{\mathrm{SH}}_{j,i,t}
+=
+q^{\mathrm{ref}}_{j}
+A^{\mathrm{heat}}_i,
+$$ {#eq-retrofit-space-heating-demand}
+
+Dabei gilt Folgendes.
+
+- $q^{\mathrm{ref}}_{j}$ ist der spezifische Verbrauch der Klasse $j$.
+- $A^{\mathrm{heat}}_i$ ist die mittlere beheizte Fläche des Archetyps.
+
+Bezeichnet $c^{\mathrm{SH}}_{i,t}$ die variablen Kosten je Einheit Nutzenergiebedarf des Heizsystems im Archetyp, so beträgt der Barwert der Energiekosten über die Nutzungsdauer des Bauteils
+
+$$
+C^{E,R}_{c,j,i,t}
+=
+Q^{\mathrm{SH}}_{j,i,t} \cdot
+c^{\mathrm{SH}}_{i,t} \cdot
+\frac{
+1-(1+r)^{-L_c}
+}{
+r
+},
+$$ {#eq-retrofit-future-energy-cost}
+
+wobei $r=4\%$ der wahrgenommene Diskontsatz ist. Die Kosten $c^{\mathrm{SH}}_{i,t}$ berücksichtigen den Energieträgerpreis und den Wirkungsgrad der vorhandenen Heizung. Die Formulierung bildet die Abwägung zwischen höheren Anfangskosten für eine stärkere Dämmung und geringeren künftigen Energiekosten aufgrund des sinkenden Heizwärmebedarfs ab.
+
+**Wahrgenommener Nutzen und Wahl der Energieklasse.**
+
+Ein multinomiales Logit-Modell bildet die Entscheidung über die Sanierungstiefe ab. Für jede Ausgangsklasse $k$, jedes Bauteil $c$, jeden Archetyp $i$ und jedes Jahr $t$ ergibt sich die Wahrscheinlichkeit
+für die Wahl der Zielklasse $j$ als
+
+$$
+\rho^{R,c}_{k,j,i,t}
+=
+\frac{
+\exp\left(\lambda^{R,c}_{k,j,i,t}\right)
+}{
+\displaystyle
+\sum_{h \in \mathcal{J}(k)}
+\exp\left(\lambda^{R,c}_{k,h,i,t}\right)
+}.
+$$ {#eq-retrofit-multinomial-logit}
+
+Der wahrgenommene Nutzen spiegelt die gesamte Wirtschaftlichkeit der Alternative wider. In kompakter Form betragen die abgezinsten Gesamtkosten
+
+$$
+C^{TOT,R}_{c,k,j,i,t}
+=
+C^{N,R}_{c,j,i,t}
++
+C^{E,R}_{c,j,i,t}.
+$$ {#eq-retrofit-total-cost}
+
+Da höhere Kosten die Attraktivität der Massnahme verringern, lässt sich der Nutzen ausdrücken als
+
+$$
+\lambda^{R,c}_{k,j,i,t}
+=
+\alpha^{R,c}_{k,j}
+-
+C^{TOT,R}_{c,k,j,i,t},
+$$ {#eq-retrofit-utility}
+
+Die Parameter der Nutzenfunktion werden anhand historischer Sanierungsdaten und beobachteter Klassenwechsel kalibriert. Die Anzahl der Gebäude, die von Klasse $k$ in Klasse $j$ wechseln, beträgt
+
+$$
+R^{c}_{k,j,i,t}
+=
+BC^{c}_{k,i,t} \cdot
+\rho^{R,c}_{k,j,i,t}.
+$$ {#eq-retrofit-transition-flow}
+
+Über die Ausgangsklassen summiert ergibt sich die Gesamtzahl der Gebäude, die Klasse $j$ im Jahr $t$ erreichen, als
+
+$$
+R^{c}_{j,i,t}
+=
+\sum_k
+BC^{c}_{k,i,t} \cdot
+\rho^{R,c}_{k,j,i,t}.
+$$ {#eq-retrofit-total-destination-flow}
+
+Die Wahrscheinlichkeiten dienen nicht zur Zufallssimulation einzelner Gebäude. Sie bestimmen direkt, welcher Bestandsanteil in die jeweilige Zielklasse wechselt.
+
+**Aktualisierung der Archetypen.**
+
+Nach der Entscheidung wechseln die Gebäude vom Archetyp der Ausgangsklasse $k$ zum entsprechenden Archetyp der Energieklasse $j$. Alle übrigen Dimensionen wie Gebäudetyp, Bezirk, Vorhandensein einer PV-Anlage und Heizsystem bleiben unverändert. Der Bestand der Klasse $j$ wird wie folgt aktualisiert
+
+$$
+B_{j,i,t+1}
+=
+B_{j,i,t}
++
+\sum_{k \neq j}
+R^{c}_{k,j,i,t}
+-
+\sum_{h \neq j}
+R^{c}_{j,h,i,t},
+$$ {#eq-retrofit-stock-update}
+
+wobei die in anderen Modulen beschriebenen zusätzlichen Flüsse durch Neubau, Abbruch und Technologieübernahme ausgeklammert sind.
+
+**Wechselwirkungen mit dem Heizsystem.**
+
+Das Sanierungsmodul ist eng mit dem Modul zur
+Wahl des Heizsystems verknüpft. Eine bessere Gebäudehülle
+verringert den Wärmebedarf und hat mehrere Auswirkungen.
+
+- Sie senkt den Endverbrauch von Heizöl, Gas, Biomasse oder Strom.
+- Sie verringert die heizungsbedingten Emissionen.
+- Sie senkt die beim nächsten Heizungsersatz erforderliche Leistung.
+- Sie verändert die Betriebskosten der verschiedenen technologischen Alternativen.
+
+Die Wechselwirkung gilt auch in umgekehrter Richtung. Die bestehende Heizung beeinflusst den wirtschaftlichen Wert der durch die Sanierung erzielbaren Einsparungen. Bei einem teuren oder der CO$_2$-Abgabe unterliegenden Energieträger sind die vermeidbaren Energiekosten höher. Die Sanierung lohnt sich daher eher. Eine Technologie mit niedrigen Betriebskosten wie eine effiziente Wärmepumpe kann dagegen den Geldwert künftiger Einsparungen und damit die Wirtschaftlichkeit besonders umfassender Sanierungen verringern.
+
+**Auswirkungen auf die Modellergebnisse.**
+
+Aus der Entwicklung der Energieklassen ergibt sich der mittlere spezifische Bedarf des Gebäudebestands.
+
+$$
+\overline{q}^{\mathrm{SH}}_t
+=
+\frac{
+\displaystyle
+\sum_i
+B_{i,t}
+A^{\mathrm{heat}}_i
+q^{\mathrm{SH}}_{i,t}
+}{
+\displaystyle
+\sum_i
+B_{i,t}
+A^{\mathrm{heat}}_i
+}.
+$$ {#eq-average-specific-heating-demand}
+
+Das Modul trägt damit zur Berechnung folgender Grössen bei.
+
+- Nutzenergiebedarf und Endenergieverbrauch für die Heizung
+- Strombedarf der Heiztechnologien
+- Verbrauch fossiler und erneuerbarer Brennstoffe
+- Jährliche und kumulierte Emissionen
+- Erhaltene Förderbeiträge und Verteilung der öffentlichen Leistungen
+- Entwicklung des Energiebedarfs in den Bezirken
+
+Die Darstellung bleibt auf Ebene der Archetypen aggregiert. Das Modell simuliert weder die technische Planung einzelner Massnahmen noch Wärmebrücken, die tatsächliche Ausführungsqualität, die Eigenschaften einzelner Materialien oder detaillierte Auswirkungen auf den Innenraumkomfort. Die Ergebnisse beschreiben die mittlere Entwicklung der energetischen Qualität des Gebäudebestands unter verschiedenen wirtschaftlichen und politischen Bedingungen. Sie ersetzen keine energetische oder technisch-wirtschaftliche Beurteilung eines bestimmten Gebäudes.
+
+## Verkehr {#sec-trasporti}
+
+Das Verkehrsmodul bildet die Entwicklung des Personenwagenbestands im Kanton Tessin und den allmählichen Ersatz konventioneller Fahrzeuge durch Hybrid-, Plug-in-Hybrid- und Elektrofahrzeuge ab. Die Zusammensetzung der Neuzulassungen nach Technologie wird endogen berechnet. Jedes Jahr verteilen sich die neuen Fahrzeuge entsprechend dem wahrgenommenen Nutzen auf die verfügbaren Alternativen.
+
+Der Bestand ist nach Bezirken gegliedert und umfasst sieben Fahrzeugplattformen.
+
+$$
+\mathcal{V}
+=
+\left\{
+\begin{array}{l}
+\mathrm{Benzina},\,
+\mathrm{Diesel},\,
+\mathrm{Benzina\text{-}HEV},\,
+\mathrm{Diesel\text{-}HEV},\\
+\mathrm{Benzina\text{-}PHEV},\,
+\mathrm{Diesel\text{-}PHEV},\,
+\mathrm{BEV}
+\end{array}
+\right\}.
+$$ {#eq-vehicle-platform-set}
+
+HEV sind Hybridfahrzeuge ohne externe Lademöglichkeit. Ihr Elektromotor unterstützt einen Benzin- bzw. Dieselmotor. PHEV lassen sich am Netz laden und legen einen Teil der Strecke elektrisch, den anderen mit Benzin oder Diesel zurück. BEV fahren ausschliesslich mit Strom.
+
+| Plattform | Antrieb | Energiebedarf | Hauptmerkmale |
+| --------------- | ------------------------- | ----------------------- | ------------------------------------ |
+| Benzin | Benzin | Benzin | Konventionelles Fahrzeug mit Verbrennungsmotor. |
+| Diesel | Diesel | Diesel | Konventionelles Fahrzeug mit Verbrennungsmotor. |
+| Benzin-HEV | Benzin und Hybridsystem | Benzin | Der Elektromotor gewinnt Energie zurück und nutzt sie intern, ohne Netzladung. |
+| Diesel-HEV | Diesel und Hybridsystem | Diesel | Der Elektromotor unterstützt den Dieselmotor, ohne externe Ladung. |
+| Benzin-PHEV | Strom und Benzin | Strom und Benzin | Der Bedarf hängt vom elektrisch gefahrenen Streckenanteil ab. |
+| Diesel-PHEV | Strom und Diesel | Strom und Diesel | Der Bedarf hängt vom elektrisch gefahrenen Streckenanteil ab. |
+| BEV | Strom | Strom | Rein elektrisches Fahrzeug mit einer am Netz aufladbaren Batterie. |
+
+: Im Verkehrsmodul abgebildete Fahrzeugplattformen. {#tbl-vehicle-platforms}
+
+**Entwicklung des Fahrzeugbestands.**
+
+Für jeden Bezirk $d$, jede Plattform $j$ und jedes Jahr $t$ verändert sich der Fahrzeugbestand durch Neuzulassungen und Ausmusterungen.
+
+$$
+V_{d,j,t+1}
+=
+V_{d,j,t}
++
+N_{d,j,t}
+-
+R_{d,j,t},
+$$ {#eq-vehicle-stock}
+
+Dabei ist $V_{d,j,t}$ die Zahl der Fahrzeuge im Verkehr, $N_{d,j,t}$ die Zahl der Neuzulassungen und $R_{d,j,t}$ die Zahl der ausgemusterten Fahrzeuge. Bei einer Berechnung anhand der mittleren Nutzungsdauer ergeben sich die Ausmusterungen als
+
+$$
+R_{d,j,t}
+=
+\frac{
+V_{d,j,t}
+}{
+L^{V}_j
+},
+$$ {#eq-vehicle-retirements}
+
+wobei $L^{V}_j$ die mittlere Nutzungsdauer der Plattform $j$ ist. Die Gesamtzahl der Neuzulassungen umfasst den Ersatz der ausgemusterten Fahrzeuge und eine allfällige Nettoänderung der Bestandsgrösse.
+
+$$
+N^{\mathrm{TOT}}_{d,t}
+=
+\sum_{j \in \mathcal{V}}
+R_{d,j,t}
++
+\Delta V^{\mathrm{TOT}}_{d,t},
+$$ {#eq-total-new-vehicles}
+
+Dabei ist $\Delta V^{\mathrm{TOT}}_{d,t}$ ein exogen vorgegebener Verlauf. Die Neuzulassungen der Plattform $j$ betragen
+
+$$
+N_{d,j,t}
+=
+N^{\mathrm{TOT}}_{d,t}
+\rho^{V}_{d,j,t},
+$$ {#eq-new-vehicles-by-platform}
+
+wobei $\rho^{V}_{d,j,t}$ die Wahlwahrscheinlichkeit ist.
+
+**Wahl der Fahrzeugplattform.**
+
+Ein multinomiales Logit-Modell berechnet die Wahrscheinlichkeit für die Wahl einer Plattform anhand ihres wahrgenommenen Nutzens.
+
+$$
+\rho^{V}_{d,j,t}
+=
+\frac{
+\exp
+\left(
+\lambda^{V}_{d,j,t}
+\right)
+}{
+\displaystyle
+\sum_{h \in \mathcal{V}}
+\exp
+\left(
+\lambda^{V}_{d,h,t}
+\right)
+}.
+$$ {#eq-vehicle-choice-probability}
+
+Die Summe der Wahrscheinlichkeiten beträgt eins.
+
+$$
+\sum_{j \in \mathcal{V}}
+\rho^{V}_{d,j,t}
+=
+1.
+$$ {#eq-c3-57}
+
+Der wahrgenommene Nutzen setzt sich aus vier Komponenten zusammen.
+
+$$
+\lambda^{V}_{d,j,t} = \delta_{j} + \delta_{Eco}\,Eco^{V}_{d,j,t} + \delta_{Mod}\,Mod^{V}_{j,t} + \delta_{PE}\,PE^{V}_{j,t} + \delta_{Green}\,Green^{V}_{j,t}
+$$ {#eq-vehicle-perceived-utility}
+
+Die Grössen haben folgende Bedeutung.
+
+- $Eco^{V}_{d,j,t}$ ist der wirtschaftliche Nutzen.
+- $Mod^{V}_{j,t}$ ist ein Parameter, der proportional zur Zahl der für die jeweilige Plattform am Markt verfügbaren Modelle ist.
+- $PE^{V}_{d,j,t}$ ist der Peer-Effekt.
+- $Green^{V}_{j,t}$ ist der ökologische Nutzen.
+- $\delta_j$ ist eine plattformspezifische Konstante.
+- Die Koeffizienten $\delta$ werden durch
+    Kalibrierung bestimmt.
+
+**Wirtschaftliche Attraktivität.**
+
+Der wirtschaftliche Nutzen hängt von den annualisierten Gesamtkosten des Fahrzeugbesitzes und der Fahrzeugnutzung ab.
+
+$$
+C^{V,\mathrm{ann}}_{d,j,t}
+=
+CRF_j
+\left(
+C^{I,V}_{j,t}
+-
+G^{V}_{j,t}
+\right)
++
+C^{OM,V}_{j,t}
++
+C^{E,V}_{d,j,t}
++
+T^{V}_{j,t},
+$$ {#eq-annualized-vehicle-cost}
+
+Die Grössen haben folgende Bedeutung.
+
+- $C^{I,V}_{j,t}$ sind die Anschaffungskosten.
+- $G^{V}_{j,t}$ steht für allfällige Förderbeiträge.
+- $C^{OM,V}_{j,t}$ umfasst Unterhalt und andere wiederkehrende Kosten.
+- $C^{E,V}_{d,j,t}$ sind die Energiekosten.
+- $T^{V}_{j,t}$ umfasst Steuern und Abgaben.
+- $CRF_j$ ist der Kapitalwiedergewinnungsfaktor.
+
+Der Kapitalwiedergewinnungsfaktor beträgt
+
+$$
+CRF_j
+=
+\frac{
+r(1+r)^{L^{V}_j}
+}{
+(1+r)^{L^{V}_j}-1
+},
+$$ {#eq-vehicle-capital-recovery-factor}
+
+wobei $r$ der Diskontsatz ist. Die Energiekosten betragen
+
+$$
+C^{E,V}_{d,j,t}
+=
+KM_{d,j,t}
+\left[
+e^{\mathrm{el}}_j
+p^{\mathrm{el,V}}_{d,t}
++
+e^{\mathrm{benz}}_j
+p^{\mathrm{benz}}_t
++
+e^{\mathrm{diesel}}_j
+p^{\mathrm{diesel}}_t
+\right],
+$$ {#eq-vehicle-energy-cost}
+
+Die Grössen haben folgende Bedeutung.
+
+- $KM_{d,j,t}$ ist die mittlere jährliche Fahrleistung.
+- $e^{\mathrm{el}}_j$ ist der spezifische Stromverbrauch.
+- $e^{\mathrm{benz}}_j$ ist der spezifische Benzinverbrauch.
+- $e^{\mathrm{diesel}}_j$ ist der spezifische Dieselverbrauch.
+- $p^{\mathrm{el,V}}_{d,t}$ ist der mittlere Ladestrompreis gemäss Gleichung [-@eq-electricity-corst-ev].
+- $p^{\mathrm{benz}}_t$ und $p^{\mathrm{diesel}}_t$ sind die Preise der beiden Treibstoffe.
+
+Der Ladestrompreis unterscheidet zwischen öffentlichem Laden und Laden zu Hause. Beim Laden zu Hause wird zusätzlich berücksichtigt, ob die Käufer über eine PV-Anlage verfügen.
+
+$$
+p^{el,V}_{d,t} = p_{d,t}\left\{ (1-s^{pub})\left[1 - s^{PV,V}_{d,t}\,c_t\left(1-\frac{cp_t}{p_{d,t}}\right)\right] + 3\,s^{pub} \right\}
+$$ {#eq-electricity-corst-ev}
+
+Dabei ist $p_{d,t}$ der Strompreis für Endkunden und $s^{pub}$ = 10% der Anteil des öffentlichen Ladens zum Dreifachen des Endkundenpreises. $c_t$ ist der Anteil des Ladestroms zu Hause, den die PV-Anlage des Gebäudes deckt. Für diesen Anteil entsprechen die Kosten der entgangenen Einspeisevergütung, also dem erwarteten Exportpreis $cp_t$. $s^{PV,V}_{d,t}$ ist der Anteil der Käufer von Elektrofahrzeugen mit PV-Anlage.
+
+$$
+s^{PV,V}_{d,t} = \min\left[1,\; b^{PV}_{d,t}\,f_{d,t}\right], \qquad
+f_{d,t} = \frac{R}{w_{d,t}\,R + 1 - w_{d,t}}
+$$ {#eq-pv-ev}
+
+Dabei ist $b^{PV}_{d,t}$ der Anteil der Wohngebäude mit PV im Bezirk und $w_{d,t}$ der Anteil der Wohnungen mit PV. R ist das Verhältnis der Wahrscheinlichkeiten, in Wohnungen mit bzw. ohne PV ein Elektrofahrzeug zu besitzen (9.5% gegenüber 2.4%, [@lagomarsino_co-adoption_2023]). Der Faktor $f_{d,t}$ beschreibt den Fahrzeugbesitz in Wohnungen mit PV im Verhältnis zur durchschnittlichen Wohnung im Bezirk. Er stellt sicher, dass die den Wohnungen mit PV zugeordneten Fahrzeuge den Bezirksbestand nicht übersteigen.
+
+Für eine Plattform nicht zutreffende Verbrauchskoeffizienten werden gemäss Tabelle [-@tbl-vehicle-energy-carriers] auf null gesetzt. Bei den beiden PHEV-Plattformen hängen die Koeffizienten $e^{\mathrm{el}}_j$ und $e^{\mathrm{benz}}_j$ bzw. $e^{\mathrm{diesel}}_j$ vom elektrisch gefahrenen Streckenanteil ab. Bei den HEV-Plattformen gibt es keinen externen Strombedarf. Da höhere Kosten die Attraktivität verringern, lässt sich der wirtschaftliche Nutzen wie folgt definieren.
+
+| Plattform | Strom | Benzin | Diesel |
+| ------------------------------- | ----------------------------- | --------------------- | ------------------- |
+| Benzin | Nein | Ja | Nein |
+| Diesel | Nein | Nein | Ja |
+| Benzin-HEV | Nein | Ja | Nein |
+| Diesel-HEV | Nein | Nein | Ja |
+| Benzin-PHEV | Ja | Ja | Nein |
+| Diesel-PHEV | Ja | Nein | Ja |
+| BEV | Ja | Nein | Nein |
+
+: Energieträger der sieben Fahrzeugplattformen. {#tbl-vehicle-energy-carriers}
+
+$$
+Eco^{V}_{d,j,t}
+=
+-
+C^{V,\mathrm{ann}}_{d,j,t}
+$$ {#eq-vehicle-economic-utility}
+
+**Ökologische Attraktivität.**
+
+Die jährlichen Betriebsemissionen der Plattform $j$ betragen
+
+$$
+E^{V}_{d,j,t}
+=
+KM_{d,j,t}
+\left[
+e^{\mathrm{el}}_j
+EF^{\mathrm{el}}_t
++
+e^{\mathrm{benz}}_j
+EF^{\mathrm{benz}}
++
+e^{\mathrm{diesel}}_j
+EF^{\mathrm{diesel}}
+\right],
+$$ {#eq-vehicle-annual-emissions}
+
+wobei $EF^{\mathrm{el}}_t$ der Emissionsfaktor für Strom ist und $EF^{\mathrm{benz}}$ und $EF^{\mathrm{diesel}}$ die Emissionsfaktoren für die Treibstoffe sind. Der ökologische Nutzen lässt sich darstellen als
+
+$$
+Green^{V}_{j,t}
+=
+-
+E^{V}_{j,t}
+$$ {#eq-vehicle-green-utility}
+
+**Energiebedarf.**
+
+Der Strombedarf des Sektors beträgt
+
+$$
+D^{\mathrm{EV}}_{d,t}
+=
+\sum_{j \in \mathcal{V}}
+V_{d,j,t}
+KM_{d,j,t}
+e^{\mathrm{el}}_j.
+$$ {#eq-transport-electricity-demand}
+
+Nur Benzin-PHEV, Diesel-PHEV und BEV tragen zu diesem Bedarf bei. Für alle Eigentümer von Elektrofahrzeugen wird eine Ladestation zu Hause angenommen. Sie beziehen 10% des Stroms an öffentlichen Ladestationen und laden die übrigen 90% zu Hause. Bis 2025 deckt die PV-Anlage des Gebäudes 15% des Ladestroms zu Hause, einen typischen Wert für ungesteuertes Laden [@martin_using_2022]. Ab 2025 steigt der Anteil linear auf 56% im Jahr 2050. Dieser Wert ist mit einer einfachen Ladesteuerung anhand der PV-Überschüsse erreichbar [@martin_using_2022]. Für den Benzin- und Dieselbedarf gilt
+
+$$
+D^{\mathrm{benz,V}}_{d,t}
+=
+\sum_{j \in \mathcal{V}}
+V_{d,j,t}
+KM_{d,j,t}
+e^{\mathrm{benz}}_j,
+$$ {#eq-transport-gasoline-demand}
+
+$$
+D^{\mathrm{diesel,V}}_{d,t}
+=
+\sum_{j \in \mathcal{V}}
+V_{d,j,t}
+KM_{d,j,t}
+e^{\mathrm{diesel}}_j.
+$$ {#eq-transport-diesel-demand}
+
+Der Strombedarf wird an das Strombilanzmodul übergeben und anhand eines Ladeprofils zeitlich verteilt. Der Benzin- und Dieselbedarf geht in den Endverbrauch von Treibstoffen und die Emissionen des Sektors ein.
+
+**Wechselwirkungen mit anderen Modulen.**
+
+Das Verkehrsmodul wirkt über folgende Zusammenhänge auf das übrige Modell.
+
+- Steigender Strombedarf durch PHEV und BEV
+- Steigende Netzverstärkungskosten
+- Tiefere Ladekosten für Käufer mit PV-Anlage, die in den wirtschaftlichen Nutzen von Elektrofahrzeugen einfliessen
+- Höherer Eigenverbrauch von PV-Anlagen durch den mit PV gedeckten Anteil des Ladestroms zu Hause, berücksichtigt bei der Installationsentscheidung und in der Strombilanz
+
+Einzelne Fahrstrecken, Verkehrsstaus, die Kapazität einzelner Ladestationen und *Vehicle-to-Grid* sind nicht abgebildet. Das Modell simuliert das gesteuerte Laden nicht explizit. Der Anstieg des PV-Anteils am Ladestrom von 15% auf 56% bildet seine Wirkung aggregiert ab. Das Modul beschreibt hauptsächlich den technologischen Wandel im Personenwagenbestand.
+
+## Industrie, Dienstleistungen und sonstiger Verbrauch {#sec-industria-terziario}
+
+Für eine vollständige Energie- und Strombilanz umfasst das Modell den Energiebedarf der Industrie, des Dienstleistungssektors und einiger weiterer kantonaler Anwendungen. Im Unterschied zum Wohnsektor und zum Verkehr werden die Technologieentscheidungen der Industrie- und Dienstleistungsunternehmen nicht durch endogene Wahlmodelle abgebildet. Die kantonale Energiebilanz liefert die Ausgangswerte des Verbrauchs. Die künftige Entwicklung ist überwiegend exogen vorgegeben.
+
+**Initialisierung des Verbrauchs.**
+
+Bezeichnet $s$ den Sektor mit
+
+$$
+s \in
+\{
+\mathrm{IND},
+\mathrm{TER}
+\},
+$$ {#eq-c3-70}
+
+so ergibt sich der kantonale Anfangsverbrauch je Energieträger $v$ aus der kantonalen Energiebilanz [@oasi_bilancio_nodate].
+
+$$
+E^{v}_{s,\mathrm{TI},t_0}.
+$$ {#eq-c3-71}
+
+Die räumliche Verteilung beruht auf zwei Hauptindikatoren.
+
+- Zahl der Beschäftigten nach Sektor und Bezirk
+- Beheizte Fläche nach Sektor und Bezirk
+
+Der Strombedarf für nichtthermische Zwecke lässt sich anhand des Beschäftigtenanteils verteilen.
+
+$$
+w^{\mathrm{emp}}_{s,d}
+=
+\frac{
+Emp_{s,d}
+}{
+\displaystyle\sum_h Emp_{s,h}
+},
+$$ {#eq-employee-district-weight}
+
+$$
+E^{\mathrm{el}}_{s,d,t_0}
+=
+E^{\mathrm{el}}_{s,\mathrm{TI},t_0}
+w^{\mathrm{emp}}_{s,d}.
+$$ {#eq-electricity-district-allocation}
+
+Der Wärmebedarf verteilt sich hingegen nach der beheizten Fläche.
+
+$$
+w^{\mathrm{area}}_{s,d}
+=
+\frac{
+A^{\mathrm{heat}}_{s,d}
+}{
+\displaystyle\sum_h A^{\mathrm{heat}}_{s,h}
+},
+$$ {#eq-heated-area-district-weight}
+
+$$
+E^{\mathrm{th}}_{s,d,t_0}
+=
+E^{\mathrm{th}}_{s,\mathrm{TI},t_0}
+w^{\mathrm{area}}_{s,d}.
+$$ {#eq-thermal-district-allocation}
+
+Das Verfahren erhält den gesamten kantonalen Verbrauch.
+
+$$
+\sum_d
+E^{v}_{s,d,t_0}
+=
+E^{v}_{s,\mathrm{TI},t_0}.
+$$ {#eq-c3-76}
+
+**Aufteilung nach Verwendungszweck.**
+
+Der Strombedarf wird anhand der nationalen Durchschnittsanteile für Industrie und Dienstleistungen aus Tabelle [-@tbl-industry-tertiary-electricity-uses] nach Verwendungszweck aufgeteilt. Die Aufteilung des Brennstoffbedarfs erfolgt gemäss Tabelle [-@tbl-industry-tertiary-fuel-uses].
+
+| Verwendungszweck | Industrie | Dienstleistungen |
+| ----------------------------------------------------- | ----------------------- | ----------------------- |
+| Raumwärme | 1% | 4% |
+| Warmwasser | 0% | 2% |
+| Prozesswärme | 19% | 5% |
+| Beleuchtung | 11% | 21% |
+| Kühlung | 8% | 20% |
+| Geräte | 2% | 14% |
+| Motoren und Prozesse | 55% | 27% |
+| Sonstige Nutzungen | 5% | 7% |
+
+: Aufteilung des Strombedarfs nach Verwendungszweck in Industrie und Dienstleistungen. {#tbl-industry-tertiary-electricity-uses}
+
+Für jeden Verwendungszweck $u$ beträgt der Anfangsverbrauch
+
+$$
+E^{v}_{s,d,u,t_0}
+=
+\omega^{v}_{s,u}
+E^{v}_{s,d,t_0},
+$$ {#eq-end-use-allocation}
+
+wobei $\omega^{v}_{s,u}$ der in den vorstehenden Tabellen angegebene Anteil ist.
+
+**Entwicklung der nichtthermischen Nachfrage.**
+
+In der Referenzkonfiguration bleibt der Verbrauch für Beleuchtung, Kühlung, Geräte, Motoren, Industrieprozesse und sonstige Nutzungen während der Simulation konstant.
+
+$$
+E^{v}_{s,d,u,t}
+=
+E^{v}_{s,d,u,t_0},
+\qquad
+u \notin
+\{
+\mathrm{SH},
+\mathrm{DHW}
+\}.
+$$ {#eq-constant-nonthermal-demand}
+
+| Verwendungszweck | Industrie | Dienstleistungen |
+| ----------------------------------------------------- | ----------------------- | ----------------------- |
+| Raumwärme | 15% | 86% |
+| Warmwasser | 3% | 14% |
+| Prozesswärme | 79% | 0% |
+| Motoren und Prozesse | 0% | 0% |
+| Sonstige Nutzungen | 4% | 0% |
+
+: Aufteilung des Brennstoffbedarfs nach Verwendungszweck in Industrie und Dienstleistungen. {#tbl-industry-tertiary-fuel-uses}
+
+**Öffentliche Beleuchtung, Bahnverkehr und sonstige Nutzungen.**
+
+Der Strombedarf weiterer Kategorien wie öffentliche Beleuchtung und Bahnverkehr wird auf Kantonsebene initialisiert und proportional zur Bevölkerung auf die Bezirke verteilt.
+
+$$
+w^{\mathrm{pop}}_{d,t}
+=
+\frac{
+Pop_{d,t}
+}{
+\displaystyle\sum_h Pop_{h,t}
+},
+$$ {#eq-population-district-weight}
+
+$$
+E^{\mathrm{other}}_{o,d,t}
+=
+E^{\mathrm{other}}_{o,\mathrm{TI},t}
+w^{\mathrm{pop}}_{d,t},
+$$ {#eq-other-consumption-allocation}
+
+Dabei bezeichnet $o$ die Verbrauchskategorie. Diese Verteilung ist eine Näherung und bildet die genauen Standorte von Bahninfrastruktur und Beleuchtungsanlagen nicht ab.
+
+**Zeitprofile.**
+
+Der Jahresbedarf jedes Verwendungszwecks wird über ein normiertes unterjähriges Profil an das Strombilanzmodul übergeben.
+
+$$
+D_{s,d,u,m,h,t}
+=
+E^{\mathrm{ann}}_{s,d,u,t}
+\phi^{D}_{s,u,m,h},
+$$ {#eq-nonresidential-load-profile}
+
+Dabei gilt
+
+$$
+\sum_{m=1}^{12}
+\frac{365}{12}
+\sum_{h=1}^{24}
+\phi^{D}_{s,u,m,h}
+=
+1.
+$$ {#eq-c3-82}
+
+Für Beleuchtung, Kühlung, Heizung, Warmwasser, Industrieprozesse und sonstige Nutzungen gelten unterschiedliche Profile. So lassen sich die verschiedenen Beiträge der Sektoren zur monatlichen und stündlichen Strombilanz abbilden.
+
+**Wechselwirkungen mit dem übrigen Modell.**
+
+Industrie, Dienstleistungen und sonstige Verbräuche tragen zu folgenden Grössen bei.
+
+- Von den Verteilnetzbetreibern gedeckter Strombedarf
+- Gesamte energiebedingte Emissionen
+
+Das Modell simuliert weder industrielle Investitionen, den wirtschaftlichen Strukturwandel, die Umstellung von Produktionsprozessen, die Maschineneffizienz und Betriebsschliessungen oder -eröffnungen noch die Verbreitung von Technologien wie Wasserstoff, Kohlenstoffabscheidung oder industrieller Hochtemperaturwärme endogen. Die Ergebnisse für diese Sektoren hängen daher wesentlich von den exogenen Verläufen ab. Sie sind als Rahmenbedingungen des kantonalen Energiesystems zu verstehen.
+
+## Zentrale Stromerzeugung {#sec-produzione-centralizzata}
+
+### Wasserkraftwerke {#sec-impianti-idroelettrici}
+
+Das Modul für die zentrale Stromerzeugung erfasst die Bezugsquellen, die nach Berücksichtigung von dezentraler Erzeugung und Eigenverbrauch den Strombedarf des Kantons Tessin decken. Es verknüpft die Entwicklung der kantonalen Nachfrage mit den verfügbaren Erzeugungskapazitäten, Importen, Exporten und der Energiekomponente des Strompreises.
+
+Berücksichtigt werden Anlagen auf Kantonsgebiet sowie Erzeugungsanteile ausserkantonaler Anlagen, an denen kantonale Betreiber beteiligt sind. Ausserhalb des Kantons erzeugter Strom, der nicht auf diese Beteiligungen entfällt, zählt als Import. Importe umfassen damit sowohl den Austausch mit dem Ausland als auch Stromkäufe aus anderen Schweizer Regionen. Berücksichtigt werden folgende Quellen.
+
+- Speicherkraftwerke
+- Laufwasserkraftwerke (*Run-of-River*, RoR)
+- Pumpspeicherkraftwerke (*Pumped Hydro Storage*, PHS)
+- Windkraftanlagen
+- Photovoltaik
+- Kehrichtverwertungsanlagen
+- Anteile an der Kernstromerzeugung
+- Anteile an der Kohlestromerzeugung
+- Importe
+
+Die PV-Erzeugung dieses Moduls umfasst die Netzeinspeisung aus Wohngebäuden nach Abzug des Eigenverbrauchs sowie die Erzeugung aus PV-Anlagen im Nichtwohnbereich. Die Verbreitung beider Anlagenkategorien ist endogen abgebildet. Bei den übrigen Technologien folgt die Entwicklung der Leistung oder der Jahreserzeugung überwiegend exogenen Verläufen im Einklang mit den verfügbaren Informationen und den kantonalen Energieszenarien.
+
+**Speicherkraftwerke.**
+
+Speicherkraftwerke sind die wichtigste dem Kanton Tessin zugerechnete Stromquelle. Das Modell berücksichtigt Anlagen im Eigentum oder unter der Betriebsführung kantonaler Gesellschaften sowie das schrittweise Auslaufen der Konzessionen für Anlagen externer Betreiber. Endet eine Konzession und geht die Anlage wieder in kantonale Kontrolle über, zählt ihre Erzeugung zur dem Kanton zugerechneten Kapazität.
+
+**Laufwasserkraftwerke.**
+
+Die Erzeugung der Laufwasserkraftwerke hängt vom natürlichen Wasserangebot ab. Sie lässt sich zeitlich weniger verschieben als die der Speicherkraftwerke. Die meisten erfassten Anlagen stehen bereits unter kantonaler Betriebsführung. Daher verändert sich die dem Kanton zugerechnete Erzeugung weniger stark als bei der Speicherkraft. Die stündliche Erzeugung ergibt sich aus der Jahreserzeugung und einem repräsentativen Profil des saisonalen Wasserangebots.
+
+**Pump- und Turbinenbetrieb.**
+
+Pumpspeicherkraftwerke benötigen Strom, um bei hohem Energieangebot oder geringem Energiewert Wasser in ein höher gelegenes Becken zu pumpen. Bei höherer Nachfrage oder höheren Preisen erzeugen sie durch Turbinieren wieder Strom. Der Gesamtwirkungsgrad liegt unter eins. Im Modell gilt die Annahme
+
+$$
+\eta^{\mathrm{PHS}} = 0.8,
+$$ {#eq-c3-83}
+
+und damit die Beziehung
+
+$$
+E^{\mathrm{PHS,out}}_{t}
+=
+\eta^{\mathrm{PHS}}
+E^{\mathrm{PHS,pump}}_{t},
+$$ {#eq-phs-efficiency}
+
+wobei $E^{\mathrm{PHS,pump}}_{t}$ der zum Pumpen verwendete und $E^{\mathrm{PHS,out}}_{t}$ der später durch Turbinieren zurückgewonnene Strom ist.
+
+### Umsetzung der Wasserkraftmassnahmen des PECC {#sec-pecc-hydro-measures}
+
+Der künftige Wasserkraftwerksbestand folgt im Modell exogenen Verläufen gemäss den Leitlinien des kantonalen Energie- und Klimaplans (PECC) [@ti_pecc_nodate]. Insbesondere wurden die Massnahmen P.1.2, P.1.3, P.1.4 und P.1.7 in Modelleingaben übertragen. Sie betreffen der Reihe nach die Erneuerung bestehender Anlagen, den Bau neuer Pumpspeicherkraftwerke, den Ausbau der Kleinwasserkraft und die Erhöhung der Winterspeicherkapazität bestehender Stauseen.
+
+Diese Massnahmen ergeben sich nicht aus endogenen Investitionsentscheidungen
+der Betreiber. Ihre Umsetzung wird über binäre exogene
+Eingaben gesteuert, die für jede Massnahme $p$ angeben, ob sie
+im betrachteten Szenario angewandt wird.
+
+$$
+u_p =
+\begin{cases}
+1, & \text{wenn Massnahme \(p\) im Szenario enthalten ist,}\\
+0, & \text{wenn Massnahme \(p\) fehlt.}
+\end{cases}
+$$ {#eq-hydro-policy-switch}
+
+Die Aktivierung einer Massnahme verändert den Erzeugungsverlauf der betreffenden Wasserkrafttechnologie. Bezeichnet $P^{\mathrm{base}}_{k,t}$ die Erzeugung der Wasserkrafttechnologie $k$ im Referenzszenario und $\Delta P^{p}_{k,t}$ die exogene Zunahme durch die Massnahme $p$, so lässt sich die in der Simulation verwendete Erzeugung allgemein darstellen als
+
+$$
+P_{k,t}
+=
+P^{\mathrm{base}}_{k,t}
++
+\sum_{p}
+u_p \,
+\Delta P^{p}_{k,t},
+$$ {#eq-hydro-policy-capacity}
+
+wobei $k$ die im Modell erfassten Wasserkraftkategorien Speicher-, Laufwasser- und Pumpspeicherkraftwerke bezeichnet. Die Zunahmen treten nicht sofort bei Simulationsbeginn ein. Sie folgen exogenen Zeitverläufen, die mit den Umsetzungszeiträumen des PECC vereinbar sind. So lässt sich ein Szenario mit Umsetzung der Massnahme mit einem kontrafaktischen Szenario ohne die zusätzliche Kapazität vergleichen.
+
+Tabelle [-@tbl-pecc-hydro-implementation] ordnet die Massnahmen des PECC ihrer jeweiligen Darstellung im Modell zu.
+
+| PECC | Massnahme | Modellkomponente | Umsetzung |
+| --------- | ---------------------------------- | ------------------------ | ---------------------------------- |
+| P.1.2 | Erneuerung und Optimierung bestehender Wasserkraftwerke | Speicherkraft | Die Aktivierung erhöht die Jahreserzeugung der Speicherkraftwerke exogen um 214 GWh gegenüber dem Referenzverlauf. Der Zuwachs bildet die im PECC vorgesehene Maschinenerneuerung, hydraulische Optimierung und Leistungssteigerung ab. |
+| P.1.3 | Neue Pumpspeicherkraftwerke | PHS | Die den neuen Pumpspeicheranlagen zugerechnete Gesamterzeugung beträgt 637 GWh/Jahr. Sie umfasst die Erzeugung aus natürlichen Zuflüssen und die aus dem Pumpkreislauf zurückgewonnene Energie. Der zusätzliche Pumpstrombedarf beträgt 430 GWh/Jahr. Der Wirkungsgrad $\eta^{PHS}=0.8$ gilt nur für den Beitrag des gepumpten Wassers. |
+| P.1.4 | Neue Kleinwasserkraftwerke | Laufwasser | Die vorgesehene Mehrerzeugung von 80 GWh wird der Kategorie *Laufwasser* zugeordnet. Die Massnahme betrifft überwiegend Kleinanlagen an Fliessgewässern oder bereits gefasstem Wasser ohne nennenswerte saisonale Speicherkapazität. |
+| P.1.7 | Erhöhung der Winterspeicherkapazität bestehender Stauseen | Speicherkraft | Die Massnahme erhöht die verfügbare Kapazität der Speicherkraftwerke exogen. Damit kann mehr Wasser bis zum Winter gespeichert werden. PECC und Modell beziffern den Nutzen hauptsächlich als vom Sommer in den Winter verlagerbare Energie von 89 GWh. Die saisonale Verschiebung erfolgt über exogene Änderungen der Verfügbarkeit bzw. des monatlichen Erzeugungsprofils, ohne explizite dynamische Wasserbilanz der einzelnen Becken. |
+
+: Exogene Darstellung der wichtigsten PECC-Massnahmen zur Wasserkrafterzeugung im SEneCa-Modell. {#tbl-pecc-hydro-implementation}
+
+**Im Referenzszenario berücksichtigte Erzeugungsverluste.**
+
+Die Wirkung der vier Massnahmen wird mit und ohne Umsetzung gegenüber einem Referenzszenario bewertet, das bereits einige im PECC genannte strukturelle Rückgänge der Wasserkrafterzeugung berücksichtigt.
+
+Erstens wird der klimabedingte Rückgang der Wasserkrafterzeugung einbezogen. Für 2050 schätzt der PECC den Verlust gegenüber dem zehnjährigen Referenzmittel auf rund $6\%$, entsprechend etwa $225$ GWh/Jahr. Dieser Rückgang fliesst in den Referenzverlauf der Speicherkraftwerke ein. Zweitens berücksichtigt das Modell die schrittweise Umsetzung der im Gewässerschutzgesetz (GSchG) vorgeschriebenen Restwassermengen. Der PECC schätzt den Erzeugungsverlust auf rund $70$ GWh/Jahr im Jahr 2030, $160$ GWh/Jahr im Jahr 2040 und $305$ GWh/Jahr im Jahr 2050. Für AET-Anlagen sowie Anlagen mit Heimfall oder Erneuerung der Konzession nennt der Plan einen Rückgang um etwa $9\%$ der Erzeugung. Dieser Verlust wird vor dem Dispatch exogen in der verfügbaren Erzeugung der Speicherkraftwerke berücksichtigt.
+
+### Weitere Technologien {#sec-altre-tecnologie}
+
+Die Windenergie folgt einem exogenen Wachstumspfad und behält einen relativ geringen Anteil am kantonalen Strommix. Die Erzeugung aus Kehrichtverwertung bleibt annahmegemäss bis 2050 konstant. Bei der Einteilung der Quellen gilt nur der mit 50% angesetzte biogene Abfallanteil als erneuerbar.
+
+Im Kanton Tessin gibt es keine Kern- oder Kohlekraftwerke. Das Modell berücksichtigt jedoch die Erzeugung aus Beteiligungen kantonaler Betreiber an externen Anlagen. Die Kernstromerzeugung geht gemäss dem aktuellen Abschaltszenario der Reaktoren schrittweise zurück, im Einklang mit der Annahme zum Ende der Nutzungsdauer des Kraftwerks Leibstadt. Die Kohlestromerzeugung sinkt gemäss dem aktuellen kantonalen Szenario schrittweise.
+
+Importe decken den Restbedarf. Sie gelten als jederzeit verfügbar und haben die höchsten Grenzkosten aller betrachteten Quellen. Sie kommen folglich erst zum Einsatz, wenn die verfügbare Erzeugung der übrigen Technologien den Bedarf nicht deckt. Diese Annahme bildet die aggregierte Verfügbarkeit am externen Markt ab, ohne Grenzen oder Engpässe der Verbindungsleitungen explizit zu simulieren.
+
+| Quelle | Grenzkosten [CHF/MWh] | Erzeugung 2025 [GWh] | Erzeugung 2050 [GWh] | Behandlung |
+| ------------------- | ------------------- | ----------------- | ----------------- | --------------------------- |
+| Speicherkraft | 32 | 1 075 | 2 538 | Exogene Entwicklung entsprechend dem Heimfall der Konzessionen. |
+| Laufwasser | 11 | 1 283 | 993 | Exogene Entwicklung entsprechend dem Heimfall der Konzessionen. |
+| Pumpspeicher | 31.5 | 138 | 187 | Exogene Entwicklung entsprechend dem Heimfall der Konzessionen. |
+| Wind | 1 | 14 | 72 | Exogener Verlauf. |
+| Photovoltaik | 2 | 289.4 | Endogen | Erzeugung im Wohn- und Nichtwohnbereich abzüglich Eigenverbrauch und Batterieverlusten. |
+| Abfall | 12 | 139 | 139 | Konstante Erzeugung. |
+| Kernenergie | 10 | 313 | 0 | Ausstieg bis 2045. |
+| Kohle | 55 | 290 | 0 | Bis 2035 verfügbar. |
+| Importe | 162 (kalibriert) | 159 | Endogen | Deckung des Restbedarfs nach Nutzung der kantonalen Quellen. |
+
+: Im Modell angenommene Grenzkosten und Jahreserzeugung. Die Werte für 2050 beziehen sich auf das Referenzszenario. {#tbl-central-generation-assumptions}
+
+Die Grenzkosten in Tabelle [-@tbl-central-generation-assumptions] bestimmen die Merit-Order. Sie sind vereinfachte Dispatch-Parameter und keine vollständige Prognose der Angebotspreise einzelner Anlagen.
+
+### PV im Nichtwohnbereich {#sec-pv-utility-scale}
+
+PV im Nichtwohnbereich umfasst Anlagen auf industriellen, gewerblichen, landwirtschaftlichen und öffentlichen Gebäuden. Anlagen über 30 kW werden durch ein endogenes Modell der Technologieverbreitung mit zwei Leistungsklassen und unterschiedlichen Fördersystemen abgebildet (Tabelle [-@tbl-utility-pv-categories]).
+
+| Kategorie | Nennleistung |
+| ------------------------------------------- | --------------------------------------------------------- |
+| Kategorie 1 | $30~\mathrm{kW} < P \leq 100~\mathrm{kW}$ |
+| Kategorie 2 | $P > 100~\mathrm{kW}$ |
+
+: Leistungsklassen der PV-Anlagen im Nichtwohnbereich mit endogen modellierter Verbreitung. {#tbl-utility-pv-categories}
+
+Anders als bei den übrigen zentralen Erzeugungstechnologien wird die neue Leistung von PV-Grossanlagen endogen berechnet. Die Verbreitung hängt vom wahrgenommenen wirtschaftlichen Nutzen der Investition ab. Für jede Klasse $c \in \{1,2\}$ setzt sich der wahrgenommene Nutzen aus einer Klassenkonstante, dem Peer-Effekt und der Wirtschaftlichkeit zusammen.
+
+$$
+\lambda^{\mathrm{NR}}_{c,t}
+=
+\alpha_c
+Eco^{\mathrm{NR}}_{c,t},
+$$ {#eq-utility-pv-utility}
+
+$$
+\lambda^{NR}_{c,t} = \delta_c + \delta_{PE}\,\left(\frac{B^{NR}_t}{P^{pot}_{30\text{--}100} + P^{pot}_{>100}}\right) + \beta^{NR}_{Eco}\,Eco^{NR}_{c,t}
+$$ {#eq-c3-88}
+
+$$
+B^{NR}_{t+1} = B^{NR}_t + \Delta P^{NR}_{30\text{--}100,t} + \Delta P^{NR}_{>100,t} - d\,B^{NR}_t
+$$ {#eq-c3-89}
+
+Dabei bezeichnet $B^{NR}_t$ die kantonal installierte Leistung über 30 kW mit derselben Abklingrate d = 0.1 wie im Wohnsektor, bezogen auf das Potenzial der beiden Klassen. $Eco^{NR}_{c,t}$ ist der relative Kapitalwert der repräsentativen Anlage der Klasse. Die jährliche Wahrscheinlichkeit wird anhand des Anteils der installierten PV-Leistung auf die Bezirke verteilt. Die Schätzung der Koeffizienten maximiert eine negative binomiale Likelihood für die jährliche Zahl neuer Anlagen je Klasse im Zeitraum 2011–2025 [@sfoe_electricity_nodate] mit einem Streuungsparameter pro Klasse.
+
+Für die Wirtschaftlichkeitsrechnung wird je Klasse eine repräsentative Anlage mit folgenden Grössen betrachtet.
+
+- Investitionskosten ohne Mehrwertsteuer.
+- Vermiedener Bezugspreis. Der Haushaltsstrompreis des Bezirks wird mit dem Verhältnis der ElCom-Tarife der Kategorien C3 (30–100 kW) und C4 (>100 kW) zum Tarif der Kategorie H4 skaliert (Tessiner Median ohne Mehrwertsteuer).
+- Eigenverbrauchsanteil. Vor 2014 beträgt er null, 2014–2017 liegt er bei 0.32 (30–100 kW) und 0.36 (>100 kW) [@sfoe_valutazione_nodate-1]. Ab 2018 beträgt er 0.55 bzw. 0.60 [@sfoe_valutazione_nodate], ab 2023 für die Klasse >100 kW 0.55. Überschüsse werden zum erwarteten Exportpreis bewertet.
+- Betriebs- und Unterhaltskosten pro kWh.
+- KEV des Bundes (2011–2013). Der offizielle, nach der Leistung der Klassen bis 1'000 kW gewichtete Tarif gilt für 25 Jahre und wird nach einer Wartezeit gezahlt (3.7 Jahre im Jahr 2011, 6 im Jahr 2012). Die Aufnahmewahrscheinlichkeit beträgt 0.8, 0.4 und 0 für Entscheidungen im Jahr 2011, im Jahr 2012 bzw. ab 2013.
+- Einmalvergütung des Bundes ab 2018. Wie im Wohnsektor beträgt sie höchstens 30% der Kosten.
+- Kantonsbeitrag. Er beträgt 1/3 der Einmalvergütung (bis 250'000 CHF), ab 2018 für private Anlagen bis 50 kW und ab September 2021 für alle. Ab April 2022 gelten 50% für die ersten 30 kW plus 1/3 für den darüber hinausgehenden Teil. Ab 2026 gilt ein Kostenanteil.
+- Zwei Segmente der Klasse 30–100 kW. Private Anlagen mit 30–50 kW (Klassenanteil 0.42 [@sfoe_electricity_nodate]) haben 2014–2017 Zugang zur kantonalen KEV und ab 2018 zum Kantonsbeitrag. Die übrigen Anlagen erhalten erst ab September 2021 Zugang.
+- Nutzungsdauer und Annualisierungssatz.
+
+Neben der Wirtschaftlichkeit berücksichtigt die Formulierung einen Peer-Effekt auf Grundlage der bereits installierten Leistung im Nichtwohnbereich. Gebäudemerkmale und weitere Verhaltensattribute der PV im Wohnsektor entfallen, weil für Nichtwohngebäude entsprechende Daten fehlen. Investoren in Grossanlagen gelten somit als stärker auf die Rentabilität des Projekts ausgerichtet. Analog zur logistischen Formulierung für PV im Wohnsektor lässt sich die Wahrscheinlichkeit einer Neuinstallation ausdrücken als
+
+$$
+\rho^{\mathrm{NR}}_{c,t}
+=
+\frac{
+1
+}{
+1+
+\exp\left(
+-\lambda^{\mathrm{NR}}_{c,t}
+\right)
+}.
+$$ {#eq-utility-pv-probability}
+
+Die Anwendung dieser Wahrscheinlichkeit auf das Restpotenzial ergibt die jährlichen Bestellungen in Anzahl Anlagen.
+
+$$
+O^{NR}_{c,t} = \frac{\max\left(0,\; P^{pot}_c - P^{NR}_{c,t} - P^{pend}_{c,t}\right)\rho^{NR}_{c,t}}{\bar{P}_{c,t}}
+$$ {#eq-c3-91}
+
+Dabei ist $\bar{P}_{c,t}$ die mittlere Grösse neuer Anlagen der Klasse, berechnet aus den Registerdaten der drei Vorjahre und nach 2025 konstant. Die installierte Leistung geht im Folgejahr in den Bestand ein.
+
+$$
+P^{NR}_{c,t+1} = P^{NR}_{c,t} + \Delta P^{NR}_{c,t}
+$$ {#eq-c3-92}
+
+Die Jahreserzeugung der Kategorie beträgt
+
+$$
+G^{\mathrm{NR}}_{c,t}
+=
+P^{\mathrm{NR}}_{c,t}
+y^{\mathrm{PV}}_t,
+$$ {#eq-utility-pv-generation}
+
+wobei $y^{\mathrm{PV}}_t$ der mittlere spezifische Ertrag ist. Anschliessend wird die Erzeugung anhand des PV-Zeitprofils aus dem Dispatch-Modul über das Jahr verteilt.
+
+Für Anlagen unter 30 kW im Nichtwohnbereich gibt es kein eigenes Modell der Technologieverbreitung. Ihr jährlicher Leistungszubau ist annahmegemäss proportional zum Zubau im Wohnsektor, entsprechend dem in [@sfoe_electricity_nodate] Ende 2025 beobachteten Verhältnis.
+
+Der Batteriezubau in Nichtwohngebäuden folgt den neuen PV-Anlagen. Die Zahl neuer Batterien je Klasse entspricht der Zahl neuer Anlagen der Klasse, multipliziert mit dem Anteil neuer PV-Anlagen mit Batterie im Wohnsektor und einem Klassenfaktor. Dieser beträgt 0.42 unter 30 kW, 0.16 bei 30–100 kW und 0.10 über 100 kW. Die Faktoren bilden für den Kalibrierungszeitraum die beobachtete Zahl der Batterien in Nichtwohngebäuden nach.
+
+## Strombilanz und Dispatch {#sec-bilancio-dispatch}
+
+Das Strombilanzmodul vergleicht die Nachfrage der Sektoren mit der verfügbaren Erzeugung und ermittelt für jedes repräsentative Zeitintervall den Eigenverbrauch, die tatsächlich genutzte Erzeugung, den Pumpbetrieb, die Importe und die Exporte. Abbildung [-@fig-electricity-dispatch] zeigt den gesamten Berechnungsablauf. Ausgangspunkt sind die Jahreswerte von Bedarf und Erzeugung aus den übrigen Modulen. Zur vereinfachten Darstellung unterjähriger Schwankungen wird für jeden Monat ein repräsentativer Tag mit 24 Stunden simuliert. Die Berechnung umfasst somit 12 repräsentative Tage je Simulationsjahr. Bei der Aggregation zu Jahreswerten hat jeder repräsentative Tag dasselbe zeitliche Gewicht,
+
+$$
+w_d = \frac{365}{12} \simeq 30.42 \;\text{Tage}.
+$$ {#eq-c3-94}
+
+Die zwölf repräsentativen Tage decken gewichtet somit ein Standardjahr mit 365 Tagen ab. In der Jahressumme fehlen keine Tage. Der Faktor $365/12$ ist eine Gewichtungskonvention und entspricht nicht der tatsächlichen kalendarischen Dauer jedes Monats. Die Ergebnisse der repräsentativen Tage werden wieder aggregiert, um die Jahresbilanz, die Erzeugung je Technologie, Importe, Exporte und die Kennzahlen zur Selbstversorgung zu berechnen.
+
+![Berechnungsablauf im Modul Strombilanz und Dispatch. Jahresbedarf und Jahreserzeugung werden zunächst auf die Stundenprofile der zwölf repräsentativen Tage verteilt. Nach der Berechnung des PV-Eigenverbrauchs und des allfälligen Batterieanteils wird der Restbedarf gemäss der Merit-Order der Technologien gedeckt. Daraus ergeben sich Pumpbetrieb, Importe und Exporte. Die stündlichen Ergebnisse werden schliesslich zu Jahres- und Monatskennzahlen aggregiert.](figures/electricity-dispatch.png){#fig-electricity-dispatch width="100%"}
+
+**Ermittlung des Strombedarfs.**
+
+Der Jahresbedarf umfasst folgende Komponenten.
+
+- Bedarf des Wohnsektors, endogen berechnet aus Gebäudebestand, Heizsystemen, Geräten und sonstigen Haushaltsanwendungen
+- Verkehrsbedarf aufgrund der Entwicklung des Fahrzeugbestands
+- Bedarf von Industrie und Dienstleistungen, initialisiert anhand der kantonalen Energiebilanz
+- Sonstiger Verbrauch einschliesslich öffentlicher Beleuchtung und Bahnverkehr
+
+Der Bedarf wird nach Verwendungszweck gegliedert. Unterschieden werden unter anderem Beleuchtung, Haushaltsgeräte, Kühlung, Raumwärme, Warmwasser, Prozesswärme, Mobilität und sonstiger Verbrauch. Jeder Kategorie $u$ wird ein normiertes Profil $\phi^{D}_{u,m,h}$ zugeordnet. Der stündliche Bruttobedarf beträgt
+
+$$
+D^{\mathrm{gross}}_{u,m,h,t}
+=
+D^{\mathrm{ann}}_{u,t} \cdot
+\phi^{D}_{u,m,h},
+$$ {#eq-gross-hourly-demand}
+
+mit der Normierungsbedingung
+
+$$
+\sum_{m=1}^{12}
+\frac{365}{12}
+\sum_{h=1}^{24}
+\phi^{D}_{u,m,h}
+=
+1.
+$$ {#eq-demand-profile-normalization}
+
+Vor dem Dispatch wird der selbst verbrauchte PV-Strom abgezogen. Der verbleibende Netzbezug beträgt somit
+
+$$
+D^{grid}_{d,t} = \max\left[0,\; D^{gross}_{d,t} - SC^{PV}_{d,t}\right]
+$$ {#eq-c3-97}
+
+wobei $D^{gross}_{d,t}$ der Bruttostromverbrauch des Bezirks einschliesslich Wärmepumpen und Ladestrom für Elektrofahrzeuge ist und $SC^{PV}_{d,t}$ der PV-Eigenverbrauch des Bezirks. Die vom Verteilnetzbetreiber gedeckte Nachfrage wird auf Bezirksebene berechnet. Der in einem vZEV ausgetauschte Strom wird nicht abgezogen. Er fliesst über das Verteilnetz und zählt daher weiterhin zur vom Netzbetreiber gedeckten Nachfrage. Der jährliche Eigenverbrauch umfasst folgende Beiträge.
+
+- Im Wohnsektor zählen die direkt genutzte Energie und die Batterieentladung für individuelle PV-Anlagen, ZEV und vZEV.
+- Der durch PV gedeckte Ladestrom für Elektrofahrzeuge wird jedes Jahr über den gesamten PV-Bestand im Wohnsektor als Anteil am Ladestrom zu Hause in Wohnungen mit PV berechnet.
+- Für Anlagen im Nichtwohnbereich zählt der Eigenverbrauch aller drei Klassen.
+
+**Ermittlung der Erzeugungsprofile.**
+
+Für jede Technologie $k$ wird die verfügbare Jahreserzeugung anhand eines normierten Profils $\phi^{G}_{k,m,h}$ verteilt.
+
+$$
+G^{\mathrm{avail}}_{k,m,h,t}
+=
+G^{\mathrm{ann}}_{k,t} \cdot
+\phi^{G}_{k,m,h}.
+$$ {#eq-hourly-available-generation}
+
+Wie die Nachfrageprofile werden die Erzeugungsprofile unter Berücksichtigung des Gewichts jedes repräsentativen Tages normiert.
+
+$$
+\frac{365}{12}
+\sum_{m=1}^{12}
+\sum_{h=1}^{24}
+\phi^{G}_{k,m,h}
+=1.
+$$ {#eq-generation-profile-normalization}
+
+Die Profile bilden die wichtigsten Unterschiede zwischen den Technologien ab.
+
+- PV-Anlagen erzeugen nur tagsüber Strom und weisen ausgeprägte saisonale Schwankungen auf.
+- Die Wasserkraft folgt dem saisonalen Wasserangebot.
+- Für Windkraft gilt ein repräsentatives Profil der beobachteten oder erwarteten Erzeugung.
+- Für Kehrichtverwertung, Kernenergie und Kohle gelten kontinuierliche Profile.
+
+Für den Dispatch steht der nicht selbst verbrauchte PV-Strom nach Abzug der Lade- und Entladeverluste der Batterien zur Verfügung.
+
+$$
+G^{PV,grid}_{t} = G^{PV,gross}_{t} - SC^{PV}_{t} - L^{BAT}_{t}
+$$ {#eq-c3-100}
+
+Dabei ist $G^{PV,gross}_{t}$ die PV-Erzeugung im Wohn- und Nichtwohnbereich und $L^{BAT}_{t}$ der Verlust der Batterien in beiden Bereichen.
+
+**Dispatch nach Merit-Order.**
+
+Die Technologien werden nach Grenzkosten geordnet. Bezeichnet $\pi(r)$ die Technologie an Position $r$ der Merit-Order, lässt sich die zugeteilte Erzeugung rekursiv darstellen als
+
+$$
+G^{\mathrm{disp}}_{\pi(r),m,h,t}
+=
+\min
+\left[
+G^{\mathrm{avail}}_{\pi(r),m,h,t},
+\max
+\left(
+0,\,
+D^{\mathrm{grid}}_{m,h,t}
++
+D^{\mathrm{pump}}_{m,h,t}
+-
+\sum_{s<r}
+G^{\mathrm{disp}}_{\pi(s),m,h,t}
+\right)
+\right].
+$$ {#eq-merit-order-dispatch}
+
+Der Pumpstrombedarf $D^{\mathrm{pump}}_{m,h,t}$ wird auf Basis historischer Daten in den Stunden zur regulären Nachfrage addiert, in denen die Pumpspeicherkraftwerke Strom aufnehmen. Das Verbrauchs- und Erzeugungsprofil der Pumpspeicherkraftwerke wird anschliessend jährlich an die überschüssige PV-Erzeugung angepasst. Die Importe stehen wegen ihrer höchsten Grenzkosten am Ende der Merit-Order. Ihr im Dispatch zugeteilter Beitrag beträgt daher
+
+$$
+G^{\mathrm{imp}}_{m,h,t}
+=
+\max
+\left[
+0,\,
+D^{\mathrm{grid}}_{m,h,t}
++
+D^{\mathrm{pump}}_{m,h,t}
+-
+\sum_{k\neq \mathrm{Import}}
+G^{\mathrm{disp}}_{k,m,h,t}
+\right].
+$$ {#eq-hourly-imports}
+
+Die Nachfrage gilt als vollständig preisunelastisch. Der Verbrauch sinkt bei steigenden Stundenpreisen nicht. Explizite Mechanismen zur Nachfragesteuerung (Demand Response) sind nicht abgebildet.
+
+**Exporte.**
+
+Verfügbare Erzeugung, die weder die Nachfrage deckt noch zum Pumpen genutzt wird, zählt als Export.
+
+$$
+G^{\mathrm{exp}}_{k,m,h,t}
+=
+\max
+\left[
+0,\,
+G^{\mathrm{avail}}_{k,m,h,t}
+-
+G^{\mathrm{disp}}_{k,m,h,t}
+\right].
+$$ {#eq-hourly-exports}
+
+Exporte umfassen Stromlieferungen in andere Schweizer Regionen und ins Ausland. Das Modell unterscheidet nicht nach geografischem Ziel der Stromflüsse.
+
+**Energiekomponente des Strompreises.**
+
+Der Dispatch bestimmt auch die Energiekomponente des Strompreises. In jeder repräsentativen Stunde setzt die teuerste tatsächlich eingesetzte Technologie den Preis. Massgebend sind die Grenzkosten der letzten zur Bedarfsdeckung benötigten Quelle.
+
+$$
+p^{\mathrm{el}}_{m,h,t} = \max_{k \,:\, G^{\mathrm{disp}}_{k,m,h,t} > 0} c^{\mathrm{marg}}_{k,t}.
+$$ {#eq-hourly-price}
+
+Die jährliche Energiekomponente entspricht dem mit der stündlich gedeckten Nachfrage einschliesslich Pumpstrom gewichteten Mittel der Stundenpreise.
+
+$$
+ep_t =
+\frac{\sum_{m}\sum_{h} D^{\mathrm{srv}}_{m,h,t}\, p^{\mathrm{el}}_{m,h,t}}
+{\sum_{m}\sum_{h} D^{\mathrm{srv}}_{m,h,t}},
+$$ {#eq-energy-price}
+
+Dabei ist $D^{\mathrm{srv}}_{m,h,t}$ die über das Netz gedeckte Nachfrage zuzüglich Pumpstrom. Der gemeinsame Faktor $365/12$ in Zähler und Nenner kürzt sich heraus.
+
+**Jahresaggregation und Kennzahlen.**
+
+Die Ergebnisse der zwölf repräsentativen Tage werden mit demselben Gewichtungsfaktor auf das Jahr hochgerechnet. Für eine beliebige stündliche Energiegrösse $X_{m,h,t}$ ergibt sich somit der Jahreswert
+
+$$
+X^{ann}_{t}
+=
+\frac{365}{12}
+\sum_{m=1}^{12}
+\sum_{h=1}^{24}
+X_{m,h,t}.
+$$ {#eq-annual-aggregation}
+
+Dasselbe Verfahren gilt, soweit zutreffend, für die Erzeugung, die gedeckte Nachfrage, Importe, Exporte, Pumpstrom und weitere aus dem Dispatch abgeleitete Grössen. So erhalten die zwölf repräsentativen Tage die für die Strombilanz nötige monatliche und stündliche Variabilität. Die Jahreskennzahlen beziehen sich auf ein vollständiges Standardjahr mit 365 Tagen. Der Selbstversorgungsgrad mit Strom lässt sich als Anteil des ohne Importe gedeckten Bedarfs ausdrücken.
+
+$$
+SSI_t
+=
+1
+-
+\frac{
+E^{\mathrm{imp}}_t
+}{
+E^{\mathrm{demand}}_t
+},
+$$ {#eq-self-sufficiency}
+
+Dabei umfasst $E^{\mathrm{demand}}_t$ den Stromendbedarf und gegebenenfalls den Pumpstrom. Die Kennzahl liegt zwischen null und eins. Werte nahe eins zeigen, dass vorwiegend dem Kanton zugerechnete Ressourcen den Bedarf decken. Der jährliche Selbstversorgungsgrad allein erfasst die zeitliche Übereinstimmung von Angebot und Nachfrage nicht. Selbst wenn die Jahreserzeugung dem Jahresbedarf entspricht, kann ein System im Sommer Strom exportieren und im Winter auf Importe angewiesen sein. Daher berechnet das Modell Importe, Exporte und Selbstversorgungsgrad auch monatlich.
+
+$$
+SSI_{m,t}
+=
+1
+-
+\frac{
+E^{\mathrm{imp}}_{m,t}
+}{
+E^{\mathrm{demand}}_{m,t}
+}.
+$$ {#eq-monthly-self-sufficiency}
+
+Diese Kennzahlen ermöglichen es, die Jahresenergiebilanz von der Versorgungssicherheit in den einzelnen Jahreszeiten zu unterscheiden.
+
+## Elektrizitätsversorger {#sec-utility-elettrica}
+
+Das Versorgermodul bildet die Rolle der Verteilnetzbetreiber (*Distribution System Operators*, DSO) und die Bildung des Strompreises für Endkunden in aggregierter Form ab. Es simuliert keine betrieblichen oder finanziellen Entscheidungen einzelner Betreiber. Es beschreibt die wichtigsten Mechanismen, über die die Entwicklung des Strombedarfs und die Verbreitung dezentraler Technologien die Netzkosten und damit die Verbrauchertarife beeinflussen. Dem Modul kommt in der Modellarchitektur eine zentrale Funktion zu. Es verknüpft die Technologieentscheidungen der Stromkundschaft mit den wirtschaftlichen Bedingungen künftiger Entscheidungen. Besonders wichtig sind folgende Zusammenhänge.
+
+- Die Verbreitung von Photovoltaik und Batterien verringert über den Eigenverbrauch den Strombezug aus dem Netz.
+- Die Verbreitung von Wärmepumpen und Elektrofahrzeugen erhöht den Strombedarf.
+- Die Verbreitung von PV, Wärmepumpen und Elektrofahrzeugen kann Anpassungen des Verteilnetzes erfordern.
+- Änderungen der gedeckten Nachfrage und der Netzkosten verändern die Verteilnetzkomponente des Strompreises.
+- Der resultierende Preis beeinflusst die Wirtschaftlichkeit von PV, Batterien, Wärmepumpen, Elektrofahrzeugen und Sanierungen.
+
+Das Modul erfasst damit langfristige Rückkopplungen zwischen Elektrifizierung, dezentraler Erzeugung, Infrastrukturkosten und Strompreis. Es soll abschätzen, wie die Tarife bei ansonsten gleichen Bedingungen auf die simulierten Strukturveränderungen reagieren könnten. Es liefert keine Punktprognosen der künftigen Tarife einzelner Betreiber.
+
+### Repräsentative Verteilnetzbetreiber {#sec-dso-rappresentativi}
+
+Im Kanton Tessin sind mehrere Verteilnetzbetreiber mit unterschiedlichen Versorgungsgebieten, Tarifstrukturen und Infrastrukturen tätig. Die explizite Darstellung aller Betreiber würde die Zahl der Variablen erheblich erhöhen, ohne für die strategischen Modellziele erforderlich zu sein. Sie werden daher nach dem im jeweiligen Bezirk dominierenden Betreiber zu wenigen repräsentativen DSO zusammengefasst. Das Modell berücksichtigt vier DSO mit einer neutralen Nummerierung. Jeder Bezirk wird genau einem repräsentativen DSO zugeordnet (Tabelle [-@tbl-dso-distretti]).
+
+| Repräsentativer DSO | Versorgte Bezirke |
+| ------------------------------------- | --------------------------------------------------------------- |
+| DSO 1 | Lugano |
+| DSO 2 | Mendrisio |
+| DSO 3 | Bellinzona |
+| DSO 4 | Leventina, Locarno, Blenio, Vallemaggia und Riviera |
+
+: Zuordnung der repräsentativen DSO zu den Bezirken. {#tbl-dso-distretti}
+
+Für jeden repräsentativen DSO $d$ verwendet das Modell folgende Ausgangsdaten.
+
+- Jährlich über das Netz gedeckter Strombedarf
+- Tarifkomponente für die Verteilung
+- Übertragungsnetzkomponente
+- Energiekomponente
+- Anwendbare Abgaben und Zuschläge
+- Netzverstärkungskosten je Einheit der dezentralen Technologien
+
+**Vom Verteilnetzbetreiber gedeckte Nachfrage.**
+
+Massgebend für den Verteilnetztarif ist der tatsächlich über das Netz an die Kundschaft des DSO gelieferte Strom. Diese Nachfrage entspricht nicht dem Bruttostromverbrauch des Gebiets. Für den DSO $d$ beträgt die jährlich gedeckte Nachfrage
+
+$$
+D^{\mathrm{DSO}}_{d,t}
+=
+\sum_{i \in d}
+D^{\mathrm{grid}}_{i,t},
+$$ {#eq-dso-delivered-demand}
+
+wobei $D^{\mathrm{grid}}_{i,t}$ den Bedarf des Archetyps oder Sektors $i$ nach Abzug des PV-Eigenverbrauchs und des allfälligen Batterieanteils bezeichnet. Schematisch gilt
+
+$$
+D^{\mathrm{grid}}_{i,t}
+=
+D^{\mathrm{gross}}_{i,t}
+-
+SC^{\mathrm{PV}}_{i,t}
+-
+SC^{\mathrm{BAT}}_{i,t}
+-
+SC^{\mathrm{comm}}_{i,t},
+$$ {#eq-grid-demand-after-self-consumption}
+
+Die Grössen haben folgende Bedeutung.
+
+- $D^{\mathrm{gross}}_{i,t}$ ist der Bruttostromverbrauch.
+- $SC^{\mathrm{PV}}_{i,t}$ ist der direkte PV-Eigenverbrauch.
+- $SC^{\mathrm{BAT}}_{i,t}$ ist der zusätzliche Eigenverbrauch aus der Batterie.
+- $SC^{\mathrm{comm}}_{i,t}$ ist der durch lokalen Austausch innerhalb einer Energiegemeinschaft gedeckte Bedarf.
+
+Der Bruttobedarf umfasst auch den neuen Verbrauch von Wärmepumpen und Elektrofahrzeugen. Der Endwert darf nicht negativ sein.
+
+**Initialisierung der Kosten des Verteilnetzbetreibers.**
+
+Die jährlichen Kosten des Verteilnetzes im Ausgangsjahr werden aus der beobachteten DSO-Tarifkomponente und der im selben Jahr gedeckten Nachfrage rekonstruiert.
+
+$$
+C^{\mathrm{DSO,base}}_{d,t_0}
+=
+p^{\mathrm{DSO}}_{d,t_0} \cdot
+D^{\mathrm{DSO}}_{d,t_0},
+$$ {#eq-initial-dso-cost}
+
+Die Grössen haben folgende Bedeutung.
+
+- $p^{\mathrm{DSO}}_{d,t_0}$ ist der anfängliche Verteilnetztarif in CHF/kWh.
+- $D^{\mathrm{DSO}}_{d,t_0}$ ist die anfänglich gedeckte Nachfrage in kWh.
+- $C^{\mathrm{DSO,base}}_{d,t_0}$ sind die impliziten jährlichen Netzkosten.
+
+So lassen sich mit den beobachteten Tarifen und Strommengen konsistente Gesamtkosten ermitteln, ohne die Finanzbuchhaltung der einzelnen Betreiber explizit abzubilden.
+
+**Grundkosten und Netzverstärkungskosten.**
+
+Die Gesamtkosten des Verteilnetzbetreibers setzen sich wie folgt zusammen.
+
+$$
+C^{\mathrm{DSO}}_{d,t}
+=
+C^{\mathrm{base}}_{d,t}
++
+C^{\mathrm{GU}}_{d,t},
+$$ {#eq-total-dso-cost}
+
+Dabei sind $C^{\mathrm{base}}_{d,t}$ die regulären Netzkosten und $C^{\mathrm{GU}}_{d,t}$ die zusätzlichen Netzverstärkungskosten (*Grid Upgrade*). Die Verstärkungskosten werden nach den wichtigsten Technologien aufgeschlüsselt, die die Stromflüsse im Netz verändern.
+
+$$
+C^{\mathrm{GU}}_{d,t}
+=
+C^{\mathrm{GU,PV}}_{d,t}
++
+C^{\mathrm{GU,HP}}_{d,t}
++
+C^{\mathrm{GU,EV}}_{d,t}.
+$$ {#eq-grid-upgrade-components}
+
+Die der Technologie $x$ zugeordneten Kosten lassen sich allgemein ausdrücken als
+
+$$
+C^{\mathrm{GU},x}_{d,t}
+=
+c^{\mathrm{GU},x}_{d}
+\Delta Z^{x}_{d,t-1},
+\qquad
+x \in
+\{
+\mathrm{PV},
+\mathrm{HP},
+\mathrm{EV}
+\},
+$$ {#eq-grid-upgrade-technology-cost}
+
+Dabei gilt Folgendes.
+
+- $c^{\mathrm{GU},x}_{d}$ sind die einmaligen Netzverstärkungskosten je Einheit.
+- $\Delta Z^{x}_{d,t-1}$ ist die Zunahme der im Modell verwendeten technologischen Einflussgrösse im Jahr vor dem tatsächlichen Anstieg der Netzverstärkungskosten.
+
+Die Darstellung ist aggregiert. Das Modell bestimmt weder die Lage der zu verstärkenden Leitungen noch die betroffene Spannungsebene, die Kapazität einzelner Transformatoren oder den optimalen Investitionszeitpunkt.
+
+### Preiskomponenten {#sec-componenti-prezzo-elettricita}
+
+Der Strompreis für Endkunden ist die Summe von sechs Hauptkomponenten (Tabelle [-@tbl-electricity-price-components]).
+
+$$
+p_{d,t}
+=
+ep_t
++
+p^{\mathrm{TSO}}_t
++
+p^{\mathrm{DSO}}_{d,t}
++
+t^{c}_{d}
++
+\ell^{F}_{t}
++
+\ell^{C}_{t},
+$$ {#eq-electricity-price-components}
+
+Die Grössen haben folgende Bedeutung.
+
+- $ep_t$ ist die Energiekomponente.
+- $p^{\mathrm{TSO}}_t$ ist die Übertragungsnetzkomponente.
+- $p^{\mathrm{DSO}}_{d,t}$ ist die Verteilnetzkomponente.
+- $t^{c}_{d}$ umfasst kantonale Steuern und Abgaben.
+- $\ell^{F}_{t}$ ist der Netzzuschlag des Bundes.
+- $\ell^{C}_{t}$ ist der kantonale Netzzuschlag.
+
+| Komponente | Symbol | Behandlung | Auflösung | Bestimmung |
+| ----------------------- | ----------- | --------------- | --------------- | ------------------------------------- |
+| Energie | $ep_t$ | Endogen | Kanton | Mittel der Grenzkosten der Technologien, gewichtet nach ihrem Einsatz im Dispatch. |
+| Übertragung | $p^{\mathrm{TSO}}_t$ | Exogen | Kanton | Historischer Ausgangswert mit einer jährlichen Zunahme von 1%. |
+| Verteilung | $p^{\mathrm{DSO}}_{d,t}$ | Endogen | DSO | Quotient aus jährlichen Kosten des DSO und über das Netz geliefertem Strom. |
+| Kantonale Abgabe | $t^{c}_{d}$ | Exogen | DSO | Konstanter Wert des Ausgangsjahres. |
+| Netzzuschlag des Bundes | $\ell^{F}_t$ | Endogen | Bund | Finanziert die Förderinstrumente des Bundes. Die Höhe ergibt sich aus den landesweiten Ausgaben und der zuschlagspflichtigen Nachfrage. |
+| Kantonaler Netzzuschlag | $\ell^{C}_t$ | Endogen | Kanton | Finanziert mit den übrigen FER-Einnahmen die kantonalen Instrumente für PV, Einspeisevergütung und Batterien. |
+
+: Im Modell abgebildete Komponenten des Strompreises. {#tbl-electricity-price-components}
+
+**Energiekomponente.**
+
+Die Energiekomponente stammt aus dem Modul Strombilanz und Dispatch. Sie beschreibt die mittleren Kosten des zur Bedarfsdeckung eingesetzten Stroms. Zur Berechnung werden die Grenzkosten der Technologien mit der jeweiligen im Dispatch zugeteilten Erzeugung gewichtet.
+
+**Übertragungsnetzkomponente (TSO).**
+
+Die TSO-Komponente bildet die Kosten des Übertragungsnetzes ab. Der Ausgangswert leitet sich aus beobachteten Tarifdaten ab. In der Referenzformulierung steigt die Komponente exogen um 1% pro Jahr.
+
+$$
+p^{\mathrm{TSO}}_t
+=
+p^{\mathrm{TSO}}_{t_0}
+\left(1+g^{\mathrm{TSO}}\right)^{t-t_0},
+\qquad
+g^{\mathrm{TSO}}=0.01.
+$$ {#eq-tso-price-evolution}
+
+**Verteilnetzkomponente (DSO).**
+
+Die Verteilnetzkomponente ergibt sich endogen aus dem Quotienten der Gesamtkosten des Verteilnetzbetreibers und der tatsächlich gelieferten Strommenge.
+
+$$
+p^{\mathrm{DSO}}_{d,t}
+=
+\frac{
+C^{\mathrm{DSO}}_{d,t}
+}{
+D^{\mathrm{DSO}}_{d,t}
+}.
+$$ {#eq-dso-price-component}
+
+Die Gleichung beschreibt einen mittleren mengenabhängigen Tarif. Sie setzt voraus, dass eine auf die verteilten kWh erhobene Tarifkomponente die Netzkosten deckt. Die Verbreitung der Technologien wirkt sich unterschiedlich auf Zähler und Nenner aus.
+
+- PV und Batterien verringern $D^{\mathrm{DSO}}_{d,t}$ durch Eigenverbrauch und können gleichzeitig $C^{\mathrm{GU,PV}}_{d,t}$ erhöhen.
+- Wärmepumpen und Elektrofahrzeuge erhöhen $D^{\mathrm{DSO}}_{d,t}$, können aber auch die Netzverstärkungskosten steigern.
+- Energiegemeinschaften können den individuellen Strombezug beim Verteilnetzbetreiber verringern.
+
+Bei gleichen Kosten erhöht eine geringere gedeckte Nachfrage den Tarif je Einheit. Bei steigender Nachfrage lassen sich die Fixkosten auf eine grössere Menge verteilen. Der Nettoeffekt hängt vom Verhältnis zwischen Nachfrageänderung und zusätzlichen Infrastrukturkosten ab.
+
+**Kantonale Abgabe und Netzzuschläge.**
+
+Die kantonale Abgabe $t^{c}_{d}$ wird mit historischen Werten initialisiert und bleibt in der Simulation konstant, sofern die Szenarien keine ausdrückliche Änderung vorsehen. Die beiden Netzzuschläge werden separat abgebildet. Der Netzzuschlag des Bundes $\ell^{F}_{t}$ finanziert die Bundesinstrumente zur Förderung erneuerbarer Energien. Der kantonale Netzzuschlag $\ell^{C}_{t}$ trägt zur Finanzierung der kantonalen Instrumente bei, die über den Fonds für erneuerbare Energien verwaltet werden. In der Ausgangskonfiguration gilt
+
+$$
+\ell^{F}_{t_0}
+=
+2.3~\mathrm{Rp/kWh},
+$$ {#eq-c3-118}
+
+$$
+\ell^{C}_{t_0}
+=
+0.2~\mathrm{Rp/kWh}.
+$$ {#eq-c3-119}
+
+Beide Zuschläge werden auf den zuschlagspflichtigen Strom erhoben und fliessen in den von der Kundschaft wahrgenommenen Endkundenpreis ein. Abschnitt [-@sec-supplemento-rete] beschreibt die jeweiligen Finanzierungs- und Anpassungsmechanismen. Da die Zuschläge auf den Netzbezug erhoben werden, erhöhen sie den wirtschaftlichen Wert des Eigenverbrauchs. Steigt $\ell^{F}_{t}$ oder $\ell^{C}_{t}$ bei unveränderten übrigen Preiskomponenten, steigt auch der durch den lokalen Verbrauch des PV-Stroms vermiedene Bezugspreis. Die Zuschläge beeinflussen damit indirekt den wirtschaftlichen Nutzen der Photovoltaik.
+
+**Vergütung für eingespeisten Strom.**
+
+Vom Endkundenpreis $p_{d,t}$ ist der Preis $cp_{d,t}$ zu unterscheiden, den die Erzeuger für den ins Netz eingespeisten PV-Strom erhalten. Die Einspeisevergütung liegt unter dem Endkundenpreis, da sie nicht alle durch Eigenverbrauch vermiedenen Netzkomponenten, Abgaben und Zuschläge enthält. Der Ausgangswert beruht auf der historischen Vergütung im Kanton Tessin. Die Einspeisevergütung beeinflusst die Wirtschaftlichkeit der PV-Anlage unmittelbar.
+
+$$
+\text{Wert des Eigenverbrauchs}
+=
+p_{d,t}
+-
+cp_{d,t}.
+$$ {#eq-self-consumption-value}
+
+Je grösser der Unterschied zwischen Endkundenpreis und Einspeisevergütung, desto höher ist der wirtschaftliche Nutzen des lokalen Verbrauchs des erzeugten Stroms.
+
+## Behörden und politische Massnahmen {#sec-autorita-pubblica-politiche}
+
+Das Behördenmodul bildet die finanziellen und regulatorischen Instrumente ab, die die Verbreitung von Energietechnologien im Kanton Tessin beeinflussen. Seine Struktur entspricht dem föderalen Aufbau der Schweiz. Die Instrumente von Bund und Kanton wirken sowohl über die Förderbeiträge für die Nutzerinnen und Nutzer als auch über die jeweiligen Finanzierungsmechanismen zusammen.
+
+Abbildung [-@fig-policy-financing] zeigt die im Modell erfasste Finanzierungsstruktur. Oben stehen die wichtigsten Einnahmequellen und die Fonds, über die Mittel gesammelt oder umverteilt werden. Unten stehen die Instrumente, die die Kosten für PV, Batterien, erneuerbare Heizsysteme und Sanierungen für die Nutzerinnen und Nutzer senken. Im Einzelnen gilt Folgendes.
+
+- Der Netzzuschlag des Bundes auf den Stromverbrauch finanziert den Bundesbeitrag für PV-Anlagen.
+- Der Fonds für erneuerbare Energien (Fondo per le energie rinnovabili, FER) finanziert den kantonalen PV-Beitrag, die allfällige Zusatzvergütung für eingespeisten Strom und die Batterieförderung. Er speist sich aus dem kantonalen Netzzuschlag auf den Stromverbrauch und weiteren ihm zugewiesenen Einnahmen.
+- Die Förderung erneuerbarer Heizsysteme und der Gebäudehüllensanierung stammt vorrangig aus Mitteln, die der Kanton über das Gebäudeprogramm erhält.
+- Reichen die Mittel des Gebäudeprogramms für die im Szenario festgelegten Beiträge nicht aus, deckt der Kanton die Differenz aus seinem Haushalt.
+
+![Wichtigste Finanzierungsflüsse der im Modell erfassten energiepolitischen Massnahmen. Auf Bundesebene finanziert der Netzzuschlag die PV-Förderung. Ein Teil der Einnahmen aus der CO$_2$-Abgabe fliesst über das Gebäudeprogramm an die Kantone zur Förderung erneuerbarer Heizsysteme und der Sanierung. Auf Kantonsebene finanzieren der Netzzuschlag und die übrigen FER-Einnahmen die kantonalen Instrumente für PV, Einspeisevergütung und Batterien.](figures/policy-financing.png){#fig-policy-financing width="100%"}
+
+Diese Darstellung verknüpft die Intensität der Massnahmen mit ihrer Finanzierungsgrundlage. Die Verbreitung der Technologien verändert sowohl die Förderausgaben als auch die öffentlichen Einnahmen. Eigenverbrauch verringert die zuschlagspflichtige Strommenge. Ein geringerer Heizöl- und Gasverbrauch schmälert die Bemessungsgrundlage der CO$_2$-Abgabe. Tabelle [-@tbl-policy-overview] fasst die wichtigsten Massnahmen zusammen.
+
+| Instrument | Ebene | Finanzierung | Direkte Wirkung im Modell |
+| ------------------------ | ----------- | --------------------------------- | --------------------------------- |
+| PV-Beitrag des Bundes | Bund | Netzzuschlag des Bundes | Senkt die Anfangskosten der PV-Anlage. |
+| Kantonaler PV-Beitrag | Kanton | Kantonaler Netzzuschlag und FER | Senkt die PV-Kosten zusätzlich, sofern die kantonalen Voraussetzungen erfüllt sind. |
+| Zusätzliche FiT | Kanton | Kantonaler Netzzuschlag | Zusätzliche Vergütung für eingespeisten Strom. |
+| Batteriebeitrag | Kanton | Kantonaler Netzzuschlag | Senkt die Anfangskosten der Batterie. |
+| Heizungsförderung | Kanton | Gebäudeprogramm und allenfalls Kantonshaushalt | Senkt die Installationskosten erneuerbarer Technologien. |
+| Sanierungsförderung | Kanton | Gebäudeprogramm und allenfalls Kantonshaushalt | Senkt die Kosten von Massnahmen an der Gebäudehülle. |
+| Bauvorschriften | Kanton | Nicht anwendbar | Schliessen nicht konforme Technologien aus und legen Mindestanforderungen fest. |
+
+: Wichtigste im Modell abgebildete politische Instrumente. {#tbl-policy-overview}
+
+### Struktur auf Bundes- und Kantonsebene {#sec-struttura-federale-cantonale}
+
+Das Modell unterscheidet zwischen Instrumenten, die der Bund festlegt, und solchen, die der Kanton anwendet oder finanziert. Auf Bundesebene umfasst es folgende Elemente.
+
+- Einmalvergütung des Bundes für PV-Anlagen
+- Netzzuschlag des Bundes auf den Stromverbrauch
+- Höhe der CO$_2$-Abgabe auf fossile Brennstoffe in Gebäuden
+- Anteil der Abgabeerträge, die über das Gebäudeprogramm an die Kantone fliessen
+
+Auf Kantonsebene umfasst es folgende Elemente.
+
+- Zusätzlicher Beitrag für PV-Anlagen
+- Kantonaler Netzzuschlag auf den Stromverbrauch
+- Allfällige zusätzliche kantonale Einspeisevergütung
+- Beitrag zur Installation von Batterien
+- Förderung erneuerbarer Heizsysteme
+- Förderung energetischer Sanierungen
+- Kantonale Gebäudevorschriften
+- Allfälliger direkter Beitrag aus dem Kantonshaushalt
+- Weitere dem Fonds für erneuerbare Energien zugewiesene Einnahmen einschliesslich der in den FER-Berichten [@fondo_energie_rinnovabili_fer_rapporti_nodate] ausgewiesenen Einnahmen aus der Beteiligung am Kraftwerk Lünen.
+
+Die Trennung der beiden Ebenen bedeutet nicht, dass die Instrumente unabhängig voneinander wirken. Bis 2025 hängt der kantonale PV-Beitrag beispielsweise vom Bundesbeitrag ab. Ab 2026 entspricht er einem Anteil der Investitionskosten. Die kantonale Finanzierung der Heizungs- und Sanierungsförderung hängt teilweise von den Einnahmen aus einer auf Bundesebene festgelegten Abgabe ab. Das Modul lässt sich anhand dreier getrennter Rechnungen darstellen.
+
+1. Bundesrechnung zur Finanzierung der PV-Förderung
+2. Kantonale FER-Rechnung für PV, Einspeisevergütung und Batterien
+3. Kantonale Rechnung für die Gebäudeförderung, finanziert durch das Gebäudeprogramm und gegebenenfalls den Kantonshaushalt
+
+Durch die getrennten Rechnungen lassen sich neben der Gesamthöhe der erhaltenen Beiträge auch deren Finanzierung und die allfällige zusätzliche finanzielle Belastung des Kantons ermitteln.
+
+### PV-Förderung {#sec-incentivi-pv}
+
+Das Modell bildet vier Finanzierungsinstrumente mit direktem Bezug zur dezentralen PV-Erzeugung ab.
+
+1. Einmaliger Bundesbeitrag
+2. Einmaliger Kantonsbeitrag
+3. Zusätzliche kantonale Einspeisevergütung
+4. Kantonaler Beitrag für Batterien
+
+Der Gesamtbeitrag für eine im Archetyp $i$ im Jahr $t$ installierte PV-Anlage beträgt
+
+$$
+R^{\mathrm{PV,TOT}}_{i,t}
+=
+R^{\mathrm{PV,F}}_{i,t}
++
+R^{\mathrm{PV,C}}_{i,t},
+$$ {#eq-total-pv-rebate}
+
+wobei die Indizes $F$ und $C$ den Bundes- bzw. den Kantonsanteil bezeichnen.
+
+**Bundesbeitrag.**
+
+Der Bundesbeitrag senkt die Anfangskosten für den Anlageneigentümer. Von 2018 bis 2025 gelten die Regeln der Einmalvergütung mit einem Grundbeitrag und einem Beitrag je Leistungseinheit bis höchstens 30% der Bruttokosten.
+
+$$
+R^{PV,F}_{i,t} = \min\left[ R^{A,PV,F}_{t} + R^{S,PV,F}_{t}\,P^{PV}_{i},\; 0.3\,C^{I,PV}_{i,t} \right], \qquad t \le 2025
+$$ {#eq-c3-122}
+
+Ab 2026 wird der Beitrag als Anteil der Bruttokosten ausgedrückt.
+
+$$
+R^{PV,F}_{i,t} = r^{PV,F}_{t}\,C^{I,PV}_{i,t}, \qquad t \ge 2026
+$$ {#eq-c3-123}
+
+Dabei gilt Folgendes.
+
+- $C^{I,\mathrm{PV}}_{i,t}$ sind die Bruttokosten der Installation.
+- $r^{\mathrm{PV,F}}_t$ ist der Förderanteil.
+
+Die jährlichen Kosten des Bundes für Neuinstallationen umfassen die Tessiner Anlagen im Wohn- und Nichtwohnbereich sowie die Ausgaben in der übrigen Schweiz.
+
+$$
+C^{PV,F}_{t} = \left(1 + s^{NR<30}\right)\sum_i I^{PV}_{i,t}\,R^{PV,F}_{i,t} + N^{NR}_{t}\,R^{NR}_{t} + C^{RUP,RoCH}_{t}
+$$ {#eq-c3-124}
+
+Die Terme haben folgende Bedeutung.
+
+- Der erste Term ist die Einmalvergütung für Anlagen im Wohnsektor zuzüglich des Anteils der Anlagen unter 30 kW im Nichtwohnbereich.
+- Der zweite und der dritte Term sind die Einmalvergütungen für neue Anlagen im Nichtwohnbereich.
+- $C^{RUP,RoCH}_{t}$ sind die extern vorgegebenen Ausgaben für Einmalvergütungen in der übrigen Schweiz.
+
+Zu diesen Kosten können Restzahlungen aus früheren Bundesprogrammen hinzukommen, etwa aus der Einspeisevergütung des Bundes von 2008 bis 2014 [@sfoe_feed-remuneration_nodate].
+
+$$
+C^{\mathrm{F,TOT}}_t
+=
+C^{\mathrm{PV,F}}_t
++
+C^{\mathrm{legacy}}_t.
+$$ {#eq-total-federal-pv-cost}
+
+**Kantonsbeitrag.**
+
+Bis 2025 beträgt der Kantonsbeitrag für Anlagen im Wohnsektor einen Bruchteil des Bundesbeitrags, nämlich 1/3 bis 2021 und 1/2 im Zeitraum 2022–2025. Ab 2026 wird er als Anteil der Bruttokosten ausgedrückt
+
+$$
+R^{PV,C}_{i,t} =
+\begin{cases}
+\tfrac{1}{3}\,R^{PV,F}_{i,t}, & t \le 2021,\\[2pt]
+\tfrac{1}{2}\,R^{PV,F}_{i,t}, & 2022 \le t \le 2025,\\[2pt]
+r^{PV,C}_{t}\,C^{I,PV}_{i,t}, & t \ge 2026,
+\end{cases}
+$$ {#eq-c3-126}
+
+mit $r^{PV,C}$ = 0.1 im Referenzszenario. Die jährlichen Kosten des Kantonsbeitrags betragen somit
+
+$$
+C^{\mathrm{PV,C}}_t
+=
+\sum_i
+I^{\mathrm{PV}}_{i,t} \cdot
+R^{\mathrm{PV,C}}_{i,t}.
+$$ {#eq-annual-cantonal-pv-rebate-cost}
+
+**Zusätzliche kantonale Einspeisevergütung.**
+
+Die im Modell vorgesehene optionale Einspeisevergütung (FiT) ist ein Zuschlag auf den von AET für eingespeisten Strom vergüteten Preis. Die gesamte Vergütung je Energieeinheit beträgt
+
+$$
+cp^{\mathrm{TOT}}_{i,t}
+=
+cp^{\mathrm{market}}_{i,t}
++
+f^{\mathrm{C}}_t,
+$$ {#eq-total-feed-in-remuneration}
+
+Dabei gilt Folgendes.
+
+- $cp^{\mathrm{market}}_{i,t}$ ist die ordentliche Vergütung für eingespeisten Strom.
+- $f^{\mathrm{C}}_t$ ist der im Szenario festgelegte kantonale FiT-Bonus in CHF/kWh.
+
+Die jährlichen Kosten der FiT betragen
+
+$$
+C^{\mathrm{FiT,C}}_t
+=
+f^{\mathrm{C}}_t
+\sum_i
+E^{\mathrm{PV,inj}}_{i,t},
+$$ {#eq-cantonal-fit-cost}
+
+wobei $E^{\mathrm{PV,inj}}_{i,t}$ der eingespeiste und vergütungsberechtigte PV-Strom ist. Die FiT erhöht den Wert der nicht selbst verbrauchten Erzeugung und beeinflusst damit die Wirtschaftlichkeit von PV. Ihre Wirkung unterscheidet sich von der eines Investitionsbeitrags. Dieser senkt die Anfangskosten, während die FiT die Betriebserträge über die Nutzungsdauer der Anlage verändert.
+
+**Beitrag für Batterien.**
+
+Ab 2026 können Batterien im Wohn- und Nichtwohnbereich einen kantonalen Beitrag in Höhe eines Anteils der Investitionskosten erhalten.
+
+$$
+R^{\mathrm{BAT,C}}_{i,t}
+=
+r^{\mathrm{BAT,C}}_t \cdot
+C^{I,\mathrm{BAT}}_{i,t}
+.
+$$ {#eq-battery-cantonal-rebate}
+
+Die jährlichen Kosten betragen
+
+$$
+C^{\mathrm{BAT,C}}_t
+=
+\sum_i
+I^{\mathrm{BAT}}_{i,t} \cdot
+R^{\mathrm{BAT,C}}_{i,t}.
+$$ {#eq-annual-battery-rebate-cost}
+
+Die gesamten kantonalen Ausgaben für Massnahmen zur dezentralen Erzeugung betragen somit
+
+$$
+C^{FER,policy}_{t} = C^{PV,C}_{t} + C^{FiT,C}_{t} + C^{BAT,C}_{t} + C^{RIC\text{-}TI}_{t}
+$$ {#eq-c3-132}
+
+wobei $C^{RIC\text{-}TI}_{t}$ die Zahlungen für Anlagen bezeichnet, die in die kantonale KEV aufgenommen wurden.
+
+### Netzzuschläge {#sec-supplemento-rete}
+
+Das Modell unterscheidet zwei Zuschläge auf den Stromverbrauch.
+
+- Der Netzzuschlag des Bundes finanziert die Förderinstrumente des Bundes.
+- Der kantonale Netzzuschlag finanziert die kantonalen Instrumente für PV und Batterien.
+
+In der Referenzkonfiguration gelten folgende Ausgangswerte.
+
+$$
+l^{\mathrm{F}}_{t_0}
+=
+2.3~\mathrm{Rp/kWh}
+=
+0.023~\mathrm{CHF/kWh},
+$$ {#eq-federal-levy-initial}
+
+$$
+l^{\mathrm{C}}_{t_0}
+=
+0.2~\mathrm{Rp/kWh}
+=
+0.002~\mathrm{CHF/kWh}.
+$$ {#eq-cantonal-levy-initial}
+
+Die beiden Zuschläge sind von der Verteilnetzkomponente des Strompreises zu unterscheiden. Die Zuschläge finanzieren staatliche Massnahmen, die DSO-Komponente deckt die Kosten des Verteilnetzes. Für ein Gebäude des Archetyps $i$ ergeben sich folgende jährliche Zuschlagszahlungen
+
+$$
+L^{\mathrm{F}}_{i,t}
+=
+l^{\mathrm{F}}_t \cdot
+D^{\mathrm{levy}}_{i,t},
+$$ {#eq-federal-levy-payment}
+
+$$
+L^{\mathrm{C}}_{i,t}
+=
+l^{\mathrm{C}}_t \cdot
+D^{\mathrm{levy}}_{i,t},
+$$ {#eq-cantonal-levy-payment}
+
+und
+
+$$
+L^{\mathrm{TOT}}_{i,t}
+=
+\left(
+\ell^{\mathrm{F}}_t
++
+\ell^{\mathrm{C}}_t
+\right)
+D^{\mathrm{levy}}_{i,t}.
+$$ {#eq-total-levy-payment}
+
+Die Grösse $D^{\mathrm{levy}}_{i,t}$ bezeichnet den zuschlagspflichtigen Strom. Bei Gebäuden mit Eigenverbrauch liegt diese Menge unter dem Bruttoverbrauch, da der Zuschlag hauptsächlich auf den Netzbezug erhoben wird. Ab 2015 entspricht die zuschlagspflichtige Strommenge dem Gebäudeverbrauch abzüglich des Eigenverbrauchs der Haushalte. Für Gebäude mit PV ohne Batterie gilt der Eigenverbrauch ohne Speicher, für Gebäude mit Batterie derjenige mit Speicher. Der gesamte Ladestrom für Elektrofahrzeuge gilt als zuschlagspflichtig, auch wenn er durch PV gedeckt wird. Bei Gebäuden ohne PV, die einem vZEV angehören, wird der gemeinsam genutzte Strom abgezogen. Vor 2015 gilt der Zuschlag für den gesamten Verbrauch.
+
+**Netzzuschlag des Bundes.**
+
+Die Bundeseinnahmen betragen
+
+$$
+Y^{\mathrm{F,sup}}_t
+=
+l^{\mathrm{F}}_t
+D^{\mathrm{F,sup}}_t,
+$$ {#eq-federal-levy-revenue}
+
+wobei $D^{\mathrm{F,sup}}_t$ der landesweite zuschlagspflichtige Verbrauch ist. Der Netzzuschlag des Bundes beträgt bis 2030 2.3 Rp/kWh. In den Jahren 2030, 2035, 2040 und 2045 wird er aus dem Verhältnis der mittleren Ausgaben zum mittleren Verbrauch der fünf vorangegangenen Jahre neu berechnet. Dieser Wert bleibt jeweils für die folgenden fünf Jahre fest.
+
+$$
+l^{F}_{t} =
+\begin{cases}
+0.023\ \mathrm{CHF/kWh}, & t \le 2030,\\[4pt]
+\dfrac{\sum_{\tau=T-5}^{T-1} C^{F,TOT}_{\tau}}{\sum_{\tau=T-5}^{T-1} D^{F,sup}_{\tau}}, & T < t \le T+5,\quad T \in \{2030, 2035, 2040, 2045\}
+\end{cases}
+$$ {#eq-federal-levy-update}
+
+Dabei bezeichnet $t^+$ das erste Jahr der neuen Geltungsperiode. Da der Netzzuschlag des Bundes landesweit gilt, erfordert seine Aktualisierung nationale Ausgaben- und Verbrauchsdaten. Der landesweite Verbrauch wird geschätzt, indem der Tessiner Netzbezug durch den Tessiner Anteil (5.45%) geteilt wird. Die Ausgaben für Einmalvergütungen in der übrigen Schweiz sind extern vorgegeben. Sie werden aus fünf Simulationen mit einem Bundesanteil $r^{PV,F}$ von 0 bis 0.4 und Kantonsbeiträgen auf Referenzniveau durch lineare Interpolation innerhalb dieses Intervalls ermittelt. Die Ausgaben der übrigen Schweiz sind annahmegemäss proportional zu den Tessiner Ausgaben. Diese werden mit (1/0.0508 - 1) multipliziert, wobei 5.08% der Tessiner Anteil ist. Die Zahlungen der Tessiner Stromkundschaft werden hingegen direkt aus der kantonalen Nachfrage berechnet.
+
+**Kantonaler Netzzuschlag und FER-Rechnung.**
+
+Die Einnahmen aus dem kantonalen Netzzuschlag betragen
+
+$$
+Y^{\mathrm{C,sup}}_t
+=
+l^{\mathrm{C}}_t \cdot
+D^{\mathrm{TI,sup}}_t.
+$$ {#eq-cantonal-levy-revenue}
+
+Die kantonale Rechnung enthält ausserdem Einnahmen aus dem Kraftwerk Lünen von 2.7 Millionen CHF pro Jahr. Sie verringern die über den Zuschlag zu finanzierenden Ausgaben. Für den kantonalen Netzzuschlag gilt dasselbe Verfahren wie für den Bund. Er beträgt bis 2030 0.2 Rp/kWh und wird 2030, 2035, 2040 und 2045 anhand des Durchschnitts der vorangegangenen fünf Jahre neu berechnet.
+
+$$
+l^{C}_{t} = \frac{\sum_{\tau=T-5}^{T-1} \max\left(0,\; C^{FER,policy}_{\tau} - Y^{L\ddot{u}nen}\right)}{\sum_{\tau=T-5}^{T-1} D^{TI,sup}_{\tau}}, \qquad T < t \le T+5
+$$ {#eq-c3-141}
+
+Bei gleichen Ausgaben verringern die Einnahmen aus Lünen somit den erforderlichen Zuschlag auf den Stromverbrauch. Das Modell aktualisiert den kantonalen Zuschlag alle fünf Jahre. Der Mittelbedarf des FER und die übrigen verfügbaren Einnahmen bestimmen den Wert für die folgende Periode.
+
+### CO$_2$-Abgabe und Gebäudeprogramm {#sec-co2-tax-buildings-programme}
+
+Die CO$_2$-Abgabe ist im Modell ein Bundesinstrument für fossile Heizbrennstoffe. Die Höhe der Abgabe ist eine exogene politische Stellgrösse.
+
+$$
+\tau^{\mathrm{CO_2}}_t
+\qquad
+\left[
+\mathrm{CHF/tCO_2}
+\right].
+$$ {#eq-co2-tax-rate}
+
+Für den Archetyp $i$ beträgt die Abgabe
+
+$$
+T^{\mathrm{CO_2}}_{i,t}
+=
+\tau^{\mathrm{CO_2}}_t
+\sum_{f \in \mathcal{F}}
+EF_f \cdot
+Q_{f,i,t},
+$$ {#eq-household-co2-tax}
+
+Die Grössen haben folgende Bedeutung.
+
+- $\mathcal{F}$ ist die Menge der abgabepflichtigen Brennstoffe Heizöl und Gas.
+- $Q_{f,i,t}$ ist der Verbrauch des Brennstoffs $f$.
+- $EF_f$ ist der zugehörige Emissionsfaktor.
+
+Die Gesamteinnahmen betragen
+
+$$
+Y^{\mathrm{CO_2,CH}}_t
+=
+\tau^{\mathrm{CO_2}}_t
+E^{\mathrm{CO_2,tax,CH}}_t,
+$$ {#eq-national-co2-tax-revenue}
+
+wobei $E^{\mathrm{CO_2,tax,CH}}_t$ die landesweiten abgabepflichtigen Emissionen bezeichnet. Ein Teil der Einnahmen dient der Senkung der Gebäudeemissionen und fliesst über das Gebäudeprogramm an die Kantone. Für die Überweisung an den Kanton Tessin gilt allgemein
+
+$$
+F^{\mathrm{PE,TI}}_t
+=
+\omega^{\mathrm{PE}}
+s^{\mathrm{TI}}_t
+Y^{\mathrm{CO_2,CH}}_t,
+$$ {#eq-buildings-programme-transfer}
+
+Die Grössen haben folgende Bedeutung.
+
+- $\omega^{\mathrm{PE}}$ ist der für das Gebäudeprogramm bestimmte Anteil der Einnahmen [@sfoe_il_nodate].
+- $s^{\mathrm{TI}}_t$ bezeichnet den Verteilschlüssel für den Kanton Tessin.
+
+**Fördermittelbedarf und Deckung durch den Kanton.**
+
+Die für die Gebäudeförderung erforderlichen Ausgaben betragen
+
+$$
+C^{\mathrm{BUI,req}}_t
+=
+C^{\mathrm{HT}}_t
++
+C^{\mathrm{RET}}_t,
+$$ {#eq-required-building-subsidies}
+
+Die Grössen haben folgende Bedeutung.
+
+- $C^{\mathrm{HT}}_t$ sind die Kosten der Heizungsförderung.
+- $C^{\mathrm{RET}}_t$ sind die Kosten der Sanierungsförderung.
+
+Das Modell nimmt an, dass die im Szenario festgelegten Einheitsbeträge vollständig ausbezahlt und bei ausgeschöpften Mitteln nicht gekürzt werden. Der durch das Gebäudeprogramm gedeckte Betrag beläuft sich auf
+
+$$
+C^{\mathrm{PE}}_t
+=
+\min
+\left[
+C^{\mathrm{BUI,req}}_t,\,
+F^{\mathrm{PE,TI}}_t
+\right].
+$$ {#eq-buildings-programme-coverage}
+
+Ein allfälliges Defizit wird direkt aus dem Kantonshaushalt gedeckt.
+
+$$
+C^{\mathrm{TI,additional}}_t
+=
+\max
+\left[
+0,\,
+C^{\mathrm{BUI,req}}_t
+-
+F^{\mathrm{PE,TI}}_t
+\right].
+$$ {#eq-cantonal-additional-spending}
+
+Die tatsächlich ausbezahlte Gesamtsumme bleibt somit
+
+$$
+C^{\mathrm{BUI,paid}}_t
+=
+C^{\mathrm{PE}}_t
++
+C^{\mathrm{TI,additional}}_t
+=
+C^{\mathrm{BUI,req}}_t.
+$$ {#eq-total-paid-building-subsidies}
+
+Die zusätzlichen kantonalen Ausgaben sind eine explizite Kennzahl des Modells. Sie lassen sich jährlich oder über den gesamten Zeitraum kumuliert ausweisen.
+
+$$
+C^{\mathrm{TI,additional,cum}}_T
+=
+\sum_{t=t_0}^{T}
+C^{\mathrm{TI,additional}}_t.
+$$ {#eq-cumulative-cantonal-additional-spending}
+
+Diese Kennzahl misst die finanzielle Belastung, die der Kanton übernehmen muss, um die im Szenario festgelegten Förderbeiträge bei unzureichenden Bundesmitteln aufrechtzuerhalten.
+
+### Kantonale Förderbeiträge {#sec-incentivi-cantonali}
+
+Neben den in Abschnitt [-@sec-incentivi-pv] beschriebenen kantonalen Instrumenten für PV und Batterien berücksichtigt das Modell Förderbeiträge für folgende Massnahmen.
+
+- Ersatz fossiler oder ineffizienter Heizsysteme
+- Installation erneuerbarer Technologien
+- Anschluss an die Fernwärme bei erfüllten Voraussetzungen
+- Thermische Sanierung von Dach, Aussenwänden und Boden gegen Erdreich
+
+Die Förderbeiträge unterscheiden sich nach Technologie, Bauteil, Anlagengrösse und gegebenenfalls erreichtem Leistungsniveau.
+
+**Heizsysteme.**
+
+Für eine Technologie $j$ im Archetyp $i$ beträgt der Förderbeitrag
+
+$$
+G^{\mathrm{HT}}_{j,i,t}
+=
+G^{A,\mathrm{HT}}_{j,t}
++
+G^{S,\mathrm{HT}}_{j,t}
+\cdot {Cap}_{j,i},
+$$ {#eq-heating-subsidy}
+
+Die Grössen haben folgende Bedeutung.
+
+- $G^{A,\mathrm{HT}}_{j,t}$ ist der feste Anteil.
+- $G^{S,\mathrm{HT}}_{j,t}$ ist der Beitrag je Leistungseinheit.
+- $\operatorname{Cap}_{j,i}$ ist die installierte Leistung.
+
+Die jährlichen Ausgaben betragen
+
+$$
+C^{\mathrm{HT}}_t
+=
+\sum_i
+\sum_j
+I^{\mathrm{HT}}_{j,i,t} \cdot
+G^{\mathrm{HT}}_{j,i,t}.
+$$ {#eq-total-heating-subsidies}
+
+**Sanierung der Gebäudehülle.**
+
+Für eine Massnahme am Bauteil $c$ zur Erreichung der Energieklasse $j$ lässt sich der Förderbeitrag ausdrücken als
+
+$$
+G^{\mathrm{RET}}_{c,j,i,t}
+=
+g^{\mathrm{RET}}_{c,j,t} \cdot
+A_{c,i},
+$$ {#eq-retrofit-area-subsidy}
+
+wobei $A_{c,i}$ die sanierte Fläche und $g^{\mathrm{RET}}_{c,j,t}$ der spezifische Beitrag in CHF/m$^2$ ist. Die Gesamtausgaben betragen
+
+$$
+C^{\mathrm{RET}}_t
+=
+\sum_i
+\sum_c
+\sum_j
+R_{c,j,i,t}
+G^{\mathrm{RET}}_{c,j,i,t},
+$$ {#eq-total-retrofit-subsidies}
+
+wobei $R_{c,j,i,t}$ die Zahl der Gebäude bezeichnet, an denen die Massnahme ausgeführt wird. Die Einheitsbeträge sind Szenarioeingaben. Die Gesamtausgaben sind dagegen endogen, da sie davon abhängen, wie viele Gebäude die jeweilige Technologie einführen oder die jeweilige Massnahme umsetzen.
+
+### Kantonale Vorschriften {#sec-regolamentazioni-cantonali}
+
+Kantonale Vorschriften schränken die Auswahl bereits vor der wirtschaftlichen Bewertung der Technologien ein. Eine nicht konforme Technologie wird aus der Menge der verfügbaren Alternativen ausgeschlossen. Eine blosse Verringerung ihres Nutzens findet nicht statt. Je nach Szenario und Jahr berücksichtigt das Modell
+
+- Beschränkungen für den Einbau neuer Heizsysteme, die
+    ausschliesslich fossile Energieträger nutzen,
+- einen vorgeschriebenen Anteil erneuerbarer Energien beim Heizungsersatz,
+- den schrittweisen Ausstieg aus Elektrodirektheizungen,
+- die PV-Pflicht für Neubauten,
+- Mindestanforderungen an die Energieeffizienz,
+- allfällige Ausnahmen aufgrund der technischen Machbarkeit,
+    der verfügbaren Infrastruktur oder der wirtschaftlichen Verhältnismässigkeit.
+
+Die kantonalen Vorschriften orientieren sich an den MuKEn [@endk_cantonal_2014; @endk_cantonal_2025] und werden im Tessin durch das RUEn und weitere einschlägige kantonale Erlasse umgesetzt [@ti_regolamento_2024].
+
+**PV-Pflicht für Neubauten.**
+
+Wenn die Vorschriften PV-Anlagen auf Neubauten verlangen, wird ein Teil der Neubauten direkt den Archetypen mit PV zugeordnet.
+
+$$
+I^{\mathrm{PV,new}}_{i,t}
+=
+\omega^{\mathrm{PV,new}}_t
+B^{\mathrm{new}}_{i,t},
+$$ {#eq-mandatory-pv-new-buildings}
+
+Dabei gilt Folgendes.
+
+- $B^{\mathrm{new}}_{i,t}$ ist die Zahl der Neubauten.
+- $\omega^{\mathrm{PV,new}}_t$ ist der Anteil, für den die Pflicht gilt. Ohne diese Massnahme beträgt er null.
+
+Diese Installationen ergeben sich aus der Vorschrift und nicht aus dem binären Logit-Modell für bestehende Gebäude.
+
+**Heizungsvorschriften.**
+
+Ein vorgeschriebener Anteil erneuerbarer Energien lässt sich durch Ausschluss der Lösungen abbilden, die den Mindestanteil nicht erreichen. Mit $s^{\mathrm{REN}}_j$ als erneuerbarem Anteil der Lösung $j$ und $s^{\mathrm{REN,min}}_t$ als Mindestanforderung gilt
+
+$$
+M^{\mathrm{REN}}_{j,t}
+=
+\begin{cases}
+1,
+& s^{\mathrm{REN}}_j
+\geq
+s^{\mathrm{REN,min}}_t,\\
+0,
+& s^{\mathrm{REN}}_j
+<
+s^{\mathrm{REN,min}}_t.
+\end{cases}
+$$ {#eq-renewable-heating-requirement}
+
+Bei einem ausdrücklichen Verbot fossiler Lösungen gilt
+
+$$
+M^{\mathrm{fossil}}_{j,t}
+=
+\begin{cases}
+0,
+& j \in
+\{
+\mathrm{Oil},
+\mathrm{Gas}
+\}
+\text{ und das Verbot gilt},\\
+1,
+& \text{sonst}.
+\end{cases}
+$$ {#eq-fossil-heating-ban}
+
+Die Zulässigkeit gemäss den Vorschriften ergibt sich aus dem Produkt der jeweils anwendbaren Einschränkungen.
+
+$$
+M_{j,t}
+=
+M^{\mathrm{REN}}_{j,t}
+M^{\mathrm{fossil}}_{j,t}
+M^{\mathrm{EH}}_{j,t}
+M^{\mathrm{other}}_{j,t}.
+$$ {#eq-combined-regulatory-filter}
+
+Die Vorschriften verursachen keine direkten öffentlichen Ausgaben, können jedoch die Förderausgaben erheblich verändern. Der Ausschluss bestimmter Alternativen kann dazu führen, dass sich mehr Gebäude für erneuerbare Technologien entscheiden. Damit steigt der Finanzbedarf des Gebäudeprogramms oder des Kantonshaushalts. Das Modell erlaubt somit eine gemeinsame Analyse finanzieller und regulatorischer Instrumente. Das ist wichtig, weil ein Förderbeitrag die relative Wirtschaftlichkeit der Alternativen verändert, während eine Vorschrift direkt die Menge der verfügbaren Optionen verändert.
+
+### Indikatoren der Verteilungsgerechtigkeit {#sec-indicatori-equita}
+
+Zur Bewertung der Verteilungswirkungen verschiedener Massnahmenkombinationen berechnet das Modell drei Ungleichheitsindikatoren auf Ebene der Wohngebäudearchetypen. Sie beziehen sich auf i) die jährlichen Gesamtkosten für Strom, Heizung und Sanierung je Haushalt, ii) den Saldo aus bezahltem Netzzuschlag und erhaltenen Förderbeiträgen für PV-Anlagen und Batterien sowie iii) den Saldo aus bezahlter CO$_2$-Abgabe und erhaltenen Förderbeiträgen für Heizung und Sanierung. Gemessen wird, wie unterschiedlich diese Grössen auf die Archetypen der Wohnbevölkerung verteilt sind.
+
+Als Indikator dient eine gewichtete mittlere absolute Differenz zwischen den Archetypen. Für eine beliebige Verteilungsvariable $x_i$ des Archetyps $i$ und ein Gewicht $w_i$, das für die Zahl der Haushalte in diesem Archetyp steht, ist der Indikator definiert als
+
+$$
+D = \frac{
+\sum_i \sum_j w_i w_j |x_i - x_j|
+}{
+2 \left(\sum_i w_i\right)^2}
+$$ {#eq-c3-159}
+
+Dabei ist $x_i$ der Wert der betrachteten Variablen für Archetyp $i$ und $w_i$ dessen Gewicht in der Bevölkerung. Der Indikator lässt sich als mittlerer absoluter Abstand zwischen zwei aus der Bevölkerung gezogenen Haushalten unter Berücksichtigung der relativen Häufigkeit der Archetypen interpretieren. Höhere Werte zeigen grössere Verteilungsunterschiede zwischen den Archetypen an, Werte nahe null eine gleichmässigere Verteilung. Das Mass wird für drei Verteilungsdimensionen separat berechnet.
+
+$$
+D^{cost} =
+\frac{
+\sum_i \sum_j w_i^{cost} w_j^{cost} |C_i - C_j|
+}{
+2 \left(\sum_i w_i^{cost}\right)^2},
+$$ {#eq-c3-160}
+
+$$
+D^{levy} =
+\frac{
+\sum_i \sum_j w_i w_j |L_i - L_j|
+}{
+2 \left(\sum_i w_i\right)^2},
+$$ {#eq-c3-161}
+
+$$
+D^{tax} =
+\frac{
+\sum_i \sum_j w_i w_j |T_i - T_j|
+}{
+2 \left(\sum_i w_i\right)^2
+}.
+$$ {#eq-c3-162}
+
+In diesen Ausdrücken bezeichnet $C_i$ die kumulierten jährlichen Gesamtkosten für Strom, Heizung und Sanierung im Archetyp $i$. $L_i$ bezeichnet den kumulierten Nettosaldo des Netzzuschlags, berechnet als bezahlter Zuschlag abzüglich der erhaltenen Förderbeiträge für PV-Anlagen und stationäre Batterien. $T_i$ bezeichnet den kumulierten Nettosaldo der CO$_2$-Abgabe, berechnet als bezahlte Abgabe abzüglich der erhaltenen Beiträge für erneuerbare Heiztechnologien und die thermische Sanierung der Gebäudehülle. Bei den Indikatoren für Netzzuschlag und CO$_2$-Abgabe entsprechen die Gewichte $w_i$ der kumulierten Anzahl Haushalte, die jeder Archetyp repräsentiert. Für den Indikator der jährlichen Kosten wird hingegen die mit $w_i^{cost}$ bezeichnete Anzahl Wohneinheiten des jeweiligen Archetyps im letzten Simulationsjahr verwendet.
+
+Für jedes Szenario liefert das Modell somit drei Werte, nämlich $D^{cost}$, $D^{levy}$ und $D^{tax}$. Diese Indikatoren ermöglichen es, die Massnahmenkombinationen sowohl hinsichtlich der Gesamtergebnisse als auch hinsichtlich der Verteilung von Kosten und Nutzen zwischen den Wohngebäudearchetypen zu vergleichen.

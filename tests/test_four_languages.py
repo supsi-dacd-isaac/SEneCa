@@ -29,11 +29,65 @@ class FourLanguageTests(unittest.TestCase):
         for file in sorted((ROOT/'pages').glob('*.py')):
             for lang in ('fr','de'):
                 with self.subTest(page=file.name,language=lang),patch('sure_live.get_engine') as engine:
-                    script=f"import streamlit as st\nimport runpy\nst.session_state['ui_language']={lang!r}\nrunpy.run_path({str(file)!r})"
-                    app=AppTest.from_string(script,default_timeout=90).run()
+                    # Home's internal page links require the real st.navigation registry.
+                    entry = ROOT / "app.py" if file.name == "home.py" else file
+                    app = AppTest.from_file(str(entry), default_timeout=90)
+                    app.session_state["ui_language"] = lang
+                    app.run()
                     self.assertFalse(app.exception,[x.message for x in app.exception])
                     self.assertFalse(app.error,[x.value for x in app.error])
+                    if file.name == "home.py":
+                        self.assertEqual(app.title[0].value, i18n.catalog(lang).gettext("Scenari energetici per il Ticino al 2050"))
                     engine.assert_not_called()
+
+    def test_methodology_headings_and_navigation(self):
+        for lang in ("it", "en", "fr", "de"):
+            with self.subTest(language=lang):
+                app = AppTest.from_file(str(ROOT / "pages/0_Approccio_System_Dynamics.py"), default_timeout=60)
+                app.session_state["ui_language"] = lang
+                app.run()
+                translate = i18n.catalog(lang).gettext
+                self.assertFalse(app.exception)
+                self.assertNotIn("step", app.query_params)
+                self.assertEqual([h.value for h in app.header], [
+                    translate("Il percorso partecipativo"),
+                    translate("Approccio System Dynamics"),
+                    translate("### Lo sviluppo del modello in quattro passi").removeprefix("### "),
+                ])
+                self.assertEqual(app.expander[0].label, translate("Come sono state definite le priorità di analisi?"))
+                self.assertIn("2024", app.caption[0].value)
+                self.assertFalse(any("2025" in c.value for c in app.caption))
+                self.assertEqual(len(app.latex), 1)
+                self.assertEqual([(h.value, h.proto.icon) for h in app.subheader[:2]], [
+                    (translate("La struttura"), ":material/account_tree:"),
+                    (translate("I feedback loop"), ":material/loop:"),
+                ])
+                self.assertTrue(app.button[0].disabled)
+                app.button[-1].click().run()
+                self.assertFalse(app.exception)
+                self.assertEqual(len(app.latex), 1)
+                self.assertEqual(app.query_params["step"], ["2"])
+                progress = translate("Passo {current} di {total}").format(current=2, total=4)
+                self.assertIn(progress, [m.value for m in app.markdown])
+                self.assertIn(translate("Come si legge una freccia"), [h.value for h in app.subheader])
+                app.button[0].click().run()
+                self.assertFalse(app.exception)
+                self.assertEqual(app.query_params["step"], ["1"])
+                self.assertTrue(app.button[0].disabled)
+
+    def test_methodology_direct_links_and_restart(self):
+        for step, expected in (("3", 3), ("4", 4), ("0", 1), ("unknown", 1)):
+            with self.subTest(step=step):
+                app = AppTest.from_file(str(ROOT / "pages/0_Approccio_System_Dynamics.py"), default_timeout=60)
+                app.query_params["step"] = step
+                app.run()
+                self.assertFalse(app.exception)
+                self.assertTrue(app.session_state["sd_step"].startswith(f"{expected} ·"))
+                if expected == 4:
+                    self.assertEqual(len(app.metric), 4)
+                    app.button[-1].click().run()
+                    self.assertEqual(app.query_params["step"], ["1"])
+                    self.assertTrue(app.button[0].disabled)
 
     def test_live_switch_preserves_inputs_without_running_engine(self):
         script=f"import runpy\nfrom pv_batteries.i18n import language_selector\nlanguage_selector()\nrunpy.run_path({str(ROOT/'pages/9_Esplora_SURE_PySD.py')!r})"

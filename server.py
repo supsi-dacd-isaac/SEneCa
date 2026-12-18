@@ -5,6 +5,9 @@ from pathlib import Path
 
 import anyio
 import streamlit as st
+from starlette.responses import RedirectResponse
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -29,4 +32,19 @@ async def lifespan(app):
         get_engine.clear()
 
 
-app = st.App(Path(__file__).with_name("app.py"), lifespan=lifespan)
+# Only expose the published book. Source files and build directories stay private.
+site = Path(__file__).resolve().parent / "documentation" / "_site"
+
+
+async def documentation_index(request):
+    return RedirectResponse("/docs/")
+
+
+routes = []
+if (site / "index.html").is_file():
+    routes = [
+        Route("/docs", documentation_index),
+        Mount("/docs", app=StaticFiles(directory=site, html=True)),
+    ]
+
+app = st.App(Path(__file__).with_name("app.py"), lifespan=lifespan, routes=routes)

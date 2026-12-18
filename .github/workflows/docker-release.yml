@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
+    if: github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v'))
     strategy:
       fail-fast: false
       matrix:
@@ -41,15 +41,40 @@ jobs:
       - name: Validate release identity
         id: version
         shell: bash
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
           if [[ "${GITHUB_EVENT_NAME}" == release ]]; then
-            [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-            git merge-base --is-ancestor HEAD origin/main
+            if [[ "$PRERELEASE" == true ]]; then
+              [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-rc\.[1-9][0-9]*$ ]]
+              branch="origin/release-${BASH_REMATCH[1]}"
+              git merge-base --is-ancestor HEAD "$branch"
+              git merge-base --is-ancestor origin/main HEAD
+            else
+              [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+              git merge-base --is-ancestor HEAD origin/main
+            fi
             echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
           else
             echo "tag=check-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
           fi
           echo "data=$(python3 -c 'import json; print(json.load(open("data-release.json"))["tag"])')" >> "$GITHUB_OUTPUT"
+      - name: Verify and install the four manuals
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset="SEneCa-docs-$GITHUB_REF_NAME.zip"
+          gh release download "$GITHUB_REF_NAME" --pattern "$asset"
+          grep -Fx "app-version: \"$GITHUB_REF_NAME\"" documentation/_quarto.yml
+          sha256sum --check --strict documentation/site.sha256
+          unzip -q "$asset" -d documentation/_site
+          rm "$asset"
+          for lang in it en fr de; do
+            grep -Fq "<strong>$GITHUB_REF_NAME</strong>" "documentation/_site/$lang/index.html"
+            test -s "documentation/_site/$lang/SEneCa_documentation_${lang^^}.pdf"
+          done
+          cmp SEneCa_documentation.pdf documentation/_site/it/SEneCa_documentation_IT.pdf
       - name: Fetch and verify pinned data
         run: |
           python3 scripts/data_release.py fetch
@@ -71,9 +96,9 @@ jobs:
           cache-from: |
             type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
             type=gha,scope=sure-${{ matrix.arch }}
-          # Only release/main builds update the shared cache. Manual branch
+          # Only stable release/main builds update the shared cache. Manual branch
           # checks can read it, but cannot replace it with unmerged changes.
-          cache-to: ${{ (github.event_name == 'release' || github.ref == 'refs/heads/main') && format('type=registry,ref={0}:buildcache-{1},mode=max', env.IMAGE, matrix.arch) || '' }}
+          cache-to: ${{ ((github.event_name == 'release' && !github.event.release.prerelease) || github.ref == 'refs/heads/main') && format('type=registry,ref={0}:buildcache-{1},mode=max', env.IMAGE, matrix.arch) || '' }}
           build-args: |
             CODE_VERSION=${{ steps.version.outputs.tag }}
             DATA_RELEASE_TAG=${{ steps.version.outputs.data }}
@@ -129,11 +154,17 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish immutable version and latest
+      - name: Publish immutable version and latest for stable releases
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
           if docker manifest inspect "${IMAGE}:${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             echo "Refusing to overwrite released version" >&2
             exit 1
           fi
-          docker buildx imagetools create --tag "${IMAGE}:${GITHUB_REF_NAME}" --tag "${IMAGE}:latest" \
+          tags=(--tag "$IMAGE:$GITHUB_REF_NAME")
+          if [[ "$PRERELEASE" == false ]]; then
+            tags+=(--tag "$IMAGE:latest")
+          fi
+          docker buildx imagetools create "${tags[@]}" \
             "${IMAGE}:${GITHUB_REF_NAME}-amd64" "${IMAGE}:${GITHUB_REF_NAME}-arm64"

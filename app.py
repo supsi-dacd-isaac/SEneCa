@@ -19,30 +19,30 @@ st.set_page_config(
 initialize_language()
 
 pages = {
-    tr("Home"): [
-        st.Page("pages/home.py", title=tr("Contesto e scopo"), default=True),
+    "": [
+        st.Page("pages/home.py", title=tr("Home"), icon=":material/home:", default=True),
         st.Page(
             "pages/0_Approccio_System_Dynamics.py", url_path="Approccio_System_Dynamics",
-            title=tr("Metodologia"),
+            title=tr("Metodologia"), icon=":material/menu_book:",
         ),
     ],
     tr("Simulazioni SEneCa"): [
-        st.Page("pages/1_PV_e_Batterie.py", url_path="PV_e_Batterie", title=tr("PV e batterie")),
+        st.Page("pages/1_PV_e_Batterie.py", url_path="PV_e_Batterie", title=tr("PV e batterie"), icon=":material/light_mode:"),
         st.Page(
             "pages/2_Riscaldamento_e_Risanamento.py", url_path="Riscaldamento_e_Risanamento",
-            title=tr("Riscaldamento e risanamento"),
+            title=tr("Riscaldamento e risanamento"), icon=":material/house:",
         ),
-        st.Page("pages/3_Veicoli.py", url_path="Veicoli", title=tr("Veicoli")),
-        st.Page("pages/4_Elettricità.py", url_path="Elettricità", title=tr("Elettricità")),
+        st.Page("pages/3_Veicoli.py", url_path="Veicoli", title=tr("Veicoli"), icon=":material/directions_car:"),
+        st.Page("pages/4_Elettricità.py", url_path="Elettricità", title=tr("Elettricità"), icon=":material/bolt:"),
     ],
     tr("Analisi esplorativa"): [
         st.Page(
             "pages/5_Analisi_Esplorativa.py", url_path="Analisi_Esplorativa",
-            title=tr("Policy mix e incertezza"),
+            title=tr("Policy mix e incertezza"), icon=":material/layers:",
         ),
         st.Page(
             "pages/9_Esplora_SURE_PySD.py", url_path="Esplora_SURE_PySD",
-            title=tr("Simulazione in tempo reale"),
+            title=tr("Simulazione in tempo reale"), icon=":material/vital_signs:",
         ),
     ],
 }
@@ -55,6 +55,7 @@ apply_responsive_styles()
 # Register the pinned footer before pages that may call st.stop() on missing data.
 contact_button(pg.url_path)
 if pg.url_path in ("", "Approccio_System_Dynamics"):
+    st.html(Path(__file__).parent / "content" / "narrative.css")
     with st.container(key="narrative_method" if pg.url_path else "narrative_home"):
         pg.run()
 else:

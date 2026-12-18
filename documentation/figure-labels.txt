@@ -1,0 +1,159 @@
+# model-architecture
+Domanda e adozione tecnologie|Demand and technology adoption|Demande et adoption des technologies|Nachfrage und Technologieübernahme
+Residenziale|Residential sector|Secteur résidentiel|Wohnsektor
+Stock edilizio|Building stock|Parc immobilier|Gebäudebestand
+Riscaldamento / Risanamento|Heating / Renovation|Chauffage / Rénovation|Heizung / Sanierung
+PV / Batterie / Comunità energetiche|PV / Batteries / Energy communities|PV / Batteries / Communautés énergétiques|PV / Batterien / Energiegemeinschaften
+Trasporti / Parco veicoli|Transport / Vehicle fleet|Transports / Parc automobile|Verkehr / Fahrzeugbestand
+Powertrain / Ricarica|Powertrain / Charging|Motorisation / Recharge|Antrieb / Laden
+Industria e terziario|Industry and services|Industrie et secteur tertiaire|Industrie und Dienstleistungen
+Domanda elettrica / termica|Electricity / Heat demand|Demande d’électricité / de chaleur|Strombedarf / Wärmebedarf
+Domanda / Autoconsumo|Demand / Self-consumption|Demande / Autoconsommation|Nachfrage / Eigenverbrauch
+Offerta energetica e bilancio|Energy supply and balance|Offre et bilan énergétiques|Energieangebot und Energiebilanz
+Produzione decentralizzata / centralizzata|Decentralised / Centralised generation|Production décentralisée / centralisée|Dezentrale / zentrale Erzeugung
+Bilancio elettrico e dispatch|Electricity balance and dispatch|Bilan électrique et répartition de la production|Strombilanz und Kraftwerkseinsatz
+Import / Export / autosufficienza|Imports / Exports / Self-sufficiency|Importations / Exportations / Autosuffisance|Importe / Exporte / Selbstversorgungsgrad
+Autorità pubblica e politiche|Public authorities and policies|Pouvoirs publics et politiques publiques|Behörden und politische Massnahmen
+Incentivi / Regolamentazioni / Supplemento rete|Incentives / Regulations / Grid surcharge|Incitations / Réglementation / Supplément réseau|Förderung / Vorschriften / Netzzuschlag
+Utility elettrica e reti di distribuzione|Electric utility and distribution grids|Entreprise électrique et réseaux de distribution|Stromversorger und Verteilnetze
+Prezzo elettricità / Costi di rete|Electricity price / Grid costs|Prix de l’électricité / Coûts du réseau|Strompreis / Netzkosten
+Componente energia nel prezzo elettricità|Energy component of the electricity price|Composante énergie du prix de l’électricité|Energieanteil am Strompreis
+
+# cld-overview
+PC / CE / EV|Heat pump / Energy community / Electric vehicle|Pompe à chaleur / Communauté énergétique / Véhicule électrique|Wärmepumpe / Energiegemeinschaft / Elektrofahrzeug
+Incentivi cantonali / federali PV|Cantonal / Federal PV incentives|Incitations cantonales / fédérales au PV|Kantonale / eidgenössische PV-Förderung
+Fondi cantonali / federali per PV|Cantonal / Federal funds for PV|Fonds cantonaux / fédéraux pour le PV|Kantonale Mittel / Bundesmittel für PV
+Supplemento rete cantonale / federale|Cantonal / Federal grid surcharge|Supplément réseau cantonal / fédéral|Kantonaler Netzzuschlag / Netzzuschlag des Bundes
+Totale supplemento rete|Total grid surcharge|Supplément réseau total|Gesamter Netzzuschlag
+Edifici senza PV / Edifici PV / Edifici PC|Buildings without PV / with PV / with heat pumps|Bâtiments sans PV / avec PV / avec pompe à chaleur|Gebäude ohne PV / mit PV / mit Wärmepumpe
+Percentuale edifici adatti a PV|Share of buildings suitable for PV|Part des bâtiments adaptés au PV|Anteil der für PV geeigneten Gebäude
+Edifici adatti ad installazione PV / PC|Buildings suitable for PV / heat pumps|Bâtiments adaptés au PV / aux pompes à chaleur|Geeignete Gebäude für PV / Wärmepumpen
+Installazioni PV / PC|PV / Heat pump installations|Installations PV / de pompes à chaleur|Installationen von PV-Anlagen / Wärmepumpen
+Creazione CE / Edifici in CE senza PV|Formation of energy communities / Member buildings without PV|Création de communautés énergétiques / Bâtiments membres sans PV|Gründung von Energiegemeinschaften / Teilnehmende Gebäude ohne PV
+Probabilità adozione PV/CE / PC|Probability of adopting PV or joining an energy community / adopting a heat pump|Probabilité d’adopter le PV ou de rejoindre une communauté énergétique / d’adopter une pompe à chaleur|Wahrscheinlichkeit der PV-Installation oder des Beitritts zu einer Energiegemeinschaft / der Installation einer Wärmepumpe
+Incentivi PV / PC|PV / Heat pump incentives|Incitations au PV / aux pompes à chaleur|Förderung von PV / Wärmepumpen
+Peer effect PV / PC / EV|Peer effect for PV / heat pumps / electric vehicles|Effet de pair pour le PV / les pompes à chaleur / les véhicules électriques|Nachahmungseffekt bei PV / Wärmepumpen / Elektrofahrzeugen
+Utilità percepita PV/CE / PC / EV|Perceived utility of PV or an energy community / a heat pump / an electric vehicle|Utilité perçue du PV ou d’une communauté énergétique / d’une pompe à chaleur / d’un véhicule électrique|Wahrgenommener Nutzen von PV oder einer Energiegemeinschaft / einer Wärmepumpe / eines Elektrofahrzeugs
+Costo adeguamento rete per PV / PC / EV|Grid reinforcement costs for PV / heat pumps / electric vehicles|Coûts de renforcement du réseau pour le PV / les pompes à chaleur / les véhicules électriques|Netzausbaukosten für PV / Wärmepumpen / Elektrofahrzeuge
+Costi fissi DSO|Distribution system operator’s fixed costs|Coûts fixes du gestionnaire du réseau de distribution|Fixkosten des Verteilnetzbetreibers
+Prezzo elettricità / Domanda dalla rete|Electricity price / Demand met by the grid|Prix de l’électricité / Demande couverte par le réseau|Strompreis / Strombezug aus dem Netz
+Autoconsumo PV / Percentuale elettricità dalla rete|PV self-consumption / Share of electricity drawn from the grid|Autoconsommation PV / Part d’électricité soutirée du réseau|PV-Eigenverbrauch / Anteil des Strombezugs aus dem Netz
+Edifici alta efficienza / Retrofit edifici|High-efficiency buildings / Building renovation|Bâtiments à haute efficacité énergétique / Rénovation des bâtiments|Hocheffiziente Gebäude / Gebäudesanierung
+Probabilità di retrofit / Incentivi retrofit|Probability of renovation / Renovation incentives|Probabilité de rénovation / Incitations à la rénovation|Sanierungswahrscheinlichkeit / Sanierungsförderung
+Adozione EV / Veicoli elettrici|EV adoption / Electric vehicles|Adoption des véhicules électriques / Véhicules électriques|Umstieg auf Elektrofahrzeuge / Elektrofahrzeuge
+
+# heating-decision
+1. Controllo applicazione di regolamenti cantonali|1. Check applicable cantonal regulations|1. Vérifier les prescriptions cantonales applicables|1. Geltende kantonale Vorschriften prüfen
+Boiler olio / gas / legna|Oil / Gas / Wood boiler|Chaudière au mazout / au gaz / au bois|Öl- / Gas- / Holzkessel
+Riscaldamento elettrico diretto|Direct electric heating|Chauffage électrique direct|Elektrodirektheizung
+Pompa di calore / Teleriscaldamento|Heat pump / District heating|Pompe à chaleur / Chauffage à distance|Wärmepumpe / Fernwärme
+Anno 2018|Year 2018|Année 2018|Jahr 2018
+2. Controllo presenza infrastruttura|2. Check infrastructure availability|2. Vérifier la disponibilité des infrastructures|2. Vorhandene Infrastruktur prüfen
+Rete gas / Rete teleriscaldamento|Gas grid / District heating network|Réseau de gaz / Réseau de chauffage à distance|Gasnetz / Fernwärmenetz
+3. Adozione nuova tecnologia nel 2018|3. Adoption of a new technology in 2018|3. Adoption d’une nouvelle technologie en 2018|3. Wahl einer neuen Technologie im Jahr 2018
+
+# electricity-dispatch
+Domanda elettrica annuale|Annual electricity demand|Demande annuelle d’électricité|Jährlicher Strombedarf
+Profili annuali suddivisi per|Annual profiles by category|Profils annuels par catégorie|Jahresprofile nach Kategorie
+Residenziale (elettrodomestici, pompe di calore, ecc.)|Residential sector (appliances, heat pumps, etc.)|Secteur résidentiel (appareils ménagers, pompes à chaleur, etc.)|Wohnsektor (Haushaltsgeräte, Wärmepumpen usw.)
+Trasporti (ricarica BEV e PHEV)|Transport (BEV and PHEV charging)|Transports (recharge des BEV et PHEV)|Verkehr (Laden von BEV und PHEV)
+Industria, terziario e altri consumi|Industry, services and other uses|Industrie, secteur tertiaire et autres usages|Industrie, Dienstleistungen und sonstiger Verbrauch
+Rete (perdite, pompaggio)|Grid (losses, pumping)|Réseau (pertes, pompage)|Netz (Verluste, Pumpbetrieb)
+Produzione elettrica annuale|Annual electricity generation|Production annuelle d’électricité|Jährliche Stromerzeugung
+PV residenziale / non-residenziale|Residential / Non-residential PV|PV résidentiel / non résidentiel|PV auf Wohngebäuden / ausserhalb des Wohnsektors
+Idroelettrico / Acqua fluente / Eolico|Hydropower / Run-of-river / Wind|Hydraulique / Fil de l’eau / Éolien|Wasserkraft / Laufwasserkraft / Windenergie
+Rifiuti / Nucleare / Carbone|Waste / Nuclear / Coal|Déchets / Nucléaire / Charbon|Abfall / Kernenergie / Kohle
+Input esogeni e parametri|Exogenous inputs and parameters|Données exogènes et paramètres|Exogene Eingangsgrössen und Parameter
+Profili orari dei 12 giorni rappresentativi (uno per mese)|Hourly profiles for 12 representative days (one per month)|Profils horaires des 12 journées représentatives (une par mois)|Stundenprofile der 12 repräsentativen Tage (ein Tag pro Monat)
+Costi marginali di generazione|Marginal generation costs|Coûts marginaux de production|Grenzkosten der Stromerzeugung
+Disaggregazione temporale|Annual demand and generation are allocated to the hourly profiles of 12 operating days.|La demande et la production annuelles sont réparties sur les profils horaires des 12 journées d’exploitation.|Jahresbedarf und Jahresproduktion werden auf die Stundenprofile der 12 Betriebstage verteilt.
+Profilo orario di esempio (gennaio)|Sample hourly profile (January)|Exemple de profil horaire (janvier)|Beispiel eines Stundenprofils (Januar)
+Domanda / Produzione PV|Demand / PV generation|Demande / Production PV|Nachfrage / PV-Erzeugung
+Autoconsumo|PV self-consumption takes priority, with batteries where available.|Priorité à l’autoconsommation PV, avec recours éventuel à des batteries.|PV-Eigenverbrauch hat Vorrang, gegebenenfalls mit Batteriespeichern.
+Esempio di bilancio orario (maggio / luglio)|Sample hourly balance (May / July)|Exemple de bilan horaire (mai / juillet)|Beispiel einer Stundenbilanz (Mai / Juli)
+Ora / Autoconsumo PV|Hour / PV self-consumption|Heure / Autoconsommation PV|Stunde / PV-Eigenverbrauch
+Immissione in rete / Prelievo dalla rete|Grid feed-in / Grid withdrawal|Injection dans le réseau / Soutirage du réseau|Netzeinspeisung / Netzbezug
+Dispatch, importazioni, esportazioni e pompaggio|Residual demand is met hourly in order of marginal generation cost. This determines imports and exports.|Chaque heure, la demande résiduelle est couverte par ordre de coût marginal de production. Il en découle les importations et les exportations.|Die Restnachfrage wird stündlich in der Reihenfolge der Erzeugungsgrenzkosten gedeckt. Daraus ergeben sich Importe und Exporte.
+Risultati e aggregazione|Hourly results for the 12 days are aggregated by month and year.|Les résultats horaires des 12 journées sont agrégés par mois et par année.|Die Stundenergebnisse der 12 Tage werden monatlich und jährlich aggregiert.
+Bilancio domanda-offerta / Dispaccio per tecnologia|Supply-demand balance / Dispatch by technology|Bilan offre-demande / Répartition de la production par technologie|Angebots- und Nachfragebilanz / Einsatz nach Technologie
+Importazioni ed esportazioni / Livello di autosufficienza|Imports and exports / Level of self-sufficiency|Importations et exportations / Degré d’autosuffisance|Importe und Exporte / Selbstversorgungsgrad
+
+# policy-financing
+Livello federale / Confederazione Svizzera|Federal level / Swiss Confederation|Niveau fédéral / Confédération suisse|Bundesebene / Schweizerische Eidgenossenschaft
+Supplemento rete federale 2.3 Rp/kWh (su consumo elettrico)|Federal grid surcharge of 2.3 ct./kWh on electricity consumption|Supplément réseau fédéral de 2,3 ct./kWh sur la consommation électrique|Netzzuschlag des Bundes von 2,3 Rp./kWh auf den Stromverbrauch
+Tassa CO₂ (su combustibili fossili stazionari)|CO₂ levy on stationary fossil fuel use|Taxe sur le CO₂ prélevée sur les combustibles fossiles à usage stationnaire|CO₂-Abgabe auf fossile Brennstoffe für stationäre Anwendungen
+Fondi federali (per energie rinnovabili)|Federal funding for renewable energy|Fonds fédéraux pour les énergies renouvelables|Bundesmittel für erneuerbare Energien
+Programma Edifici (ridistribuzione ai cantoni)|Buildings Programme (redistribution to the cantons)|Programme Bâtiments (redistribution aux cantons)|Gebäudeprogramm (Umverteilung an die Kantone)
+Livello cantonale / Canton Ticino|Cantonal level / Canton of Ticino|Niveau cantonal / Canton du Tessin|Kantonale Ebene / Kanton Tessin
+Supplemento rete cantonale 0.2 Rp/kWh|Cantonal grid surcharge of 0.2 ct./kWh|Supplément réseau cantonal de 0,2 ct./kWh|Kantonaler Netzzuschlag von 0,2 Rp./kWh
+Entrate aggiuntive|Profits from the Lünen power plant and other FER revenue|Bénéfices de la centrale de Lünen et autres recettes du FER|Gewinne des Kraftwerks Lünen und weitere FER-Einnahmen
+Fondi cantonali / Finanziamento di strumenti cantonali|Cantonal funds / Financing cantonal policy instruments|Fonds cantonaux / Financement des instruments cantonaux|Kantonale Mittel / Finanzierung kantonaler Instrumente
+PV rebate / PV rebate cantonale (una tantum)|Federal / Cantonal one-off PV grant|Rétribution unique fédérale / cantonale pour le PV|Einmalvergütung für PV auf Bundes- / Kantonsebene
+Feed-in Tariff (FiT) / Rebate batterie|Remuneration for grid feed-in / One-off battery grant|Rétribution de l’électricité injectée / Aide unique pour les batteries|Einspeisevergütung / Einmalbeitrag für Batterien
+Incentivi per riscaldamento e risanamento|Incentives for heating and renovation|Incitations pour le chauffage et la rénovation|Förderung von Heizung und Sanierung
+Sostituzione sistemi di riscaldamento / Risanamento dell’involucro edilizio|Heating system replacement / Building envelope renovation|Remplacement des systèmes de chauffage / Rénovation de l’enveloppe du bâtiment|Heizungsersatz / Sanierung der Gebäudehülle
+Incentivi per fotovoltaico e batterie|Incentives for PV and batteries|Incitations pour le PV et les batteries|Förderung von PV und Batterien
+Impianti PV/RCP/RCPv / Impianti di accumulo|PV systems, including collective and virtual collective self-consumption / Storage systems|Installations PV, y compris RCP et RCPv / Installations de stockage|PV-Anlagen, einschliesslich ZEV und vZEV / Speicheranlagen
+Flusso finanziario federale / cantonale|Federal / Cantonal funding flow|Flux financier fédéral / cantonal|Finanzfluss auf Bundes- / Kantonsebene
+Flusso da tassa CO₂ / Programma Edifici|Funding from the CO₂ levy / Buildings Programme|Fonds issus de la taxe sur le CO₂ / du Programme Bâtiments|Mittel aus der CO₂-Abgabe / dem Gebäudeprogramm
+Copertura da bilancio cantonale / Altre entrate cantonali|Funding from the cantonal budget / Other cantonal revenue|Prise en charge par le budget cantonal / Autres recettes cantonales|Deckung aus dem Kantonsbudget / Weitere Kantonseinnahmen
+Note principali (1)|The cantonal PV grant currently equals half the federal contribution.|La contribution cantonale au PV correspond actuellement à la moitié de la contribution fédérale.|Der kantonale PV-Beitrag entspricht derzeit der Hälfte des Bundesbeitrags.
+Note principali (2)|The federal grid surcharge and federal PV grant finance national incentives.|Le supplément réseau fédéral et la rétribution fédérale du PV financent les incitations nationales.|Der Netzzuschlag und die PV-Einmalvergütung des Bundes finanzieren die Förderung auf nationaler Ebene.
+Note principali (3)|The cantonal surcharge and FER revenue cover cantonal PV grants, feed-in tariffs and battery grants.|Le supplément cantonal et les recettes du FER financent la contribution cantonale au PV, la rétribution de l’injection et les aides aux batteries.|Der kantonale Zuschlag und die FER-Einnahmen finanzieren die kantonale PV-Förderung, die Einspeisevergütung und die Batterieförderung.
+Note principali (4)|If heating and renovation incentives exceed the Buildings Programme contribution, the cantonal budget covers the difference.|Si les aides au chauffage et à la rénovation dépassent la contribution du Programme Bâtiments, le canton couvre la différence sur son budget.|Übersteigen die Beiträge für Heizung und Sanierung die Mittel aus dem Gebäudeprogramm, deckt der Kanton die Differenz aus seinem Budget.
+
+# archetype-construction
+Raccolta dati per singolo edificio|Data collection for each building|Collecte de données par bâtiment|Datenerhebung je Gebäude
+Tecnologia riscaldamento|Heating technology|Technologie de chauffage|Heiztechnologie
+Presenza PV / Potenza PV|PV installed / PV capacity|Présence de PV / Puissance PV|PV-Anlage vorhanden / PV-Leistung
+Area tetto / Potenziale tetto|Roof area / Rooftop potential|Surface de toiture / Potentiel de la toiture|Dachfläche / Dachpotenzial
+Altre proprietà / Principali proprietà|Other properties / Main properties|Autres caractéristiques / Caractéristiques principales|Weitere Merkmale / Hauptmerkmale
+Appartamenti / Piani|Number of dwellings / storeys|Nombre de logements / d’étages|Anzahl Wohnungen / Geschosse
+Area pareti / Area superficie al suolo / Totale superficie|Wall area / Building footprint / Total area|Surface des murs / Emprise au sol / Surface totale|Wandfläche / Grundfläche / Gesamtfläche
+Tipo edificio / Distretto / Periodo costruzione|Building type / District / Construction period|Type de bâtiment / District / Période de construction|Gebäudetyp / Bezirk / Bauperiode
+Caratterizzazione archetipi|Characterisation of archetypes|Caractérisation des archétypes|Charakterisierung der Archetypen
+Calcolo della probabilità di appartenenza|For each combination of building type, district and construction period, the probability of belonging to an efficiency class is calculated.|Pour chaque combinaison de type de bâtiment, de district et de période de construction, on calcule la probabilité d’appartenir à une classe d’efficacité.|Für jede Kombination aus Gebäudetyp, Bezirk und Bauperiode wird die Wahrscheinlichkeit der Zugehörigkeit zu einer Effizienzklasse berechnet.
+Efficienza (Very Low–Very High)|Efficiency (very low to very high)|Efficacité (de très faible à très élevée)|Effizienz (sehr niedrig bis sehr hoch)
+Consumo specifico preso da Streicher et al.|Specific consumption from Streicher et al.|Consommation spécifique tirée de Streicher et al.|Spezifischer Verbrauch nach Streicher et al.
+Proprietà finali archetipi|Final archetype properties|Caractéristiques finales des archétypes|Endgültige Merkmale der Archetypen
+Edifici classificati per|Buildings classified by type, district, efficiency, heating and presence of PV|Bâtiments classés par type, district, efficacité, chauffage et présence de PV|Gebäude nach Typ, Bezirk, Effizienz, Heizung und vorhandener PV-Anlage
+Proprietà medie per archetipo|Average properties per archetype|Caractéristiques moyennes par archétype|Durchschnittliche Merkmale je Archetyp
+
+# electricity-mix
+Storico 2011–2024 / Scenario base 2025–2050|Historical data 2011–2024 / Baseline scenario 2025–2050|Données historiques 2011–2024 / Scénario de référence 2025–2050|Historische Daten 2011–2024 / Basisszenario 2025–2050
+Offerta disponibile / Anno|Available supply / Year|Offre disponible / Année|Verfügbares Angebot / Jahr
+Idro Ticino / Idro extra-TI (concessioni)|Hydropower in Ticino / outside Ticino (concessions)|Hydraulique au Tessin / hors Tessin (concessions)|Wasserkraft im Tessin / ausserhalb des Tessins (Konzessionen)
+Pompaggio (PHS) / Termovalorizzazione|Pumped storage / Waste-to-energy|Pompage-turbinage / Valorisation énergétique des déchets|Pumpspeicherung / Thermische Abfallverwertung
+Nucleare (import) / Carbone|Nuclear power (imports) / Coal|Nucléaire (importations) / Charbon|Kernenergie (Import) / Kohle
+Eolico / Fotovoltaico|Wind / Solar PV|Éolien / Photovoltaïque|Windenergie / Photovoltaik
+
+# calib-obs-sim
+Osservato / Simulato|Observed / Simulated|Observé / Simulé|Beobachtet / Simuliert
+Fotovoltaico residenziale / Veicoli elettrici|Residential PV / Electric vehicles|PV résidentiel / Véhicules électriques|PV auf Wohngebäuden / Elektrofahrzeuge
+Pompe di calore / Batterie|Heat pumps / Batteries|Pompes à chaleur / Batteries|Wärmepumpen / Batterien
+Adozioni (edifici/a)|Adoptions (buildings per year)|Adoptions (bâtiments par an)|Neuinstallationen (Gebäude pro Jahr)
+Immatricolazioni (veicoli/a) / Anno|Registrations (vehicles per year) / Year|Immatriculations (véhicules par an) / Année|Zulassungen (Fahrzeuge pro Jahr) / Jahr
+
+# arch-sw
+Modello System Dynamics / Sviluppo e manutenzione|System Dynamics model / Development and maintenance|Modèle de dynamique des systèmes / Développement et maintenance|System-Dynamics-Modell / Entwicklung und Wartung
+Modello completo / Equazioni e struttura causale|Full model / Equations and causal structure|Modèle complet / Équations et structure causale|Vollständiges Modell / Gleichungen und Kausalstruktur
+Parametri e dati di input / Calibrazione e simulazioni di riferimento|Parameters and input data / Calibration and reference simulations|Paramètres et données d’entrée / Calibrage et simulations de référence|Parameter und Eingangsdaten / Kalibrierung und Referenzsimulationen
+Motore operativo / Traduzione automatica dal modello Vensim|Execution engine / Automatic translation of the Vensim model|Moteur d’exécution / Traduction automatique du modèle Vensim|Ausführungsumgebung / Automatische Übersetzung des Vensim-Modells
+Produzione scenari / Simulazioni live|Scenario generation / Live simulations|Génération de scénarios / Simulations en temps réel|Szenarienerstellung / Live-Simulationen
+Percorso 1 – Scenari pre-calcolati|Path 1 – Precomputed scenarios for the thematic pages|Parcours 1 – Scénarios précalculés pour les pages thématiques|Pfad 1 – Vorberechnete Szenarien für die Themenseiten
+Precalcolo scenario / Set di scenari definiti|Scenario precomputation / Predefined set of scenarios|Précalcul des scénarios / Ensemble de scénarios prédéfinis|Vorberechnung / Vordefinierte Szenarien
+Esecuzione batch / Calcolo indicatori|Batch execution / Indicator calculation|Exécution par lots / Calcul des indicateurs|Stapelverarbeitung / Berechnung der Indikatoren
+Database scenari / Input degli scenari|Scenario database / Scenario inputs|Base de données des scénarios / Données d’entrée des scénarios|Szenariendatenbank / Eingaben für die Szenarien
+Traiettorie temporali / Indicatori|Time series / Indicators|Trajectoires temporelles / Indicateurs|Zeitreihen / Indikatoren
+Percorso 2 – Policy mix e incertezza|Path 2 – Policy mix and uncertainty|Parcours 2 – Combinaison de mesures et incertitude|Pfad 2 – Massnahmenkombination und Unsicherheit
+Analisi esplorativa offline|Offline exploratory analysis|Analyse exploratoire hors ligne|Explorative Offline-Analyse
+Batch policy × incertezze / Campionamento del mix|Batch of policies and uncertainties / Sampling policy mixes|Traitement par lots des mesures et incertitudes / Échantillonnage des combinaisons|Stapelverarbeitung von Massnahmen und Unsicherheiten / Stichproben von Massnahmenkombinationen
+Simulazione batch / KPI, score e ranking|Batch simulations / KPIs, scores and ranking|Simulations par lots / Indicateurs clés, scores et classement|Stapelsimulationen / Kennzahlen, Bewertung und Rangfolge
+Indicatori sintetici / Risultati comparativi|Summary indicators / Comparative results|Indicateurs synthétiques / Résultats comparatifs|Zusammenfassende Indikatoren / Vergleichsergebnisse
+Percorso 3 – Simulazione in tempo reale|Path 3 – Real-time simulation|Parcours 3 – Simulation en temps réel|Pfad 3 – Live-Simulation
+Esecuzione on-demand / Simulazione live|On-demand execution / Live simulation|Exécution à la demande / Simulation en direct|Ausführung auf Anfrage / Live-Simulation
+Input utente / Esecuzione del modello|User inputs / Model execution|Données saisies par l’utilisateur / Exécution du modèle|Benutzereingaben / Modellausführung
+Risultati live / Nessun salvataggio|Live results / No storage|Résultats en temps réel / Aucun enregistrement|Live-Ergebnisse / Keine Speicherung
+Interfaccia multipagina / Seleziona e modifica input|Multipage interface / Select and change inputs|Interface multipage / Sélection et modification des paramètres|Mehrseitige Benutzeroberfläche / Eingaben auswählen und ändern
+Visualizzazione risultati / Esportazione dati|View results / Export data|Visualisation des résultats / Exportation des données|Ergebnisse anzeigen / Daten exportieren
+Pagine / Contesto e scopo / Metodologia / Simulazioni SEneCa|Pages / Context and purpose / Methodology / SEneCa simulations|Pages / Contexte et objectifs / Méthodologie / Simulations SEneCa|Seiten / Kontext und Zielsetzung / Methodik / SEneCa-Simulationen

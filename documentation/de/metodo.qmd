@@ -1,0 +1,228 @@
+# Methodische Grundlagen und Gesamtarchitektur {#sec-fondamenti-metodologici-e-architettura-generale}
+
+## Methodischer Ansatz {#sec-approccio}
+
+### System Dynamics {#sec-sd}
+
+SEneCa basiert auf System Dynamics (SD). Diese Simulationsmethode untersucht das zeitliche Verhalten komplexer Systeme, die durch Bestände, Verzögerungen, Nichtlinearitäten und Rückkopplungen gekennzeichnet sind [@forrester_industrial_1997; @richardson_reflections_2011; @sterman_system_2002]. Sie erklärt die Systementwicklung aus der Kausalstruktur, die die einzelnen Komponenten verbindet. Eine blosse Abfolge unabhängiger Ereignisse würde dafür nicht ausreichen. Das beobachtete Verhalten entsteht somit aus dem Zusammenspiel der im System angesammelten Bestände, der Flüsse, die diese verändern, und der Informationen, die den Akteuren als Entscheidungsgrundlage dienen.
+
+Die quantitative Struktur eines SD-Modells beruht im Wesentlichen auf vier Arten von Elementen.
+
+- Bestandsgrössen bilden im Zeitverlauf angesammelte Mengen ab.
+- Flüsse erhöhen oder verringern die Bestände.
+- Hilfsvariablen bilden technische, wirtschaftliche, verhaltensbezogene oder institutionelle Zusammenhänge ab.
+- Parameter und exogene Variablen folgen einem Verlauf, der ausserhalb der endogenen Modellstruktur vorgegeben wird.
+
+Die Entwicklung eines Bestands $S$ lässt sich allgemein wie folgt ausdrücken.
+
+$$
+S(t)=S(t_0) + \int_{t_0}^t[I(\tau)-O(\tau)]d\tau
+$$ {#eq-c2-1}
+
+Dabei bezeichnen $I$ und $O$ die Zu- bzw. Abflüsse. Beispiele für Bestände in SEneCa sind die Anzahl Gebäude mit einer bestimmten technologischen Ausstattung und der Fahrzeugbestand nach Antrieb. Installationen, Ersatz, Neubau, Abbruch und Ausserbetriebnahme sind Beispiele für Flüsse, die diese Bestände verändern.
+
+Zentral für die Methode sind Rückkopplungsschleifen. In solchen Kausalketten löst eine anfängliche Änderung Wirkungen aus, die wiederum die Ausgangsvariable beeinflussen. Es gibt zwei Arten von Rückkopplungen.
+
+- Verstärkende Rückkopplungen (reinforcing) verstärken eine anfängliche Änderung.
+- Ausgleichende Rückkopplungen (balancing) wirken der Änderung entgegen und stabilisieren tendenziell das System.
+
+Ein Beispiel für eine verstärkende Rückkopplung ist der Einfluss des sozialen Umfelds (Peer-Effekt). Je verbreiteter eine Technologie ist, desto sichtbarer und gesellschaftlich akzeptierter wird sie. Das begünstigt ihre weitere Verbreitung. Ein Beispiel für eine ausgleichende Rückkopplung ist die allmähliche Abnahme der Zahl von Gebäuden, die noch für die Installation einer PV-Anlage oder den Ersatz einer bestimmten Technologie infrage kommen. Die Kausaldiagramme in Abschnitt [-@sec-diagramma-causale] veranschaulichen die wichtigsten Rückkopplungen des Modells qualitativ.
+
+SD eignet sich besonders für die Untersuchung von Energiewenden, weil die zugrunde liegenden Prozesse auf unterschiedlichen Zeitskalen ablaufen und stark vom bisherigen Entwicklungspfad abhängen. Gebäude, Heizungsanlagen, Fahrzeuge und Energieinfrastrukturen haben relativ lange Nutzungsdauern. Investitionsentscheidungen fallen nur zu bestimmten Zeitpunkten. Politische Massnahmen können verzögert wirken. Zudem verändert die Einführung von Technologien die Preise, die Energienachfrage, die Infrastrukturkosten und die verfügbaren öffentlichen Mittel, was wiederum spätere Entscheidungen beeinflusst [@hafner_building_2024].
+
+Das Modell setzt nicht voraus, dass Haushalte, Elektrizitätsunternehmen und Behörden die gesamte künftige Entwicklung des Systems im Voraus kennen. Ihre Entscheidungen beruhen auf den im jeweiligen Zeitraum beobachteten oder wahrgenommenen Bedingungen. Dazu gehören aktuelle Preise, Technologiekosten, verfügbare Förderbeiträge, die bisherige Verbreitung der Technologien und geltende Vorschriften. Für die wichtigsten dezentralen Technologien berechnet das Modell einen wahrgenommenen Nutzen aus wirtschaftlichen, technischen, sozialen und verhaltensbezogenen Attributen. Daraus wird anschliessend eine Wahlwahrscheinlichkeit abgeleitet. Diese Formulierung bildet begrenzte Rationalität auf aggregierter Ebene ab. Die Akteure reagieren auf Anreize und Systembedingungen, verfügen aber weder über vollständige Informationen noch über perfekte Voraussicht und wählen nicht zwingend die wirtschaftlich optimale Alternative [@li_actors_2017; @li_review_2015].
+
+Darin unterscheidet sich SEneCa von einem Optimierungsmodell. Ein solches sucht unter gegebenen Nebenbedingungen die Konfiguration, die eine Zielfunktion minimiert oder maximiert, und kann je nach Formulierung perfekte Voraussicht voraussetzen. SEneCa ermittelt keine optimale Konfiguration automatisch. Es simuliert das Verhalten, das sich aus den festgelegten Entscheidungsregeln und Kausalzusammenhängen ergibt. Alternative politische Massnahmen werden durch Vergleich der resultierenden Szenarien bewertet. Dabei wird weder für das System noch für einzelne Akteure eine Annäherung an ein globales Optimum vorausgesetzt. So lassen sich neben den direkten Auswirkungen einer Massnahme auch indirekte und potenziell unerwartete Folgen untersuchen.
+
+### Hybride Modellstruktur {#sec-hybrid-model}
+
+Das Modell verbindet einen Bottom-up- mit einem Top-down-Ansatz. «Hybrid» bezeichnet hier die Integration einer differenzierten Darstellung von Akteuren und Technologien mit einer aggregierten Darstellung der Systemdynamik in einem gemeinsamen Rahmen [@ghersi_hybrid_2015]. Es werden also keine unabhängigen Softwaremodelle gekoppelt. Die Integration ist nötig, weil beide Ansätze für sich genommen Grenzen haben. Bottom-up-Modelle können technische, geografische und verhaltensbezogene Unterschiede detailliert abbilden, behandeln Preise, politische Massnahmen und allgemeine Systembedingungen aber oft als exogene Variablen. Top-down-Modelle erfassen aggregierte Rückkopplungen, Verzögerungen und makroökonomische oder institutionelle Zusammenhänge, reduzieren die Vielfalt der Gebäude und Akteure jedoch meist auf wenige Durchschnittskonfigurationen [@connolly_review_2010]. SEneCa verbindet die Vorteile beider Ebenen.
+
+**Bottom-up-Darstellung.**
+
+Im Wohnsektor fassen Archetypen Gebäude mit ähnlichen baulichen, räumlichen und technologischen Merkmalen zusammen. Auf dieser Aggregationsebene berechnet das Modell die Entscheidungen über den Einsatz von Technologien. Dabei wechseln Anteile des Bestands zwischen verschiedenen Konfigurationen. Stochastische Entscheidungen auf Ebene einzelner Gebäude entfallen. Abschnitt [-@sec-archetipi] beschreibt die Definition der Archetypen, ihre Klassifikationsmerkmale und die Bestandsstruktur im Detail.
+
+**Top-down-Darstellung**
+
+Aus den zusammengefassten Auswirkungen der Einzelentscheidungen ergeben sich die wichtigsten Systemgrössen. Dazu gehören die Stromnachfrage, der Endverbrauch der verschiedenen Energieträger, die PV-Erzeugung, Treibhausgasemissionen, Energiekosten, der Netzbezug, Verteilkosten, der Strompreis für Endkunden und die verfügbaren Mittel für Förderbeiträge und andere Unterstützungsinstrumente. Die Top-down-Ebene umfasst zudem Module für die zentrale Stromerzeugung, den Ausgleich von Angebot und Nachfrage, die Elektrizitätsversorger und die Behörden. Diese Module bilden Vorgänge ab, die sich keinem einzelnen Gebäudearchetyp zuordnen lassen und von der Gesamtwirkung dezentraler Entscheidungen abhängen.
+
+#### Verknüpfung der beiden Ebenen {#sec-collegamento-livelli .unnumbered}
+
+Die Bottom-up- und die Top-down-Ebene beeinflussen sich gegenseitig.
+
+$$
+\text{Disaggregierte Entscheidungen}
+\;\longrightarrow\;
+\text{Aggregierte Ergebnisse}
+\;\longrightarrow\;
+\text{Neue Bedingungen}.
+$$
+
+Breitet sich beispielsweise PV in den verschiedenen Archetypen aus, sinkt durch den Eigenverbrauch der Strombezug aus dem Netz. Bei einem hohen Fixkostenanteil im Netz kann der geringere Netzbezug die Verteilkosten je Energieeinheit erhöhen. Der daraus folgende Anstieg des Strompreises verändert die wirtschaftliche Attraktivität von PV und Wärmepumpen bei späteren Entscheidungen. Die hybride Struktur erfasst somit gleichzeitig drei Aspekte.
+
+1. Unterschiede zwischen den Technologieentscheidungen
+2. Ihre aggregierten Auswirkungen auf Nachfrage, Erzeugung, Kosten und Emissionen
+3. Rückwirkungen des Energiesystems und der Institutionen auf künftige Entscheidungen
+
+Die Verbindung von Archetypen, diskreten Wahlmodellen und aggregierten Rückkopplungen verknüpft dezentrale Technologieentscheidungen mit der Entwicklung der wichtigsten Systemgrössen. Umgekehrt zeigt sie, wie Preise, Infrastrukturkosten und politische Instrumente spätere Entscheidungen beeinflussen.
+
+### Zeitliche und räumliche Auflösung {#sec-risoluzione}
+
+#### Zeithorizont und zeitliche Auflösung {#sec-risoluzione-temporale .unnumbered}
+
+Die aktuelle Modellversion simuliert den Zeitraum von 2011 bis 2050. Für 2011–2025 wird das simulierte Verhalten mit historischen Daten verglichen und die Dynamik der Technologieverbreitung kalibriert. Das letzte verfügbare Jahr hängt von der Beobachtungsreihe ab. Für PV-Anlagen im Wohn- und Nichtwohnbereich sowie für Wärmepumpen reicht die Kalibrierung bis 2025, für die übrigen Technologien bis zum letzten Jahr mit vollständigen Daten (die Zeitfenster je Modul stehen in Kapitel [-@sec-calibrazione]). Ab 2026 nehmen die politischen Stellgrössen die im Szenario festgelegten Werte an. Der Zeitraum 2026–2050 dient der Untersuchung von Zukunftsszenarien. Das Endjahr 2050 entspricht den Schweizer Klima- und Energiezielen und den wichtigsten langfristigen Szenarien des Bundes.
+
+Das Modell rechnet in Jahresschritten. In jedem Jahr werden folgende Grössen aktualisiert.
+
+- Gebäude- und Technologiebestände
+- Ersatz von Anlagen am Ende ihrer Nutzungsdauer
+- Neuinstallationen
+- Sanierungen
+- Fahrzeugbestand
+- Erzeugungskapazitäten
+- Energieverbrauch
+- Emissionen
+- Preise
+- Infrastrukturkosten
+- Einnahmen und Ausgaben im Zusammenhang mit politischen Instrumenten
+
+Die jährliche Auflösung entspricht dem Hauptzweck des Modells, die Technologieverbreitung und den Strukturwandel über mehrere Jahrzehnte zu untersuchen. Die betrachteten Entscheidungen sind in der Regel an ein- oder mehrjährige Zyklen für Ersatz, Investitionen und die Überprüfung politischer Massnahmen gebunden. Eine feinere Auflösung würde die Anzahl der Variablen und den Rechenaufwand erheblich erhöhen, ohne die Darstellung der für die Analyse zentralen Technologieentscheidungen zwingend zu verbessern.
+
+#### Unterjährige Nachfrage- und Erzeugungsprofile {#sec-profili-annuali .unnumbered}
+
+Während das Modell die Bestandsentwicklung jährlich simuliert, verteilt das Strommodul Nachfrage und Erzeugung anhand repräsentativer Zeitprofile innerhalb des Jahres. Die für die einzelnen Sektoren und Verwendungszwecke berechneten Jahresverbräuche werden normierten Lastprofilen zugeordnet. Ebenso wird die Erzeugung aus PV, Wind, Laufwasser und Wasserkraft anhand von Profilen verteilt, die den Eigenschaften der jeweiligen Quelle entsprechen. Für den Bedarf eines Sektors oder Verwendungszwecks in der Stunde $h$ gilt allgemein
+
+$$
+D_{u,m,h,t} = D^{\mathrm{ann}}_{u,t} \cdot \phi^{D}_{u,m,h}
+$$ {#eq-c2-2}
+
+Dabei ist $D^{\mathrm{ann}}_{u,t}$ der berechnete Jahresbedarf für den Verwendungszweck $u$ im Jahr $t$ und $\phi^{D}_{u,m,h}$ das normierte Nachfrageprofil eines typischen Tages je Monat. Jeder typische Tag repräsentiert $365/12$ Tage. Die entsprechend gewichtete Profilsumme über alle Monate und Stunden beträgt eins. Für die Erzeugung gilt analog
+
+$$
+G_{k,m,h,t} = G^{\mathrm{ann}}_{k,t} \cdot \phi^{G}_{k,m,h}
+$$ {#eq-c2-3}
+
+wobei $G^{\mathrm{ann}}_{k,t}$ die jährliche Erzeugung der Technologie $k$ und $\phi^{G}_{k,m,h}$ das zugehörige normierte Profil mit derselben Gliederung nach Monat und Stunde bezeichnet. Die Stundenergebnisse werden anschliessend aggregiert und gehen in die jährliche Dynamik ein. Es handelt sich somit um ein Transformationsmodell in jährlicher Auflösung mit einer ergänzenden repräsentativen Berechnung der Strombilanz. Eine detaillierte Modellierung der Kraftwerkseinsatzplanung, der Lastflüsse oder des Strommarkts ist nicht vorgesehen.
+
+#### Räumliche Abgrenzung und Auflösung {#sec-risoluzione-spaziale .unnumbered}
+
+Das Modell deckt geografisch den Kanton Tessin ab. Die wichtigste räumliche Gliederung innerhalb des Kantons sind die acht Bezirke Bellinzona, Blenio, Leventina, Locarno, Lugano, Mendrisio, Riviera und Vallemaggia. Die Bezirksebene erlaubt es, wichtige räumliche Unterschiede bei vertretbarem Rechenaufwand abzubilden. Folgende Merkmale können je Bezirk variieren.
+
+- Zusammensetzung des Gebäudebestands
+- Verteilung der Heizungsarten
+- Energieklasse der Gebäude
+- PV-Potenzial
+- Anteil der Erst- und Zweitwohnungen
+- Verbreitung der Fahrzeuge
+
+Die Variablen sind jedoch nicht alle auf derselben Ebene abgebildet. Das Modell verbindet drei geografische und institutionelle Ebenen.
+
+1. Die Bezirksebene erfasst räumliche Merkmale sowie einen Teil der Nachfrageentwicklung und der Technologieverbreitung.
+2. Die Kantonsebene umfasst die gesamte Energiebilanz, die zentrale Erzeugung, das Netz und die Massnahmen in kantonaler Zuständigkeit.
+3. Die Bundesebene umfasst nationale Instrumente, deren Parameter und bestimmte Rahmenbedingungen.
+
+Durch Aggregation der Bezirksgrössen entstehen kantonale Ergebnisse. Umgekehrt werden auf Kantons- oder Bundesebene definierte Variablen gemäss den jeweiligen Modellregeln auf Archetypen oder Bezirke angewandt. Die Auflösung nach Bezirken bildet die Netztopologie nicht explizit ab. Das Modell simuliert keine einzelnen Stromleitungen, Transformatorenstationen, Gasleitungen oder Fernwärmenetze. Die Verfügbarkeit der Infrastruktur wird anhand von Indikatoren, Anteilen geeigneter Gebäude oder aggregierten Kosten dargestellt.
+
+## Gesamtarchitektur des Modells {#sec-architettura}
+
+### Überblick über die Module {#sec-panoramica-moduli}
+
+Abbildung [-@fig-model-architecture] zeigt die Funktionsweise der Architektur von SEneCa in vereinfachter Form. Auf die einzelnen Kausalzusammenhänge und die implementierten Gleichungen geht Kapitel [-@sec-descrizione-moduli] im Detail ein. Die Abbildung zeigt die wichtigsten Modellkomponenten, ihre Aufgaben und die Informationen, die die Nachfragesektoren, das Stromversorgungssystem, die Energieversorger und die Behörden untereinander austauschen.
+
+Die Architektur umfasst vier Hauptbereiche. Diese betreffen die Nachfrage und die Einführung von Technologien, das Energieangebot und die Strombilanz, die Elektrizitätsversorger und Verteilnetze sowie die Behörden und politischen Massnahmen. Zur besseren Lesbarkeit sind sie getrennt dargestellt. Zusammen bilden sie ein dynamisches System, in dem Technologieentscheidungen Verbrauch und Erzeugung verändern und Preise, Infrastrukturkosten und politische Massnahmen spätere Entscheidungen beeinflussen. So lassen sich die Entscheidungen der verschiedenen Sektoren mit aggregierten Ergebnissen wie Stromnachfrage, Brennstoffverbrauch, dezentraler Erzeugung und Importbedarf verknüpfen.
+
+![Funktionale Architektur des SEneCa-Modells. Die wichtigsten Module sind in vier Hauptbereiche gegliedert. Diese umfassen Nachfrage und Einführung von Technologien, Energieangebot und Strombilanz, Elektrizitätsversorger und Verteilnetze sowie Behörden und politische Massnahmen.](figures/model-architecture.png){#fig-model-architecture width="100%"}
+
+#### Nachfrage und Einführung von Technologien {#sec-domanda-tecnologie .unnumbered}
+
+Der erste Hauptbereich umfasst die Sektoren, die den kantonalen Energiebedarf und bei endogener Darstellung die Entwicklung der Technologiebestände bestimmen. Er gliedert sich in die drei Module Wohnsektor, Verkehr sowie Industrie und Dienstleistungen. Der Wohnsektor ist am stärksten ausdifferenziert und wird anhand von Gebäudearchetypen dargestellt. Vier Prozesse stehen im Mittelpunkt.
+
+- Entwicklung des Gebäudebestands durch Neubau und Abbruch
+- Ersatz von Heizsystemen
+- Energetische Sanierung der Gebäudehülle
+- Installation von PV-Anlagen und Batterien sowie Einführung von Lösungen für den individuellen oder gemeinschaftlichen Eigenverbrauch
+
+Die Entscheidungen zu Heizung, Sanierung und Photovoltaik hängen voneinander ab. Eine Sanierung verändert den Wärmebedarf des Gebäudes und damit die Betriebskosten und die Dimensionierung der Heizung. Eine Wärmepumpe erhöht die Stromnachfrage und kann die Wirtschaftlichkeit von PV verbessern. Dezentrale Erzeugung und Speicherung beeinflussen wiederum den Eigenverbrauch und den Strombezug aus dem Netz. Das Modell führt diese Entscheidungen in einem gemeinsamen Rahmen zusammen und bildet ihre aggregierten Auswirkungen auf Verbrauch, Emissionen und Preise ab.
+
+Das Verkehrsmodul bildet die Entwicklung des Fahrzeugbestands und die Wahl zwischen verschiedenen Antriebstechnologien ab. Die Zusammensetzung der Neuzulassungen hängt vom wahrgenommenen Nutzen der verfügbaren Alternativen ab und davon, ob die Konsumentinnen und Konsumenten diese überhaupt in Betracht ziehen (Consideration Set). Die Zusammensetzung des Fahrzeugbestands bestimmt den Treibstoffbedarf, den Ladestrombedarf und die zugehörigen Emissionen.
+
+Das Modul Industrie und Dienstleistungen bildet den Strom- und Wärmebedarf der übrigen grossen Verbrauchssektoren ab. Hier werden die Verbräuche im Unterschied zum Wohnsektor und zum Verkehr überwiegend durch exogene Verläufe und Annahmen beschrieben, gegebenenfalls ergänzt um Annahmen zur Elektrifizierung der Wärmenutzung. Das kantonale Modell unterscheidet damit zwischen Sektoren mit explizit simulierten Technologieentscheidungen und Sektoren, die vor allem der Vollständigkeit der Energiebilanz dienen. Alle drei Module tragen zur gesamten Energienachfrage bei. PV-Anlagen und Batterien bestimmen zudem den durch Eigenverbrauch gedeckten Anteil der Nachfrage und die ins Netz eingespeiste Strommenge.
+
+#### Angebot und Strombilanz {#sec-offerta .unnumbered}
+
+Der zweite Hauptbereich verknüpft die Stromerzeugung mit der Nachfrage der verschiedenen Sektoren. Er unterscheidet zwischen dezentraler Erzeugung, zentraler Erzeugung sowie Strombilanz und Dispatch. Zur dezentralen Erzeugung gehört Strom aus verteilten PV-Anlagen. Die Endverbrauchermodule berechnen, wie viele Anlagen installiert werden. Das Angebotsmodul ermittelt deren Erzeugung, den Eigenverbrauch und die allfällige Netzeinspeisung. Diese Aufteilung trennt den Entscheidungsprozess für die Installation einer Technologie von ihrem energetischen Beitrag aufgrund der installierten Leistung.
+
+Die zentrale Erzeugung umfasst die Anlagen und Quellen, die die kantonale Nachfrage auf aggregierter Ebene decken. Das Modul berücksichtigt die für das Tessin wichtigen Technologien wie Speicher-, Laufwasser- und Pumpspeicherkraftwerke, Windenergie, Kehrichtverwertung sowie weitere Quellen oder ausserkantonale Beteiligungen innerhalb der Modellgrenzen. Für einige Technologien legen exogene Annahmen die Leistung und Erzeugung fest. Bei der Photovoltaik kann die Entwicklung von der endogen bestimmten Verbreitung abhängen.
+
+Das Modul Strombilanz und Dispatch stellt der Nachfrage die verfügbare Erzeugung gegenüber. Repräsentative Zeitprofile verteilen Jahresverbrauch und Erzeugung der verschiedenen Technologien über das Jahr. So lässt sich auch die unterjährige Übereinstimmung von Angebot und Nachfrage beurteilen. Anhand der verfügbaren Technologien, der Erzeugungsprofile und der jeweiligen Grenzkosten bestimmt das Modul die Beiträge der einzelnen Quellen sowie den Einsatz von Pumpen, Importen und Exporten.
+
+Importe umfassen den im Tessin verbrauchten Strom, der ausserhalb der dem Kanton zugerechneten Erzeugungskapazitäten produziert wird. Exporte sind Überschüsse, die sich weder vor Ort nutzen noch speichern lassen. Aus dem Vergleich von kantonaler Erzeugung und Verbrauch ergeben sich die Kennzahlen zur energetischen Selbstversorgung. Sie können jährlich oder unter Berücksichtigung saisonaler Schwankungen berechnet werden.
+
+#### Elektrizitätsversorger und Verteilnetze {#sec-utility .unnumbered}
+
+Das Modul bildet die Aufgaben der Stromlieferanten und Netzbetreiber in aggregierter Form ab. Es verknüpft die Entwicklung des Stromsystems mit den wirtschaftlichen Bedingungen, die die Endkunden wahrnehmen. Die Strombilanz bestimmt die Energiekomponente des Strompreises mit. Hinzu kommen die Komponenten für Übertragung, Verteilung, Abgaben und Finanzierung energiepolitischer Massnahmen. Das Modell erfasst ausserdem die zusätzlichen Netzverstärkungskosten infolge der zunehmenden Verbreitung von Photovoltaik, Wärmepumpen und Elektromobilität.
+
+Die Verteilnetzkomponente hängt von den Gesamtkosten des Versorgers und der über das Netz gelieferten Energiemenge ab. Veränderungen von Nachfrage und Eigenverbrauch können daher die Verteilkosten pro Energieeinheit verändern. Der resultierende Preis und die Netzkosten fliessen in die Nachfragemodule zurück und beeinflussen die wirtschaftliche Attraktivität von PV-Anlagen, Wärmepumpen, Elektrofahrzeugen und weiteren Technologien. Auf Bundesebene verknüpfen Anwendungen des Modells die Technologieverbreitung, die gedeckte Nachfrage, Infrastrukturverstärkungen und den Strompreis für Endkunden nach demselben Prinzip. Das Netz ist durch aggregierte Kosten und repräsentative Betreiber abgebildet.
+
+#### Behörden und politische Massnahmen {#sec-autorita-pubbliche .unnumbered}
+
+Das Modul Behörden und politische Massnahmen bildet das Handeln von Bund und Kanton ab. Folgende staatliche Instrumente greifen unmittelbar in die Entscheidungsprozesse ein.
+
+- Investitionsbeiträge
+- Vergütungen für erzeugten Strom
+- Energiesteuern und -abgaben
+- Vorschriften und Technologiepflichten
+
+Die politischen Massnahmen sind nicht ausschliesslich voneinander unabhängige Eingaben. Wo vorgesehen, umfasst das Modell auch die Finanzierung der Instrumente. Die PV-Förderung ist an den Zuschlag auf den Stromverbrauch gekoppelt. Die Förderung erneuerbarer Heizsysteme und der Sanierung hängt von den Mitteln aus der CO$_2$-Abgabe ab. Damit beeinflussen Stromnachfrage, Eigenverbrauch und Verbrauch fossiler Energieträger die Finanzierungsgrundlage der Massnahmen. Zwischen Behörden und Nachfragesektoren entsteht eine wechselseitige Beziehung. Förderbeiträge und Vorschriften verändern die Wahrscheinlichkeit der Einführung neuer Technologien. Deren Einführung verändert wiederum den abgabepflichtigen Verbrauch, die Förderausgaben und die für weitere Massnahmen verfügbaren Einnahmen.
+
+### Endogenität des Modells {#sec-natura-endogena}
+
+Der Grad der Endogenität unterscheidet sich zwischen den Modulen. Manche Vorgänge wie die Einführung von Technologien im Wohnsektor und die Zusammensetzung des Fahrzeugbestands ergeben sich aus der internen Modelldynamik. Andere Grössen folgen extern vorgegebenen Verläufen. In weiteren Fällen bestimmen endogene und exogene Variablen gemeinsam das Ergebnis. Tabelle [-@tbl-endogenous-exogenous] zeigt die Behandlung der wichtigsten Modellgrössen. «Exogen» bedeutet nicht zwingend, dass eine Variable zeitlich konstant ist. Ihr Verlauf wird von aussen vorgegeben und ergibt sich nicht aus den Rückkopplungen im Modell.
+
+| Grösse / Prozess | Behandlung | Bestimmung |
+| ------------------------------------------ | ---------------- | ------------------------------------------ |
+| Wohngebäudebestand | Gemischt | Endogene Wechsel zwischen Archetypen verändern den Bestand. Neubau und Abbruch hängen von externen Annahmen ab. |
+| Wahl des Heizsystems | Endogen | Die Nutzungsdauer bestimmt den Ersatzzeitpunkt, das multinomiale Logit-Modell die neue Technologie. |
+| PV-Installationen in Wohngebäuden | Endogen | Das binäre Logit-Modell bestimmt die Installationen anhand von Restpotenzial, Wirtschaftlichkeit und Verhaltensattributen. Die Hälfte der Entscheidungen eines Jahres führt im Folgejahr zu Installationen. Für 2011–2017 berücksichtigt die Wirtschaftlichkeitsrechnung die damaligen Fördersysteme (KEV des Bundes mit Aufnahmewahrscheinlichkeit, Einmalvergütung, kantonale KEV). |
+| ZEV und vZEV | Gemischt | Regulatorische und räumliche Bedingungen regeln die Teilnahme. Die Auswirkungen auf die PV-Verbreitung ergeben sich endogen. |
+| Batterieinstallationen | Endogen | Die Installation setzt PV voraus und wird durch ein Wahlmodell bestimmt. |
+| Sanierung der Gebäudehülle | Endogen | Der Ersatzzyklus der Bauteile löst die Entscheidung aus, die ein multinomiales Logit-Modell abbildet. |
+| Zusammensetzung des Fahrzeugbestands | Endogen | Die Neuzulassungen verteilen sich nach dem wahrgenommenen Nutzen auf die Fahrzeugplattformen. |
+| Gesamtgrösse des Fahrzeugbestands | Exogen | Die Nettoänderung des Gesamtbestands folgt einem extern vorgegebenen Verlauf. |
+| Industrie und Dienstleistungen | Gemischt | Nichtthermische Anwendungen sind überwiegend exogen. Die Elektrifizierung der Wärmenutzung ist an die Verbreitung von Wärmepumpen im Wohnsektor gekoppelt. |
+| PV im Nichtwohnbereich $>$ 30 kW | Endogen | Ein binäres Logit-Modell bestimmt die Bestellungen aus dem Restpotenzial anhand der Wirtschaftlichkeit und des Peer-Effekts. |
+| PV im Nichtwohnbereich $<$ 30 kW | Gemischt | Der Leistungszubau gilt als proportional zum Leistungszubau im Wohnsektor im selben Jahr. |
+| Batterieinstallationen im Nichtwohnbereich | Endogen | Die Anzahl Batterien entspricht der Zahl neuer PV-Anlagen im Nichtwohnbereich multipliziert mit dem Anteil neuer PV-Anlagen mit Batterie im Wohnsektor und einem extern festgelegten Klassenfaktor. |
+| Stromerzeugung aus Wasserkraft | Exogen | Leistung und Erzeugung folgen externen Verläufen, auch im Zusammenhang mit dem Heimfall von Konzessionen. |
+| Wind, Kehrichtverwertung, Kernenergie und Kohle | Exogen | Die Erzeugung folgt im Szenario vorgegebenen Verläufen. |
+| Importe und Exporte | Endogen | Sie ergeben sich aus der Bilanz von Nachfrage und verfügbarer Erzeugung. |
+| Stromdispatch | Endogen | Die Merit-Order bestimmt, wie viel Strom aus den einzelnen Quellen genutzt wird. |
+| Strompreis für Endkunden | Gemischt | Er umfasst endogene Komponenten wie Energie und Verteilnetz sowie exogene oder teilweise endogene Komponenten wie Übertragungsnetz und Abgaben. |
+| Netzverstärkungskosten | Endogen | Sie hängen von der Verbreitung von PV, Wärmepumpen und Elektrofahrzeugen ab. Die Kosten je Einheit sind extern vorgegeben. |
+| CO$_2$-Abgabe | Exogen | Die Höhe der Abgabe ist eine politische Stellgrösse. |
+| Förderbeiträge und öffentliche Ausgaben | Gemischt | Das Szenario legt die Einheitsbeträge fest. Die Ausgaben im Tessin hängen von den simulierten Installationen und Massnahmen ab. Die PV-Ausgaben des Bundes in der übrigen Schweiz sind extern vorgegeben. Sie stammen aus Modellläufen mit unterschiedlich hohen Bundesbeiträgen. |
+| Kantonale Vorschriften | Exogen | Inkrafttreten und Anforderungen sind im Szenario festgelegt und verändern die verfügbaren Wahlmöglichkeiten. |
+
+: Behandlung der wichtigsten Modellgrössen. «Endogen» bezeichnet eine Entwicklung aufgrund der internen Modelldynamik, «exogen» einen extern festgelegten Verlauf oder Parameter. «Gemischt» bezeichnet Prozesse mit beiden Komponenten. {#tbl-endogenous-exogenous}
+
+### Kausaldiagramm {#sec-diagramma-causale}
+
+Abbildung [-@fig-cld-overview] fasst die wichtigsten Kausalzusammenhänge zusammen, die das endogene Modellverhalten erzeugen. Abbildung [-@fig-model-architecture] zeigt die funktionale Organisation der Module. Das Kausaldiagramm (Causal Loop Diagram, CLD) hebt dagegen die Rückkopplungen hervor, durch die Veränderungen in einem Systemteil später wieder auf die Ausgangsbedingungen einwirken können. Es zeigt eine Auswahl der für die Interpretation der simulierten Dynamik wichtigsten Rückkopplungen und bildet nicht alle Variablen und Gleichungen ab. Das Vorzeichen jedes Pfeils kennzeichnet die Richtung der Kausalbeziehung *ceteris paribus*. Ein positives Vorzeichen steht für gleichgerichtete, ein negatives für gegenläufige Änderungen. Verstärkende Schleifen (R) verstärken tendenziell eine anfängliche Änderung. Ausgleichende Schleifen (B) wirken ihr entgegen oder begrenzen sie. Die Einteilung in R und B beschreibt die Polarität der Rückkopplung, ohne die Wirkung zu bewerten.
+
+![Kausaldiagramm der wichtigsten endogenen Rückkopplungen im SEneCa-Modell. Die Pfeile zeigen positive (+) oder negative ($-$) Kausalbeziehungen. R bezeichnet verstärkende, B ausgleichende Schleifen. Das Diagramm zeigt die Wechselwirkungen zwischen der Verbreitung von PV, Wärmepumpen, Elektrofahrzeugen, Energiegemeinschaften und Sanierungen, dem Netzbezug, dem Strompreis, den Netzverstärkungskosten und den politischen Instrumenten.](figures/cld-overview.png){#fig-cld-overview width="100%"}
+
+Die ersten Rückkopplungen betreffen soziale Mechanismen der Technologieverbreitung. Schleife R1 beschreibt den Peer-Effekt bei Photovoltaik. Je mehr Gebäude eine PV-Anlage haben, desto sichtbarer und vertrauter wird die Technologie für potenzielle Interessenten. Damit steigt der Anteil der Gebäude, bei denen eine Installation in Betracht kommt. Dies erhöht die Installationswahrscheinlichkeit, die jährlichen Neuinstallationen und damit die Zahl der Gebäude mit PV. Für den Peer-Effekt zählt im Modell nicht der gesamte Anlagenbestand. Stattdessen nimmt das Gewicht früherer Installationen in der installierten Basis jährlich um 10% ab. Neuere Installationen zählen somit stärker als länger zurückliegende. Jede Verdoppelung der installierten Basis erhöht den für die Installationswahrscheinlichkeit massgeblichen Nutzen um denselben Betrag. Für PV im Nichtwohnbereich gilt derselbe Ansatz mit derselben Abklingrate. R2 beschreibt den entsprechenden Mechanismus für Wärmepumpen und R10 für Elektrofahrzeuge. Diesen wachstumsfördernden Mechanismen stehen physische Grenzen gegenüber. Schleife B1 beschreibt die Sättigung des PV-Potenzials. Jede Neuinstallation vergrössert den Bestand an Gebäuden mit PV. Zugleich sinkt die Zahl der Gebäude ohne Anlage, die ein geeignetes Dach haben und die Technologie noch einführen könnten. Dieser Rückgang des verbleibenden Potenzials verlangsamt den weiteren Zubau. Schleife B2 beschreibt den entsprechenden Prozess bei Wärmepumpen. Mit der Zahl bereits ausgestatteter Gebäude sinkt unter Berücksichtigung der Ersatzzyklen die Zahl der Gebäude, die für eine Neuinstallation infrage kommen. Diese Schleifen tragen zum typischen S-förmigen Verlauf der Verbreitung bei. Auf eine langsame Anfangsphase folgen eine Beschleunigung und schliesslich eine Verlangsamung nahe der Sättigung.
+
+Schleife B4 beschreibt eine weitere Form der Sättigung im Zusammenhang mit Energiegemeinschaften. Der Beitritt zu einer Gemeinschaft ermöglicht Gebäuden ohne eigene Anlage, lokal erzeugten Strom zu beziehen und selbst zu verbrauchen. Energiegemeinschaften können so den Zugang zur dezentralen Erzeugung erweitern und unter bestimmten Bedingungen grössere Anlagen wirtschaftlich attraktiver machen. Zugleich kann bei Gebäuden, die Strom aus der Gemeinschaft beziehen, ohne eine eigene Anlage zu errichten, der Anreiz zur späteren Installation von PV auf dem eigenen Dach sinken. Mit der Zahl der Gebäude ohne PV in einer Gemeinschaft nimmt daher das Potenzial für Einzelanlagen ab, was die weitere Verbreitung begrenzt.
+
+Eine zweite Gruppe von Rückkopplungen verbindet die Einführung von Technologien mit dem Strombezug aus dem Netz und dem Endkundenpreis. Schleife R3 beschreibt die sogenannte «Utility Death Spiral». Mit zunehmender PV-Verbreitung steigt der Eigenverbrauch und der Anteil des Netzbezugs sinkt. Da ein erheblicher Teil der Verteilkosten von der gelieferten Energiemenge unabhängig ist, verteilen sich diese Kosten auf eine geringere Nachfrage. Dadurch können die Verteilnetzkomponente je Energieeinheit und der Strompreis für Endkunden steigen. Der höhere Preis steigert den Wert des selbst verbrauchten Stroms und damit den wirtschaftlichen Nutzen einer neuen PV-Anlage. Das begünstigt die weitere Verbreitung. Das Modell berechnet die Verteilnetzkomponente als Quotient aus den Kosten des Betreibers und der über das Netz gedeckten Nachfrage. Die Schleifen R4 und R11 beschreiben die gegenläufige Wirkung der Elektrifizierung. Mehr Wärmepumpen erhöhen die über das Netz gedeckte Stromnachfrage. Bei gleichbleibenden Fixkosten verteilen sich diese auf eine grössere Energiemenge, wodurch die Preiskomponente pro Einheit sinkt. Der tiefere Strompreis erhöht den wirtschaftlichen Nutzen von Wärmepumpen und begünstigt weitere Installationen. Damit schliesst sich die verstärkende Schleife R4. Schleife R11 überträgt den gleichen Mechanismus auf Elektrofahrzeuge. Ein grösserer Bestand erhöht den Ladestrombedarf, kann die Netzkosten je Energieeinheit senken und macht die Elektromobilität wirtschaftlich attraktiver.
+
+Die zunehmende Verbreitung von PV, Wärmepumpen und Elektrofahrzeugen kann Anpassungen im Verteilnetz erfordern. Da die drei Technologien die Erzeugungs- und Verbrauchsprofile unterschiedlich beeinflussen, bildet das Modell die jeweiligen Kosten getrennt ab. Schleife R5 beschreibt den Einfluss der Photovoltaik. Mehr Gebäude mit PV erhöhen den Anpassungsbedarf im Netz, die Kosten des Verteilnetzbetreibers und den Strompreis für Endkunden. Der höhere Preis steigert den Wert des Eigenverbrauchs. Damit verbessert sich die Wirtschaftlichkeit der PV-Anlagen und ihre Verbreitung nimmt weiter zu. Bei stromverbrauchenden Technologien wirkt derselbe Preisanstieg dagegen bremsend. Schleife B3 zeigt, wie eine stärkere Verbreitung von Wärmepumpen die Netzverstärkungskosten erhöht. Der damit verbundene Strompreisanstieg verringert den wahrgenommenen Nutzen der Wärmepumpen und bremst die Neuinstallationen. Schleife B5 beschreibt den entsprechenden Mechanismus für Elektrofahrzeuge. Die Asymmetrie zwischen R5, B3 und B5 erklärt sich aus der unterschiedlichen Rolle des Strompreises. Bei Wärmepumpen und Elektrofahrzeugen erhöht er die Betriebskosten, beim PV-Eigenverbrauch dagegen die erzielbaren Einsparungen.
+
+Schleife R6 zeigt, wie sich PV und Wärmepumpen technisch und wirtschaftlich ergänzen. Eine Wärmepumpe erhöht den Stromverbrauch des Gebäudes. Das bietet mehr Möglichkeiten, PV-Strom vor Ort zu verbrauchen, und verbessert die Rentabilität einer neuen PV-Anlage. Umgekehrt kann eine PV-Anlage die wahrgenommenen Kosten des Wärmepumpenstroms senken und die Wärmepumpe gegenüber fossilen Alternativen attraktiver machen. Die Installation der einen Technologie begünstigt somit die der anderen. Es entsteht ein sich selbst verstärkender Prozess der gemeinsamen Verbreitung. Im Diagramm verbindet der Eigenverbrauch die PV auch mit der Elektromobilität. Das Laden zu Hause kann den vor Ort genutzten Anteil der PV-Erzeugung erhöhen und damit den wahrgenommenen Nutzen der Photovoltaik steigern. Umgekehrt kann PV die wirtschaftliche Attraktivität von Elektrofahrzeugen erhöhen, indem sie die wahrgenommenen Ladekosten senkt.
+
+Die Schleifen R7 und R8 verknüpfen die PV-Verbreitung mit der öffentlichen Finanzierung der Förderbeiträge. Bei einem festen Förderbetrag je Einheit steigt der gesamte Mittelbedarf mit der Zahl der Installationen. In Schleife R7 führt der höhere Bedarf an Bundesmitteln zu einem Anstieg des Netzzuschlags des Bundes. Schleife R8 bildet denselben Prozess für die kantonalen Mittel und den kantonalen Netzzuschlag ab. Beide Beiträge fliessen in den gesamten Zuschlag im Strompreis ein. Beide Schleifen wirken verzögert. Bis 2030 bleiben die Zuschläge auf den Referenzwerten (Bund 2.3 Rp/kWh, Kanton 0.2 Rp/kWh). In den Jahren 2031, 2036, 2041 und 2046 werden sie als Quotient aus Ausgaben und zuschlagspflichtiger Nachfrage der jeweils fünf Vorjahre neu berechnet. Bis zur nächsten Berechnung bleiben sie konstant. In Schleife R7 sind zudem nur die Ausgaben für Tessiner Anlagen endogen. Die PV-Ausgaben des Bundes in der übrigen Schweiz sind eine externe Grösse. Sie werden in Abhängigkeit vom Bundesbeitrag des Szenarios interpoliert und reagieren nicht auf die simulierte Entwicklung im Tessin. Schleife R8 berücksichtigt ausschliesslich die Ausgaben und die Nachfrage im Tessin. Von den kantonalen Ausgaben werden die Einnahmen des Kraftwerks Lünen abgezogen. Ab 2026 umfassen sie auch allfällige Beiträge für Batterien. Bei steigenden Preisen lohnt es sich zunehmend, Netzbezüge durch Eigenverbrauch zu vermeiden. Damit steigt der Nutzen der PV, was weitere Installationen begünstigt. Es handelt sich also um verstärkende Rückkopplungen. Die Förderung beschleunigt die Verbreitung direkt, und die Art ihrer Finanzierung kann die Attraktivität indirekt weiter erhöhen. Zugleich verlagert dieser Mechanismus einen wachsenden Kostenanteil auf die Stromkundschaft einschliesslich der Haushalte ohne eigene Anlage. Er ist damit auch für die Verteilungsanalyse relevant.
+
+Schleife R9 verknüpft die energetische Sanierung mit dem Netzbezug und dem Strompreis. Eine zunehmende Zahl hocheffizienter Gebäude senkt den Energiebedarf und bei elektrisch beheizten Gebäuden den Netzbezug. Bei gleichbleibenden Fixkosten kann eine geringere Nachfrage den Strompreis je Einheit erhöhen. Steigen die vermeidbaren Energiekosten, lohnt sich eine Sanierung eher. Das erhöht die Sanierungswahrscheinlichkeit und führt zu weiteren Wechseln in höhere Effizienzklassen. Spezifische Förderbeiträge begünstigen die Sanierung zusätzlich direkt. Der Zusammenhang zwischen Wärmepumpen und Sanierungen ist jedoch nicht eindeutig. Eine verbesserte Gebäudehülle senkt den Wärmebedarf und damit den Verbrauch und die erforderliche Heizleistung. Andererseits können Wärmepumpen mit relativ geringen Betriebskosten den Geldwert der Einsparungen durch eine umfassende Hüllensanierung mindern. Dadurch nimmt deren wirtschaftliche Attraktivität in manchen Fällen ab. Das Modell bildet deshalb Heizung und Sanierung als getrennte, voneinander abhängige Entscheidungen ab und setzt keine vollständig exogene Erneuerungsrate voraus. Förderbeiträge für Wärmepumpen und Sanierungen wirken direkt auf den wahrgenommenen Nutzen und die Investitionswahrscheinlichkeit. Im CLD erscheinen diese Einflussgrössen als politische Stellgrössen ausserhalb der jeweiligen Verbreitungsschleifen.
+
+Das CLD ist eine qualitative Darstellung der Kausalstruktur. Es liefert keine quantitative Aussage über die Stärke der Beziehungen. Parameterwerte, Formeln, Verzögerungen, die Aufschlüsselung nach Archetypen und die vollständigen regulatorischen und infrastrukturellen Einschränkungen sind darin nicht dargestellt. Die Abschnitte zu den einzelnen Modulen beschreiben diese Elemente. Das simulierte Verhalten ergibt sich aus der gemeinsamen quantitativen Umsetzung der Beziehungen und ihrer zeitlichen Entwicklung. Aus der blossen Darstellung einer einzelnen Schleife lässt es sich nicht ableiten.

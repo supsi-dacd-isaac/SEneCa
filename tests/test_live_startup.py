@@ -58,7 +58,7 @@ import threading
 from unittest.mock import Mock, patch
 from starlette.testclient import TestClient
 from streamlit.runtime.pages_manager import PagesManager
-from server import app
+from server import app, site
 from sure_live import get_engine
 started, release, ready = threading.Event(), threading.Event(), threading.Event()
 engine = Mock(backend="julia", process=Mock(pid=1234), last_timing={"compilation_seconds": 5.})
@@ -75,6 +75,15 @@ def serve():
             assert engine.run.call_count == 1
             assert get_engine("identity") is engine
             assert client.get("/_stcore/health").status_code == 200
+            if (site / "index.html").is_file():
+                assert client.get("/docs", follow_redirects=False).headers["location"] == "/docs/"
+                assert client.get("/docs/_quarto.yml").status_code == 404
+                for lang in ["it", "en", "fr", "de"]:
+                    path = "/docs/" + lang + "/"
+                    assert 'lang="' + lang + '"' in client.get(path).text
+                    pdf = client.get(path + "SEneCa_documentation_" + lang.upper() + ".pdf")
+                    assert pdf.headers["content-type"] == "application/pdf"
+                    assert pdf.content.startswith(b"%PDF-")
             ready.set()
     except BaseException as error:
         errors.append(error)

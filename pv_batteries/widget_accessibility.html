@@ -4,6 +4,15 @@
   window.senecaWidgetObserver?.disconnect();
   const messages = /*messages*/;
   function refresh() {
+    // Streamlit exposes the Material ligature name alongside the localized label.
+    for (const icon of document.querySelectorAll(
+      ':is(.st-key-narrative_home, .st-key-narrative_method) ' +
+      ':is(summary, .stLinkButton, .stDownloadButton, .stButton, .stAlert, .stPageLink) ' +
+      '[data-testid="stIconMaterial"]:not([aria-hidden]), ' +
+      '.st-key-narrative_method .stMarkdown li > span[role="img"]:not([aria-hidden])'
+    )) {
+      icon.setAttribute('aria-hidden', 'true');
+    }
     for (const slider of document.querySelectorAll('.stSlider input[aria-labelledby]')) {
       const ids = slider.getAttribute('aria-labelledby').split(/\s+/);
       const group = slider.closest('[role=group]');

@@ -1,0 +1,79 @@
+# Limiti e conclusioni {#sec-limiti-e-conclusioni}
+
+## Assunzioni e limitazioni {#sec-limitations}
+
+Il modello SEneCa è uno strumento di analisi esplorativa di scenari di lungo periodo. I risultati devono essere interpretati come conseguenze delle assunzioni, delle condizioni iniziali e delle relazioni causali rappresentate, e non come valori previsivi associati a un singolo futuro atteso. Le principali limitazioni derivano dal livello di aggregazione adottato, dalla rappresentazione semplificata dei processi decisionali e del sistema elettrico, dalla risoluzione temporale e spaziale e dalla necessità di specificare esogenamente alcune traiettorie future. Tali aspetti sono discussi nel seguito.
+
+**Aggregazione e rappresentazione dell'eterogeneità.**
+
+La rappresentazione mediante archetipi costituisce un compromesso tra dettaglio e trattabilità computazionale. Poiché le proprietà utilizzate nelle decisioni sono valori medi riferiti a gruppi di edifici, il modello non riproduce caratteristiche puntuali quali geometrie individuali, qualità effettiva dell'involucro, disponibilità di spazi tecnici o condizioni finanziarie del singolo proprietario. I risultati sono pertanto appropriati per valutazioni aggregate e territoriali, ma non sostituiscono analisi tecnico-economiche a livello di singolo edificio.
+
+Anche la dimensione spaziale è rappresentata in forma aggregata. Gli otto distretti permettono di differenziare le principali condizioni territoriali all'interno del Cantone, ma non rappresentano esplicitamente Comuni, particelle, edifici o infrastrutture puntuali. Alcune condizioni locali vengono pertanto tradotte in quote di eleggibilità, valori medi o parametri distrettuali.
+
+**Rappresentazione delle decisioni.**
+
+Le decisioni relative all'adozione di tecnologie sono rappresentate mediante modelli probabilistici aggregati. Le funzioni Binary Logit e Multinomial Logit utilizzate per PV, batterie, sistemi di riscaldamento, risanamento e tecnologie di trasporto traducono attributi economici, tecnici e comportamentali in quote di adozione a livello di archetipo o segmento. Esse non simulano esplicitamente singoli nuclei familiari né tutta la varietà delle motivazioni che possono influenzare una decisione reale.
+
+Variabili quali peer effect, valore economico, disponibilità infrastrutturale e caratteristiche dell'edificio devono quindi essere interpretate come proxy aggregate. I coefficienti comportamentali sono calibrati sui dati storici disponibili e vengono mantenuti nella simulazione futura. Questa assunzione implica che le relazioni osservate nel periodo di calibrazione siano considerate sufficientemente trasferibili al futuro; cambiamenti strutturali nelle preferenze, nella percezione delle tecnologie o nei processi decisionali potrebbero invece modificare tali relazioni.
+
+Analogamente, il modello rappresenta in modo semplificato la formazione delle comunità energetiche. Non vengono identificati esplicitamente i singoli edifici che costituiscono una RCP o RCPv, né sono simulati negoziazione tra partecipanti, contratti o configurazioni dettagliate della rete. L'eleggibilità e la diffusione sono rappresentate mediante condizioni aggregate coerenti con il livello di dettaglio del modello.
+
+**Risoluzione temporale.**
+
+Le dinamiche strutturali sono simulate con un time step annuale. Questa risoluzione è adeguata per processi quali sostituzione degli impianti, rinnovo del parco veicoli, risanamento degli edifici e diffusione tecnologica, che si sviluppano su orizzonti pluriennali. Non vengono però rappresentate direttamente dinamiche di breve periodo quali variazioni giornaliere dei prezzi, decisioni di esercizio, risposta della domanda a segnali orari o eventi di rete di breve durata.
+
+Per il bilancio elettrico, il modello introduce un livello temporale infra-annuale attraverso giornate rappresentative mensili e profili orari di domanda e produzione. Questa soluzione permette di rappresentare le principali differenze stagionali e la contemporaneità tra domanda e generazione, mantenendo un costo computazionale limitato. Essa non riproduce tuttavia l'intera sequenza cronologica delle 8'760 ore dell'anno e può quindi semplificare fenomeni dipendenti da sequenze meteorologiche prolungate, eventi estremi o periodi consecutivi di surplus e deficit.
+
+**Sistema elettrico e rete.**
+
+Il modulo elettrico rappresenta il bilancio tra domanda e produzione mediante un dispatch semplificato basato su profili temporali e costi marginali. Non vengono simulati unit commitment, vincoli di rampa, strategie di offerta, mercati del bilanciamento, riserve operative o servizi ancillari. La domanda è considerata inelastica rispetto al prezzo nel breve periodo.
+
+La rete elettrica non è rappresentata mediante una topologia fisica. I DSO sono aggregati in operatori rappresentativi e gli investimenti di rete associati alla diffusione di PV, pompe di calore e veicoli elettrici sono descritti attraverso costi medi di adeguamento. Il modello non permette pertanto di verificare congestioni locali, livelli di tensione, capacità di singole linee o trasformatori, né di identificare la localizzazione ottimale degli investimenti di rete.
+
+Le importazioni sono trattate come una risorsa disponibile per coprire il deficit residuo del Cantone, secondo costi e condizioni definite nello scenario. Non vengono rappresentati esplicitamente eventuali limiti fisici delle interconnessioni o situazioni nelle quali l'elettricità non sia disponibile sul mercato esterno. Gli indicatori di autosufficienza devono quindi essere interpretati come indicatori energetici e non come misure complete della sicurezza di approvvigionamento.
+
+**Settori rappresentati in forma esogena.**
+
+Il livello di endogeneità non è uniforme tra i diversi settori. Residenziale e trasporti contengono processi espliciti di sostituzione e adozione tecnologica, mentre industria, terziario e alcuni altri consumi sono rappresentati mediante traiettorie esogene. Il modello non simula endogenamente trasformazioni della struttura economica, apertura o chiusura di imprese, evoluzione dei processi industriali o cambiamenti della domanda derivanti da variazioni macroeconomiche.
+
+Anche alcune evoluzioni tecnologiche e di sistema vengono imposte attraverso scenari anziché emergere endogenamente. Gli output dipendono pertanto dalle traiettorie future adottate per tali variabili e devono essere valutati considerando congiuntamente le dinamiche endogene del modello e le condizioni esterne definite dallo scenario.
+
+Nel settore dei trasporti il modello rappresenta principalmente la sostituzione tra differenti piattaforme di autovetture. Non vengono modellate endogenamente la scelta modale, la domanda complessiva di mobilità, la congestione stradale o il passaggio tra automobile privata, trasporto pubblico e mobilità attiva. Analogamente, la disponibilità di ricarica pubblica è collegata allo stock di veicoli ricaricabili e non deriva da una decisione autonoma di investimento degli operatori.
+
+**Politiche e meccanismi di finanziamento.**
+
+Gli strumenti di policy sono rappresentati mediante le principali regole economiche e istituzionali rilevanti per le dinamiche analizzate. Tale rappresentazione non include l'intera complessità amministrativa, giuridica o fiscale dei programmi reali. Gli incentivi vengono applicati secondo criteri medi e le regolamentazioni sono tradotte in condizioni di eleggibilità o vincoli sulle alternative disponibili.
+
+I meccanismi di finanziamento permettono di rappresentare feedback tra adozione tecnologica, basi fiscali e disponibilità dei fondi pubblici, ma costituiscono comunque una semplificazione della contabilità reale. In particolare, l'evoluzione dei supplementi, dei fondi FER, dei trasferimenti attraverso il Programma Edifici e dell'eventuale contributo del bilancio cantonale dipende dalle regole implementate e dalle assunzioni adottate per le entrate e le uscite future.
+
+**Dati, calibrazione e incertezza.**
+
+Il modello integra fonti eterogenee per periodo, risoluzione geografica e livello di dettaglio. In alcuni casi è quindi necessario utilizzare procedure di aggregazione, interpolazione, distribuzione territoriale o armonizzazione tra dataset. La qualità degli output dipende dalla qualità dei dati utilizzati per inizializzare e calibrare i differenti moduli.
+
+La calibrazione consente di riprodurre le principali dinamiche storiche, ma non elimina l'incertezza relativa ai parametri, alle strutture causali o alle condizioni future. Un buon accordo con i dati storici non implica che lo stesso livello di accuratezza possa essere assunto per le proiezioni di lungo periodo. In particolare, costi tecnologici, prezzi energetici, politiche, disponibilità infrastrutturale e comportamento degli attori possono evolvere in modi differenti da quelli rappresentati.
+
+Per questo motivo, il confronto tra scenari e l'analisi di sensibilità sono generalmente più informativi del valore assoluto prodotto da una singola simulazione. Le differenze tra scenari devono tuttavia essere interpretate all'interno del perimetro di incertezza e delle assunzioni rappresentate nel modello.
+
+**Implementazione nella web application.**
+
+La web application espone soltanto un sottoinsieme degli input e degli output disponibili nel modello completo. Questa scelta è intenzionale e ha lo scopo di rendere l'esplorazione degli scenari più semplice e coerente con le domande di policy considerate rilevanti. L'assenza di una variabile dall'interfaccia non implica quindi necessariamente che essa sia assente dal modello.
+
+L'applicazione utilizza due modalità operative: scenari pre-calcolati prodotti offline mediante Julia e simulazioni interattive eseguite on-demand mediante lo stesso backend Julia. Vensim resta il modello sorgente e l'unico riferimento della validazione; il modello Julia è generato automaticamente e verificato contro Vensim a ogni nuova versione.
+
+## Conclusioni {#sec-conclusions}
+
+Il modello SEneCa fornisce una rappresentazione integrata della transizione energetica cantonale, collegando l'evoluzione del settore residenziale, dei trasporti, degli altri settori di consumo, della produzione elettrica, delle reti di distribuzione e degli strumenti di politica pubblica. La combinazione tra rappresentazione disaggregata mediante archetipi e feedback aggregati di sistema consente di analizzare non soltanto la diffusione delle singole tecnologie, ma anche le interazioni che emergono tra adozione, domanda energetica, produzione decentralizzata, prezzi, infrastrutture e disponibilità di risorse pubbliche.
+
+Il principale utilizzo del modello è l'analisi comparativa di scenari. Incentivi, regolamentazioni, tassazione, condizioni tecnologiche e altre ipotesi possono essere modificati per osservare le conseguenze di lungo periodo su diffusione tecnologica, consumi, emissioni, costi, produzione elettrica, importazioni, autosufficienza e indicatori distributivi. La struttura System Dynamics permette inoltre di analizzare i meccanismi che generano tali risultati, mettendo in evidenza feedback che potrebbero essere difficili da identificare attraverso analisi settoriali indipendenti.
+
+La web application costituisce lo strato di accesso a questa capacità di analisi. Attraverso un insieme selezionato di input, scenari pre-calcolati e simulazioni interattive, consente a utenti che non interagiscono direttamente con il modello Vensim di esplorare le conseguenze di differenti ipotesi e di confrontare i risultati mediante indicatori e visualizzazioni comuni. L'applicazione deve quindi essere interpretata come un'interfaccia al modello e non come un modello indipendente: la struttura causale, le assunzioni e i limiti descritti nella presente documentazione rimangono validi anche per i risultati visualizzati nella web application.
+
+Il valore dello strumento risiede soprattutto nella possibilità di valutare congiuntamente fenomeni che, nella pianificazione energetica, sono spesso considerati separatamente. Ad esempio, una politica che favorisce la diffusione delle pompe di calore modifica contemporaneamente i consumi fossili, la domanda elettrica, le emissioni e i costi della rete. Analogamente, la crescita del PV modifica produzione, autoconsumo e domanda servita dai DSO, ma influenza anche il prezzo dell'elettricità e il finanziamento degli strumenti di sostegno. L'analisi di queste interdipendenze rappresenta uno dei principali contributi del modello al supporto della pianificazione cantonale.
+
+I risultati non devono tuttavia essere utilizzati come previsioni puntuali del sistema energetico futuro. Essi sono condizionati dalle assunzioni di scenario, dai dati disponibili e dalle semplificazioni necessarie alla rappresentazione del sistema. Il modo più appropriato di utilizzare il modello consiste quindi nel confrontare scenari coerenti, analizzare la direzione e l'entità relativa degli effetti, identificare trade-off e conseguenze inattese e verificare quanto le conclusioni rimangano valide al variare delle principali condizioni di contesto.
+
+La documentazione costituisce inoltre un riferimento per la manutenzione del modello. Alcune componenti richiedono aggiornamenti periodici, in particolare gli stock tecnologici e edilizi, i prezzi energetici, i costi delle tecnologie, le tariffe elettriche, gli strumenti di incentivazione, le regolamentazioni e le traiettorie di produzione e domanda. Ogni modifica sostanziale della struttura o degli input dovrebbe essere accompagnata da una nuova verifica della calibrazione e della coerenza dei bilanci, da nuove simulazioni di riferimento in Vensim e dal confronto con queste dell'implementazione Julia, prima di rigenerare gli archivi pre-calcolati e aggiornare la web application.
+
+Possibili sviluppi futuri riguardano l'estensione della rappresentazione dei settori oggi prevalentemente esogeni, una descrizione più dettagliata della flessibilità e delle reti elettriche, l'inclusione di ulteriori forme di risposta della domanda e accumulo, una caratterizzazione più esplicita dell'incertezza e l'aggiornamento dei processi decisionali quando saranno disponibili nuove serie storiche. Tali estensioni dovranno comunque essere valutate rispetto allo scopo principale dello strumento: mantenere un livello di dettaglio sufficiente per rappresentare le interazioni rilevanti per le politiche cantonali, preservando al contempo trasparenza, interpretabilità e possibilità di esplorare rapidamente un ampio insieme di scenari.
+
+Nel suo perimetro attuale, il modello e la relativa web application costituiscono quindi uno strumento esplorativo per supportare il confronto tra possibili percorsi di transizione energetica del Canton Ticino. Il loro contributo principale non consiste nell'indicare un singolo futuro preferibile o inevitabile, ma nel rendere esplicite le conseguenze delle ipotesi considerate e nel fornire una base quantitativa comune per la discussione tra amministrazioni pubbliche, operatori energetici, ricercatori e altri stakeholder.

@@ -1,0 +1,175 @@
+# Calibrazione {#sec-calibrazione}
+
+## Impostazione generale {#sec-impostazione-generale}
+
+Il modello SEneCa contiene due categorie di parametri. La prima comprende le grandezze tecniche ed economiche osservabili o documentate (costi di investimento, rendimenti, vite utili, superfici, tariffe) assegnate direttamente a partire dalle fonti descritte nel Capitolo [-@sec-dati-input] e non modificate in fase di calibrazione. La seconda comprende i parametri comportamentali delle funzioni di utilità dei moduli di scelta discreta introdotte nel Capitolo [-@sec-descrizione-moduli]. Questi parametri vengono stimati confrontando il comportamento simulato dal modello con le serie storiche osservate.
+
+La calibrazione utilizza le osservazioni annuali dal 2011 al 2025. Per le batterie e i veicoli, per i quali i dati disponibili terminano nel 2024, il periodo è 2011–2024. La calibrazione procede in due fasi. Nella prima, i moduli sono calibrati per settori: fotovoltaico, pompe di calore e sistemi di riscaldamento, accumulatori, risanamento, veicoli, fotovoltaico non residenziale e componente energetica del prezzo. Per ciascun settore la funzione obiettivo è la somma delle log-likelihood dei rispettivi strati e anni. I settori fortemente accoppiati, come fotovoltaico e pompe di calore, sono calibrati insieme già in questa fase. Nella seconda fase, i parametri ottenuti sono usati come punto di partenza di una calibrazione congiunta. La funzione obiettivo è la somma, con lo stesso peso, delle log-verosimiglianze di tutti i settori, così che ogni parametro tenga conto dei feedback tra moduli.
+
+## Dati osservati e criteri di adattamento {#sec-dati-osservati}
+
+La Tabella [-@tbl-calibration-targets] riporta le serie osservate utilizzate come riferimento e il criterio statistico associato a ciascuna. Per tutte le grandezze di adozione annuale il criterio è la massimizzazione della log-likelihood: binomiale per le decisioni binarie, multinomiale per le scelte tra più alternative, binomiale negativa per i conteggi degli impianti non residenziali. Le osservazioni sono conteggi di decisioni discrete, e la likelihood pesa ogni anno in funzione del numero di decisioni osservate anziché della scala della variabile. Solo per la componente energetica del prezzo dell'elettricità, che non è un conteggio, il criterio è la minimizzazione della somma dei quadrati degli scarti relativi.
+
+| Grandezza osservata | Disaggregazione | Periodo | Criterio |
+| -------------------------------- | -------------------------------- | ----------- | ------------------------- |
+| Adozioni annuali di PV residenziale | Tipologia, distretto, efficienza, presenza di pompa di calore | 2011–2025 | Likelihood binomiale |
+| Adozioni annuali di pompe di calore | Tipologia, distretto, efficienza, presenza di PV | 2011–2025 | Likelihood binomiale |
+| Installazioni annuali di sistemi di riscaldamento | Tecnologia $j \in J$ | 2011–2025 | Likelihood multinomiale |
+| Adozioni annuali di accumulo residenziale | Tipologia, distretto | 2011–2024 | Likelihood binomiale |
+| Interventi annuali di risanamento | Efficienza di origine e di destinazione, tipologia | 2011–2025 | Likelihood multinomiale |
+| Immatricolazioni annuali di veicoli | Distretto, tipo di alimentazione | 2011–2024 | Likelihood multinomiale |
+| Nuovi impianti PV non residenziali (conteggi annui) | Classe di potenza | 2011–2025 | Likelihood binomiale negativa |
+| Componente energetica media del prezzo dell'elettricità | Cantonale, annuale | 2011–2025 | Minimi quadrati sul rapporto |
+
+: Serie osservate utilizzate per la calibrazione e criterio di adattamento. {#tbl-calibration-targets}
+
+### Likelihood per le decisioni binarie {#sec-likelihood-binary}
+
+Per il fotovoltaico  e le pompe di calore residenziali, e per l'accumulo la decisione è binaria: in ciascun anno un edificio idoneo adotta oppure non adotta la tecnologia. Indicando con $s$ uno strato di calibrazione (una tipologia edilizia, un distretto, un'efficienza), con $A_{s,t}$ il numero di adozioni osservate nell'anno $t$, con $N_{s,t}$ il numero di edifici esposti alla decisione nello stesso anno e con $p_{s,t}$ la probabilità di adozione prodotta dal Binary Logit, il contributo alla log-likelihood è:
+
+$$
+\ell_{s,t} = A_{s,t}\,\ln p_{s,t}
++ \left(N_{s,t}-A_{s,t}\right)\ln\!\left(1-p_{s,t}\right),
+$$ {#eq-loglik-binomiale}
+
+e la funzione obiettivo dello strato è la somma sugli anni del periodo di calibrazione:
+
+$$
+\mathcal{L}_{s} = \sum_{t} \ell_{s,t}.
+$$ {#eq-loglik-binomiale-somma}
+
+Il secondo termine della ([-@eq-loglik-binomiale]) è essenziale: esso penalizza le configurazioni di parametri che sovrastimano la propensione all'adozione, informazione che andrebbe perduta confrontando soltanto il numero di adottanti. Per il fotovoltaico, $N_{s,t}$ è il numero osservato di edifici dello strato senza impianto. Per gli accumulatori è il numero osservato di nuovi impianti PV senza batteria. Per le pompe di calore la decisione è riferita alle sostituzioni del sistema di riscaldamento: $N_{s,t}$ è il numero osservato di sostituzioni nello strato e $p_{s,t}$ la quota simulata di pompe di calore tra le sostituzioni. Il fotovoltaico è calibrato su più disaggregazioni marginali (tipologia, distretto, efficienza, presenza di pompa di calore), che si sovrappongono: ogni adozione contribuisce a più di uno strato. La funzione obiettivo è quindi una verosimiglianza composita, adatta alla stima dei parametri ma non interpretabile come verosimiglianza di un unico modello statistico. Lo stesso vale per le pompe di calore e per gli accumulatori.
+
+### Likelihood per le decisioni multinomiali {#sec-likelihood-multinomial}
+
+Per il riscaldamento considerato sull'intero insieme tecnologico, per il risanamento e per i veicoli la decisione è multinomiale: l'unità decisionale sceglie una fra più alternative mutuamente esclusive. Indicando con $n_{j,s,t}$ il numero di scelte osservate a favore dell'alternativa $j$ e con $\rho_{j,s,t}$ la corrispondente quota prodotta dal Multinomial Logit, il contributo è
+
+$$
+\ell_{s,t} = \sum_{j \in J} n_{j,s,t}\,\ln \rho_{j,s,t}.
+$$ {#eq-loglik-multinomiale}
+
+Nel caso del risanamento un edificio può transitare soltanto verso classi energetiche uguali o migliori di quella di partenza. Per ogni classe di origine $c$ e tipologia $b$ si definisce quindi una verosimiglianza separata sulle sole destinazioni ammissibili:
+
+$$
+\ell^{\mathrm{RET}}_{c,b,t}
+= \sum_{c' \succeq c} R_{c \rightarrow c',\,b,\,t}\;
+\ln \mathrm{MS}_{c \rightarrow c',\,b,\,t},
+$$ {#eq-loglik-retrofit}
+
+dove $R_{c \rightarrow c',b,t}$ è il numero osservato di edifici che transitano dalla classe $c$ alla classe $c'$ e $\mathrm{MS}$ la quota simulata della medesima transizione. La relazione $c' \succeq c$ include la permanenza nella classe di origine, che rappresenta la mancata esecuzione dell'intervento.
+
+Per i veicoli la formulazione diventa:
+
+$$
+\ell^{\mathrm{V}}_{d,t}
+= \sum_{v} n_{v,d,t}\, \ln\!\rho_{v,d,t}
+$$ {#eq-loglik-veicoli}
+
+### Likelihood binomiale negativa {#sec-likelihood-binomiale-negativa}
+
+Per gli impianti non residenziali non è definita una popolazione di potenziali adottanti, ma sono disponibili i conteggi annui dei nuovi impianti per classe di potenza. La calibrazione massimizza una verosimiglianza binomiale negativa, che tiene conto della sovradispersione dei conteggi:
+
+$$
+\ell^{NR}_{k,t} = \ln\Gamma(y_{k,t}+\kappa_k) - \ln\Gamma(\kappa_k) - \ln\Gamma(y_{k,t}+1) + \kappa_k \ln\frac{\kappa_k}{\kappa_k+\mu_{k,t}} + y_{k,t}\ln\frac{\mu_{k,t}}{\kappa_k+\mu_{k,t}}
+$$ {#eq-c5-6}
+
+dove $y_{k,t}$ è il numero osservato di nuovi impianti della classe $k$ nell'anno $t$, $\mu_{k,t}$ quello simulato e $\kappa_k$ il parametro di dispersione della classe.
+
+### Criterio dei minimi quadrati {#sec-minimi-quadrati}
+
+Il costo medio dell'elettricità importata non è direttamente osservabile alla risoluzione richiesta dal modello e viene quindi trattato come parametro libero. Esso è introdotto come scostamento $\Delta^{\mathrm{imp}}$ rispetto alla serie storica dei prezzi di importazione. La funzione obiettivo è definita sul *rapporto* fra la componente energetica simulata e quella osservata, anziché sulla loro differenza assoluta:
+
+$$
+\mathcal{S}^{\mathrm{E}}
+= \sum_{t}
+\left(\frac{\bar{p}^{\,\mathrm{E}}_{t}}
+{\bar{p}^{\,\mathrm{E,mkt}}_{t}} - 1\right)^{2},
+$$ {#eq-ls-energy}
+
+dove $\bar{p}^{\,\mathrm{E}}_{t}$ è il costo medio ponderato risultante dal dispatch, calcolato come rapporto fra costo totale dell'elettricità e domanda totale dei distretti, e $\bar{p}^{\,\mathrm{E,mkt}}_{t}$ il corrispondente valore di mercato osservato. La normalizzazione rende il criterio indipendente dal livello assoluto del prezzo e quindi confrontabile fra anni caratterizzati da condizioni di mercato molto diverse, come il 2023 e il 2024. Nella calibrazione congiunta il termine entra nella stessa funzione obiettivo delle log-verosimiglianze con segno negativo.
+
+## Aspetti numerici {#sec-aspetti-numerici}
+
+L'ottimizzazione è eseguita con l'algoritmo di Powell implementato in Vensim DSS, che non richiede il calcolo delle derivate della funzione obiettivo – non disponibili in forma analitica per un modello di simulazione. Per ciascun parametro sono definiti limiti inferiore e superiore che ne vincolano la ricerca entro un intervallo plausibile e, per i coefficienti economici, coerente con il segno atteso: ad esempio, i pesi delle variabili di costo (costo annualizzato dei sistemi di riscaldamento e dei veicoli) sono vincolati a valori non positivi, mentre il peso del rendimento dell'investimento fotovoltaico è vincolato a valori non negativi, cosicché una minore convenienza riduca sempre la probabilità di scelta. La funzione obiettivo complessiva della calibrazione congiunta è:
+
+$$
+\mathcal{L} = \mathcal{L}^{PV} + \mathcal{L}^{HP} + \mathcal{L}^{HS} + \mathcal{L}^{BAT} + \mathcal{L}^{RET} + \mathcal{L}^{V} + \mathcal{L}^{NR} - S^{E},
+$$ {#eq-c5-8}
+
+dove ciascun termine è la somma sugli anni del periodo di calibrazione del rispettivo settore.
+
+|  | $r^2$ PV | $r^2$ HP |
+| ------------------------------------------------------------- | ------------------- | ------------------- |
+| *(a) Per tipologia edilizia* |  |  |
+| SFH | 0.947 | 0.652 |
+| DFH | 0.931 | 0.742 |
+| MFH | 0.936 | 0.780 |
+| *(b) Per classe di efficienza energetica* |  |  |
+| Very low | 0.962 | 0.776 |
+| Low | 0.958 | 0.648 |
+| Moderate | 0.922 | 0.710 |
+| High | 0.899 | 0.664 |
+| Very high | 0.878 | 0.550 |
+| *(c) Per distretto* |  |  |
+| Bellinzona | 0.948 | 0.654 |
+| Blenio | 0.851 | 0.698 |
+| Leventina | 0.892 | 0.732 |
+| Locarno | 0.964 | 0.708 |
+| Lugano | 0.936 | 0.665 |
+| Mendrisio | 0.914 | 0.731 |
+| Riviera | 0.884 | 0.719 |
+| Vallemaggia | 0.865 | 0.749 |
+
+: Coefficiente di determinazione $r^2$ sui flussi annuali di adozione di fotovoltaico e pompe di calore. {#tbl-calib-r2-pv-hp}
+
+|  | $r^2$ accumulatori |
+| ---------------------------------------------------- | ------------------------------------------------ |
+| *(a) Per tipologia edilizia* |  |
+| SFH/DFH | 0.946 |
+| MFH | 0.897 |
+| *(b) Per distretto* |  |
+| Bellinzona | 0.949 |
+| Blenio | 0.935 |
+| Leventina | 0.945 |
+| Locarno | 0.944 |
+| Lugano | 0.945 |
+| Mendrisio | 0.942 |
+| Riviera | 0.940 |
+| Vallemaggia | 0.930 |
+|  | $r^2$ PV non residenziale |
+| *Per classe di potenza* |  |
+| $30-100 \, kW$ | 0.685 |
+| $>\,100 \, kW$ | 0.465 |
+| $r^2$ Prezzo energia | 0.349 |
+
+: Coefficiente di determinazione $r^2$ sui flussi annuali di adozione degli accumulatori residenziali, PV non residenziale e componente energetica nel prezzo dell'elettricità. {#tbl-calib-r2-battery}
+
+| (a) Riscaldamento | $r^2$ | (b) Motorizzazione | $r^2$ |
+| --------------------------------- | ---------------- | ----------------------------------- | ---------------- |
+| Olio | 0.705 | BEV | 0.969 |
+| Gas | 0.106 | Diesel HEV | 0.952 |
+| Elettrico diretto | 0.255 | Benzina HEV | 0.958 |
+| Legna | 0.189 | Diesel | 0.512 |
+| ST | 0.828 | Benzina | 0.496 |
+| Pompa di calore | 0.741 | Diesel PHEV | 0.632 |
+| Pellet | 0.106 | Benzina PHEV | 0.854 |
+| Teleriscaldamento | 0.690 |  |  |
+
+: Coefficiente di determinazione $r^2$ sui flussi annuali di adozione per tecnologia di riscaldamento e per motorizzazione. {#tbl-calib-r2-hs-vehicles}
+
+| Classe iniziale / tipo | Remain $r^2$ | Upgrade $r^2$ |
+| ------------------------------------------- | ---------------------------- | ----------------------------- |
+| Very low / SFH-DFH | 0.958 | 0.433 |
+| Low / SFH-DFH | 0.020 | 0.022 |
+| Moderate / SFH-DFH | 0.978 | 0.909 |
+| High / SFH-DFH | 0.984 | 0.357 |
+| Very low / MFH | 0.453 | 0.192 |
+| Low / MFH | 0.670 | 0.170 |
+| Moderate / MFH | 0.941 | 0.827 |
+| High / MFH | 0.966 | 0.362 |
+
+: Coefficiente di determinazione $r^2$ sui flussi annuali di risanamento per classe di partenza e tipologia. *Remain* indica la quota che resta nella classe di partenza, mentre *Upgrade* aggrega tutte le transizioni verso classi superiori. {#tbl-calib-r2-retrofit}
+
+Le tabelle di $r^2$ misurano l'adattamento aggregato, mentre la Figura [-@fig-calib-obs-sim] confronta flussi annuali osservati e simulati su quattro aggregati di calibrazione, 2011–2024.
+
+![Flussi annuali di adozione: osservato e simulato. (a) Fotovoltaico residenziale. (b) Veicoli elettrici. (c) Pompe di calore. (d) Batterie residenziali. I valori sono i totali cantonali, non disaggregati per tipologia edilizia.](figures/calib-obs-sim.png){#fig-calib-obs-sim width="100%"}

@@ -1,0 +1,466 @@
+# Nomenclature {.unnumbered}
+
+## Abréviations {.unnumbered}
+
+| Terme | Description |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| AET | Azienda Elettrica Ticinese |
+| BEV | Véhicule électrique à batterie (Battery Electric Vehicle) |
+| CAPEX | Dépenses d’investissement (Capital Expenditure) |
+| CLD | Diagramme de boucles causales (Causal Loop Diagram) |
+| COP | Coefficient de performance |
+| CRF | Facteur de récupération du capital (Capital Recovery Factor) |
+| DFH | Maison à deux logements |
+| DH | Chauffage à distance |
+| DHW | Eau chaude sanitaire |
+| DSO | Gestionnaire de réseau de distribution (GRD) |
+| DSS | Système d’aide à la décision (Decision Support System) |
+| EH | Chauffage électrique direct |
+| ElCom | Commission fédérale de l’électricité |
+| EV | Véhicule électrique (VE) |
+| FER | Fonds pour les énergies renouvelables |
+| FiT | Tarif de rachat de l’électricité injectée (Feed-in Tariff) |
+| GMD | Différence moyenne de Gini (Gini Mean Difference) |
+| HEV | Véhicule électrique hybride (Hybrid Electric Vehicle) |
+| HP | Pompe à chaleur (PAC) |
+| HS | Solution de chauffage |
+| HT | Technologie de chauffage |
+| ICE | Véhicule à moteur à combustion interne |
+| IND | Industrie |
+| ISAAC | Istituto sostenibilità applicata all'ambiente costruito |
+| IVA | Taxe sur la valeur ajoutée (TVA) |
+| KPI | Indicateur clé de performance (Key Performance Indicator) |
+| LPAc | Loi fédérale sur la protection des eaux (LEaux) |
+| MFH | Immeuble collectif |
+| MoPEC | Modèle de prescriptions énergétiques des cantons |
+| NR | Non résidentiel |
+| O&M | Exploitation et maintenance |
+| PECC | Plan énergétique et climatique cantonal |
+| PHEV | Véhicule hybride rechargeable (Plug-in Hybrid Electric Vehicle) |
+| PHS | Stockage hydroélectrique par pompage-turbinage |
+| PV | Photovoltaïque |
+| RCP | Regroupement dans le cadre de la consommation propre |
+| RCPv | Regroupement virtuel dans le cadre de la consommation propre |
+| REA | Registre fédéral des bâtiments et des logements (RegBL) |
+| RIC | Rétribution à prix coûtant (RPC) |
+| RoCH | Reste de la Suisse |
+| RoR | Hydroélectricité au fil de l’eau |
+| Rp | Centime de franc (Rappen) |
+| RUEn | Règlement sur l’utilisation de l’énergie |
+| RUP | Rétribution unique pour les installations photovoltaïques (RU) |
+| SD | Dynamique des systèmes (System Dynamics) |
+| SFH | Maison individuelle |
+| SH | Chauffage des locaux |
+| SSI | Indice d’autosuffisance |
+| ST | Solaire thermique |
+| SUPSI | Scuola universitaria professionale della Svizzera italiana |
+| SURE | Sustainable and Resilient Energy for Switzerland |
+| SWEET | SWiss Energy research for the Energy Transition |
+| TER | Secteur tertiaire |
+| TI | Canton du Tessin |
+| TSO | Gestionnaire de réseau de transport (GRT) |
+| WP | Lot de travaux (Work Package) |
+
+## Indices {.unnumbered}
+
+| Terme | Description |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $a$ | Attribut de la fonction d’utilité |
+| $b$ | Type de bâtiment |
+| $b(i)$ | Type de bâtiment de l’archétype $i$ |
+| $c$ | Élément de l’enveloppe ou classe |
+| $d$ | District ou GRD représentatif |
+| $d(i)$ | District de l’archétype $i$ |
+| $f$ | Combustible |
+| $h$ | Heure |
+| $i$ | Archétype |
+| $j$ | Option ou classe d’arrivée |
+| $k$ | Technologie ou classe initiale |
+| $k(i)$ | Solution de chauffage initiale de l’archétype $i$ |
+| $m$ | Mois |
+| $o$ | Catégorie de consommation |
+| $p$ | Période de construction |
+| $pv$ | Présence de PV |
+| $r$ | Rang dans l’ordre de mérite |
+| $s$ | Secteur ou strate de calibrage |
+| $t$ | Année |
+| $t_0$ | Année initiale |
+| $T$ | Année de recalcul du supplément cantonal |
+| $u$ | Usage final |
+| $v$ | Agent énergétique |
+| $x$ | Technologie associée à l’adaptation du réseau |
+
+## Symboles – secteur résidentiel {.unnumbered}
+
+| Terme | Description |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $N_{arch}$ | Combinaisons théoriques d’archétypes |
+| $N^{amm}_{arch}$ | Combinaisons admissibles d’archétypes |
+| $B_{i,t}$ | Bâtiments de l’archétype $i$ |
+| $B_{b,d,pv,p,c}$ | Bâtiments par groupe lors du prétraitement |
+| $q_{b,p}$ | Besoins spécifiques par type et par période |
+| $q^{ref}_{c}$ | Besoins spécifiques de référence de la classe |
+| $BC_{i,t}$ | Bâtiments dont le système est en fin de vie |
+| $J$ | Options de chauffage |
+| $J^{feas}_{i,t}$ | Options réalisables |
+| $R_{j,i,t}$ | Admissibilité réglementaire |
+| $I^{HS}_{j,i,t}$ | Nouvelles installations de chauffage |
+| $x_{a,j,i,t}$ | Attribut de l’option |
+| $Eco_{j,i,t}$ | Intérêt économique |
+| $C^{I}_{j,i,t}$ | Coût d’investissement |
+| $C^{V}_{j,i,t}$ | Coûts variables actualisés |
+| $G^{I}_{j,i,t}$ | Subvention à l’investissement |
+| $C_{k,t}$ | Coût spécifique de la technologie |
+| $Cap_{j,i,k}$ | Puissance installée |
+| $D_{j,i,k}$ | Besoins retenus pour le dimensionnement |
+| $H_k$ | Heures équivalentes |
+| $G^{S}_{k,t}$ | Subvention spécifique |
+| $G^{A}_{k,t}$ | Subvention fixe |
+| $CC_{k,t}$ | Coût de l’agent énergétique |
+| $OM_k$ | Coût d’exploitation et de maintenance de la technologie |
+| $L_k$ | Durée de vie de la technologie |
+| $r$ | Taux d’actualisation |
+| $B^{TOT}_{i,t}$ | Nombre total de bâtiments |
+| $B^{PV}_{i,t}$ | Bâtiments avec PV |
+| $B^{elig}_{i,t}$ | Bâtiments pouvant accueillir du PV |
+| $P^{PV}_{i}$ | Puissance PV installable |
+| $P^{RCPv}_{i}$ | Puissance des installations des RCPv |
+| $G^{PV}_{i,t}$ | Production PV |
+| $y^{PV}_{i}$ | Rendement spécifique du PV |
+| $I^{PV}_{i,t}$ | Nouvelles installations PV |
+| $Eco^{PV}_{i,t}$ | Intérêt économique du PV |
+| $PE^{PV}_{d,t}$ | Influence des pairs sur l’adoption du PV |
+| $s^{Sec}_{i}$ | Part des résidences secondaires |
+| $C_t$ | Inquiétude concernant l’approvisionnement |
+| $HP_{i,t}$ | Présence d’une pompe à chaleur |
+| $Val_i$ | Valeur du bien immobilier |
+| $S^{PV}_{i,t}$ | Bénéfices actualisés du PV |
+| $S^{m,o}_{i,t}$ | Bénéfices par modèle $m$ et occupation $o$ |
+| $C^{PV}_{i,t}$ | Coût net du PV |
+| $C^{I,PV}_{i,t}$ | Coût brut du PV |
+| $R^{PV}_{i,t}$ | Subvention PV |
+| $c^{PV}_{t}$ | Coût spécifique du PV en fonction de la taille de l’installation |
+| $OM_i$ | Coût annuel d’exploitation et de maintenance du PV |
+| $L^{PV}$ | Durée de vie du PV |
+| $p^{RIC}_t$ | Probabilité d’admission à la RPC fédérale |
+| $D_i$ | Demande annuelle d’électricité |
+| $SC_i$ | Part autoconsommée sans stockage |
+| $p_{i,t}$ | Prix de détail de l’électricité |
+| $cp_{t}$ | Prix attendu de l’électricité injectée |
+| $AF$ | Facteur d’actualisation |
+| $n$ | Bâtiments sans PV participant à un RCPv |
+| $u_{d,b}$ | Part des bâtiments pouvant participer à un RCPv |
+| $B^{RCPv,elig}_{i,t}$ | Bâtiments pouvant participer à un RCPv |
+| $I^{BAT}_{i,t}$ | Nouvelles batteries |
+| $Eco^{BAT}_{i,t}$ | Intérêt économique de la batterie |
+| $PE^{BAT}_{t}$ | Part des installations PV avec batterie |
+| $S^{BAT}_{i,t}$ | Bénéfices actualisés de la batterie |
+| $C^{BAT}_{i,t}$ | Coût net de la batterie |
+| $C^{I,BAT}_{i,t}$ | Coût brut de la batterie |
+| $E^{ch}_{i,t}$ | Énergie de charge de la batterie |
+| $E^{dir}_{i}$ | Électricité PV utilisée directement |
+| $SC^{BAT}_i$ | Part autoconsommée avec stockage |
+| $\Delta SC^{BAT}_{i,t}$ | Augmentation de l’autoconsommation |
+| $AF^{BAT}$ | Facteur d’actualisation de la batterie |
+| $L^{BAT}$ | Durée de vie de la batterie |
+| $E^{BAT}_i$ | Capacité énergétique de la batterie |
+| $c^{E,BAT}_t$ | Coût spécifique par unité de capacité |
+| $G^{BAT}_{i,t}$ | Subvention pour la batterie |
+| $B^{BAT}_{i,t}$ | Bâtiments avec batterie |
+| $\mathcal{E}$ | Classes énergétiques |
+| $J(k)$ | Classes d’arrivée admissibles |
+| $L_c$ | Durée de vie de l’élément |
+| $B_{k,i,t}$ | Bâtiments de l’archétype $i$ dans la classe $k$ |
+| $BC^{c}_{k,i,t}$ | Bâtiments faisant l’objet d’une décision sur l’élément $c$ |
+| $q^{ref}_{j}$ | Besoins spécifiques de référence |
+| $U_j$ | Coefficient de transmission thermique de référence |
+| $s_j$ | Épaisseur équivalente d’isolation |
+| $c^0_c$ | Coût de base de l’élément |
+| $c^s_c$ | Coût de l’isolation |
+| $c^R_{c,j}$ | Coût spécifique de rénovation |
+| $A_{c,i}$ | Surface de l’élément |
+| $C^{I,R}_{c,j,i}$ | Coût brut de la rénovation |
+| $C^{N,R}_{c,j,i,t}$ | Coût net de la rénovation |
+| $Q^{SH}_{j,i,t}$ | Besoins de chauffage |
+| $A^{heat}_i$ | Surface chauffée |
+| $c^{SH}_{i,t}$ | Coût unitaire du chauffage |
+| $C^{E,R}_{c,j,i,t}$ | Coûts énergétiques actualisés |
+| $C^{TOT,R}_{c,k,j,i,t}$ | Coût total actualisé |
+| $R^c_{k,j,i,t}$ | Bâtiments passant de la classe $k$ à la classe $j$ |
+| $R^c_{j,i,t}$ | Bâtiments atteignant la classe $j$ |
+| $q^{SH}_{i,t}$ | Besoins spécifiques de l’archétype |
+| $q^{SH}_t$ | Besoins spécifiques moyens |
+
+## Symboles – transports, industrie et tertiaire {.unnumbered}
+
+| Terme | Description |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $\mathcal{V}$ | Plateformes de véhicules |
+| $V_{d,j,t}$ | Parc de véhicules |
+| $N_{d,j,t}$ | Nouvelles immatriculations |
+| $R_{d,j,t}$ | Véhicules retirés de la circulation |
+| $L^V_j$ | Durée de vie du véhicule |
+| $N^{TOT}_{d,t}$ | Total des nouvelles immatriculations |
+| $\Delta V^{TOT}_{d,t}$ | Variation du parc de véhicules |
+| $Eco^V_{d,j,t}$ | Utilité économique du véhicule |
+| $Mod^V_{j,t}$ | Disponibilité des modèles |
+| $PE^V_{d,j,t}$ | Influence des pairs sur le choix du véhicule |
+| $Green^V_{j,t}$ | Utilité environnementale |
+| $C^{V,ann}_{d,j,t}$ | Coût annualisé du véhicule |
+| $C^{I,V}_{j,t}$ | Prix d’achat |
+| $G^{V}_{j,t}$ | Subvention pour le véhicule |
+| $C^{OM,V}_{j,t}$ | Coût d’exploitation et de maintenance du véhicule |
+| $C^{E,V}_{d,j,t}$ | Coût énergétique du véhicule |
+| $T^{V}_{j,t}$ | Taxes sur le véhicule |
+| $CRF_j$ | Facteur de récupération du capital |
+| $KM_{d,j,t}$ | Kilométrage annuel |
+| $e_j^{el}$ | Consommation spécifique d’électricité |
+| $e_j^{benz}$ | Consommation spécifique d’essence |
+| $e_j^{diesel}$ | Consommation spécifique de diesel |
+| $p^{el,V}_{d,t}$ | Prix de l’électricité pour la recharge |
+| $s^{pub}$ | Part de la recharge publique |
+| $s^{PV,V}_{d,t}$ | Part des acheteurs de VE équipés de PV |
+| $c_t$ | Part de la recharge à domicile couverte par le PV |
+| $b^{PV}_{d,t}$ | Part des bâtiments avec PV |
+| $w_{d,t}$ | Part des logements avec PV |
+| $f_{d,t}$ | Facteur de possession d’un VE chez les propriétaires de PV |
+| $R$ | Rapport des probabilités de posséder un VE |
+| $p^{benz}_t$ | Prix de l’essence |
+| $p^{diesel}_t$ | Prix du diesel |
+| $E^V_{d,j,t}$ | Émissions liées à l’utilisation du véhicule |
+| $EF^{el}_t$ | Facteur d’émission de l’électricité |
+| $EF^{benz}$ | Facteur d’émission de l’essence |
+| $EF^{diesel}$ | Facteur d’émission du diesel |
+| $D^{EV}_{d,t}$ | Demande d’électricité des véhicules |
+| $D^{benz,V}_{d,t}$ | Demande d’essence |
+| $D^{diesel,V}_{d,t}$ | Demande de diesel |
+| $E^v_{s,TI,t_0}$ | Consommation cantonale initiale |
+| $E^v_{s,d,t_0}$ | Consommation initiale du district |
+| $E^{el}_{s,d,t_0}$ | Demande initiale d’électricité |
+| $E^{th}_{s,d,t_0}$ | Demande initiale de chaleur |
+| $Emp_{s,d}$ | Emplois |
+| $w^{emp}_{s,d}$ | Pondération selon le nombre d’emplois |
+| $A^{heat}_{s,d}$ | Surface chauffée |
+| $w^{area}_{s,d}$ | Pondération selon la surface |
+| $E^v_{s,d,u,t}$ | Consommation d’énergie par usage final |
+| $Pop_{d,t}$ | Population |
+| $w^{pop}_{d,t}$ | Pondération selon la population |
+| $E^{other}_{o,d,t}$ | Autres consommations |
+| $E^{ann}_{s,d,u,t}$ | Demande annuelle par usage final |
+| $D_{s,d,u,m,h,t}$ | Demande horaire par secteur |
+
+## Symboles – système électrique et réseau {.unnumbered}
+
+| Terme | Description |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $E^{PHS,pump}_t$ | Énergie de pompage |
+| $E^{PHS,out}_t$ | Énergie produite par les installations de pompage-turbinage |
+| $u_p$ | Activation de la mesure $p$ du PECC |
+| $P^{base}_{k,t}$ | Production hydroélectrique de référence |
+| $\Delta P^{p}_{k,t}$ | Variation due à la mesure $p$ |
+| $P_{k,t}$ | Production hydroélectrique simulée |
+| $Eco^{NR}_{c,t}$ | Intérêt économique du PV non résidentiel |
+| $B^{NR}_t$ | Puissance PV non résidentielle au-delà de 30 kW |
+| $P^{pot}_c$ | Potentiel PV de la classe |
+| $P^{NR}_{c,t}$ | Puissance PV non résidentielle installée |
+| $P^{pend}_{c,t}$ | Puissance en attente d’installation |
+| $\bar{P}_{c,t}$ | Taille moyenne des nouvelles installations |
+| $O^{NR}_{c,t}$ | Commandes annuelles d’installations |
+| $\Delta P^{NR}_{c,t}$ | Nouvelle puissance PV non résidentielle |
+| $G^{NR}_{c,t}$ | Production PV non résidentielle |
+| $y^{PV}_t$ | Production spécifique moyenne |
+| $w^{day}$ | Nombre de jours représentés par une journée type |
+| $D_{u,m,h,t}$ | Demande horaire par usage final |
+| $D^{ann}_{u,t}$ | Demande annuelle d’électricité |
+| $D^{gross}_{u,m,h,t}$ | Demande horaire brute d’électricité |
+| $D^{gross}_{d,t}$ | Consommation brute d’électricité du district |
+| $D^{grid}_{d,t}$ | Demande d’électricité du district sur le réseau |
+| $D^{grid}_{m,h,t}$ | Demande horaire d’électricité sur le réseau |
+| $SC^{PV}_{d,t}$ | Autoconsommation PV du district |
+| $SC^{PV}_{t}$ | Autoconsommation PV annuelle |
+| $G_{k,m,h,t}$ | Production horaire |
+| $G^{ann}_{k,t}$ | Production annuelle |
+| $G^{avail}_{k,m,h,t}$ | Production disponible |
+| $G^{PV,gross}_t$ | Production PV brute |
+| $G^{PV,grid}_t$ | Production PV disponible pour le dispatching |
+| $E^{BAT,loss}_t$ | Pertes des batteries |
+| $G^{disp}_{k,m,h,t}$ | Production mobilisée par le dispatching |
+| $G^{imp}_{m,h,t}$ | Importations |
+| $G^{exp}_{k,m,h,t}$ | Exportations |
+| $D^{pump}_{m,h,t}$ | Demande de pompage |
+| $D^{srv}_{m,h,t}$ | Demande satisfaite, pompage compris |
+| $c^{marg}_{k,t}$ | Coût marginal |
+| $p^{el}_{m,h,t}$ | Prix horaire de l’énergie |
+| $ep_t$ | Composante énergie du prix |
+| $X_{m,h,t}$, $X^{ann}_t$ | Grandeur horaire générique et valeur annuelle |
+| $E^{imp}_t$, $E^{imp}_{m,t}$ | Importations annuelles et mensuelles |
+| $E^{demand}_t$, $E^{demand}_{m,t}$ | Demande annuelle et mensuelle d’électricité |
+| $SSI_t$ | Autosuffisance annuelle |
+| $SSI_{m,t}$ | Autosuffisance mensuelle |
+| $D^{DSO}_{d,t}$ | Énergie fournie par le GRD |
+| $D^{grid}_{i,t}$ | Demande d’électricité de l’archétype ou du secteur sur le réseau |
+| $D^{gross}_{i,t}$ | Consommation brute d’électricité de l’archétype ou du secteur |
+| $SC^{PV}_{i,t}$ | Autoconsommation directe de PV |
+| $SC^{BAT}_{i,t}$ | Autoconsommation à partir de la batterie |
+| $SC^{comm}_{i,t}$ | Demande couverte par le partage local |
+| $C^{DSO,base}_{d,t_0}$ | Coût initial implicite du réseau |
+| $C^{DSO}_{d,t}$ | Coûts du GRD |
+| $C^{base}_{d,t}$ | Coûts de base du réseau |
+| $C^{GU}_{d,t}$ | Coûts d’adaptation du réseau |
+| $C^{GU,x}_{d,t}$ | Coûts du réseau par technologie |
+| $c^{GU,x}_{d}$ | Coût unitaire d’adaptation |
+| $\Delta Z^x_{d,t}$ | Augmentation de la grandeur déterminante pour la technologie |
+| $p_{d,t}$ | Prix de détail de l’électricité |
+| $p^{TSO}_{t}$ | Composante GRT |
+| $p^{DSO}_{d,t}$ | Composante GRD |
+| $t^c_d$ | Taxe cantonale |
+| $g^{TSO}$ | Taux de variation de la composante GRT |
+| $cp_{d,t}$ | Rétribution de l’énergie injectée |
+| $cp^{market}_{i,t}$ | Rétribution ordinaire de l’injection |
+| $cp^{TOT}_{i,t}$ | Rétribution totale de l’injection |
+
+## Symboles – politiques, équité et calibrage {.unnumbered}
+
+| Terme | Description |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $R^{PV,TOT}_{i,t}$ | Subvention PV totale |
+| $R^{PV,F}_{i,t}$ | Subvention PV fédérale |
+| $R^{PV,C}_{i,t}$ | Subvention PV cantonale |
+| $r^{PV,F}_t$ | Part subventionnée par la Confédération |
+| $r^{PV,C}_t$ | Part subventionnée par le canton |
+| $R^{A,PV,F}_t$ | Contribution fédérale fixe |
+| $R^{S,PV,F}_t$ | Contribution fédérale spécifique |
+| $C^{PV,F}_t$ | Dépenses fédérales pour le PV au Tessin |
+| $s^{NR<30}$ | Part du non-résidentiel en dessous de 30 kW |
+| $N^{NR}_t$ | Nouvelles installations PV non résidentielles |
+| $R^{NR}_t$ | Rétribution unique par installation non résidentielle |
+| $C^{RUP,RoCH}_t$ | Dépenses de rétribution unique dans le reste de la Suisse |
+| $C^{F,TOT}_t$ | Total des dépenses fédérales |
+| $C^{legacy}_t$ | Versements au titre des anciens dispositifs |
+| $C^{PV,C}_t$ | Dépenses cantonales pour le PV |
+| $f^C_t$ | Bonus cantonal sur le tarif de rachat |
+| $C^{FiT,C}_t$ | Coût du tarif de rachat cantonal |
+| $E^{PV,inj}_{i,t}$ | Électricité PV injectée dans le réseau |
+| $R^{BAT,C}_{i,t}$ | Subvention cantonale pour les batteries |
+| $r^{BAT,C}_t$ | Part subventionnée pour les batteries |
+| $C^{BAT,C}_t$ | Dépenses cantonales pour les batteries |
+| $C^{RIC\text{-}TI}_t$ | Versements au titre de la RPC cantonale |
+| $C^{FER,policy}_t$ | Dépenses du fonds FER |
+| $\ell^F_t$ | Supplément fédéral |
+| $\ell^C_t$ | Supplément cantonal |
+| $L^F_{i,t}$ | Supplément fédéral payé |
+| $L^C_{i,t}$ | Supplément cantonal payé |
+| $L^{TOT}_{i,t}$ | Total des suppléments payés |
+| $D^{levy}_{i,t}$ | Demande soumise aux suppléments |
+| $Y^{F,sup}_t$ | Recettes du supplément fédéral |
+| $Y^{C,sup}_t$ | Recettes du supplément cantonal |
+| $D^{F,sup}_t$ | Assiette fédérale |
+| $D^{TI,sup}_t$ | Assiette cantonale |
+| $Y^{L\ddot{u}nen}_t$ | Recettes de Lünen |
+| $\mathcal{F}$ | Combustibles soumis à la taxe sur le CO$_2$ |
+| $T^{CO_2}_{i,t}$ | Taxe sur le CO$_2$ payée |
+| $Q_{f,i,t}$ | Consommation de combustible |
+| $EF_f$ | Facteur d’émission |
+| $Y^{CO_2,CH}_t$ | Recettes nationales de la taxe sur le CO$_2$ |
+| $E^{CO_2,tax,CH}_t$ | Émissions soumises à la taxe sur le CO$_2$ |
+| $F^{PE,TI}_t$ | Transfert du Programme Bâtiments |
+| $s^{TI}_t$ | Clé de répartition pour le Tessin |
+| $C^{BUI,req}_t$ | Besoins en subventions pour les bâtiments |
+| $C^{BUI,paid}_t$ | Subventions versées pour les bâtiments |
+| $C^{HT}_t$ | Dépenses de subventionnement du chauffage |
+| $C^{RET}_t$ | Dépenses de subventionnement de la rénovation |
+| $C^{PE}_t$ | Dépenses couvertes par le Programme Bâtiments |
+| $C^{TI,additional}_t$ | Dépenses cantonales supplémentaires |
+| $C^{TI,additional,cum}_T$ | Dépenses cantonales supplémentaires cumulées |
+| $G^{HT}_{j,i,t}$ | Subvention pour le chauffage |
+| $G^{A,HT}_{j,t}$ | Part fixe de la subvention pour le chauffage |
+| $G^{S,HT}_{j,t}$ | Part de la subvention pour le chauffage liée à la puissance |
+| $G^{RET}_{c,j,i,t}$ | Subvention à la rénovation |
+| $g^{RET}_{c,j,t}$ | Contribution spécifique à la rénovation |
+| $I^{PV,new}_{i,t}$ | Installations PV obligatoires |
+| $B^{new}_{i,t}$ | Nouveaux bâtiments |
+| $s^{REN}_j$ | Part d’énergie renouvelable |
+| $s^{REN,min}_t$ | Part minimale d’énergie renouvelable |
+| $M^{REN}_{j,t}$, $M^{fossil}_{j,t}$ | Contraintes sur la part renouvelable et les énergies fossiles |
+| $M^{EH}_{j,t}$, $M^{other}_{j,t}$ | Contraintes sur le chauffage électrique direct et les autres solutions |
+| $M_{j,t}$ | Conformité réglementaire |
+| $D$ | Différence absolue moyenne pondérée (GMD) |
+| $D_{cost}$ | Inégalité des coûts |
+| $D_{levy}$ | Inégalité des suppléments |
+| $D_{tax}$ | Inégalité de la taxe sur le CO$_2$ |
+| $x_i$ | Valeur de l’indicateur |
+| $w_i$ | Poids de l’archétype |
+| $w^{cost}_i$ | Poids de l’archétype pour les coûts |
+| $W$ | Somme des poids |
+| $C_i$ | Coût annuel |
+| $L_i$ | Solde entre suppléments et subventions |
+| $T_i$ | Solde entre taxe sur le CO$_2$ et subventions |
+| $e$ | Indice d’équité normalisé |
+| $v^{max}$, $v^{min}$ | Valeurs extrêmes de la GMD dans les archives |
+| $A_{s,t}$ | Adoptions observées |
+| $N_{s,t}$ | Unités confrontées au choix |
+| $p_{s,t}$ | Probabilité simulée |
+| $\ell_{s,t}$ | Contribution à la log-vraisemblance |
+| $L_s$ | Log-vraisemblance de la strate |
+| $n_{j,s,t}$ | Choix observés |
+| $R_{c\rightarrow c',b,t}$ | Transitions de classe observées |
+| $MS_{c\rightarrow c',b,t}$ | Part simulée des transitions |
+| $y_{k,t}$ | Nouvelles installations PV non résidentielles observées |
+| $\Delta^{imp}$ | Écart du prix d’importation |
+| $\bar{p}^{E}_t$ | Prix simulé de l’énergie |
+| $\bar{p}^{E,mkt}_t$ | Prix observé de l’énergie |
+| $S_E$ | Objectif de calibrage du prix |
+| $\mathcal{L}$ | Fonction objectif globale |
+| $\mathcal{L}^{PV}, \dots, \mathcal{L}^{NR}$ | Log-vraisemblances par module |
+| $r^2$ | Coefficient de détermination |
+
+## Lettres grecques {.unnumbered}
+
+| Terme | Description |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| $\alpha$ | Coefficient calibré |
+| $\alpha^{R,c}_{k,j}$ | Constante de rénovation calibrée |
+| $\beta$ | Coefficient d’utilité |
+| $\delta$ | Coefficient d’utilité |
+| $\epsilon_i$ | Part des toitures adaptées |
+| $\eta_k$ | Rendement ou COP de la technologie |
+| $\eta^{BAT}$ | Rendement de charge et de décharge |
+| $\eta^{PHS}$ | Rendement du pompage |
+| $\kappa^{BAT}$ | Facteur de dimensionnement de la batterie |
+| $\kappa_k$ | Paramètre de dispersion |
+| $\lambda^{HS}_{j,i,t}$ | Utilité du chauffage |
+| $\lambda^{PV}_{i,t}$ | Utilité du PV |
+| $\lambda^{BAT}_{i,t}$ | Utilité de la batterie |
+| $\lambda^{V}_{d,j,t}$ | Utilité du véhicule |
+| $\lambda^{R,c}_{k,j,i,t}$ | Utilité de la rénovation |
+| $\lambda^{NR}_{c,t}$ | Utilité du PV non résidentiel |
+| $\lambda_{\mathrm{ins}}$ | Conductivité thermique de l’isolant |
+| $\mu_{b,p}$ | Moyenne des besoins spécifiques |
+| $\mu_{k,t}$ | Nouvelles installations PV non résidentielles simulées |
+| $\xi$ | Rapport entre prix interne et prix de détail |
+| $\pi(r)$ | Technologie au rang $r$ dans l’ordre de mérite |
+| $\pi_{b,p,c}$ | Part de la classe énergétique |
+| $\rho^{HS}_{j,i,t}$ | Probabilité de choix du chauffage |
+| $\rho^{PV}_{i,t}$ | Probabilité d’adoption du PV |
+| $\rho^{BAT}_{i,t}$ | Probabilité d’adoption d’une batterie |
+| $\rho^{R,c}_{k,j,i,t}$ | Probabilité de rénovation |
+| $\rho^{V}_{d,j,t}$ | Probabilité de choix du véhicule |
+| $\rho^{NR}_{c,t}$ | Probabilité d’adoption du PV non résidentiel |
+| $\rho_{j,s,t}$ | Part simulée des choix |
+| $\sigma$ | Paramètre de dispersion |
+| $\tau^{CO_2}_t$ | Taux de la taxe sur le CO$_2$ |
+| $\tau_c^{-},\,\tau_c^{+}$ | Seuils de la classe énergétique |
+| $\phi$ | Augmentation de l’autoconsommation dans un RCPv |
+| $\phi^{D}_{u,m,h}$ | Profil de la demande |
+| $\phi^{G}_{k,m,h}$ | Profil de production |
+| $\chi$ | Part fiscalement déductible |
+| $\omega^{v}_{s,u}$ | Part par usage final |
+| $\omega^{PE}$ | Part destinée au Programme Bâtiments |
+| $\omega^{PV,new}_t$ | Part des nouveaux bâtiments soumis à l’obligation PV |
+| $\Gamma(\cdot)$ | Fonction gamma |
+| $\Delta$ | Variation de la grandeur |
+
+```{=latex}
+\clearpage
+\pagenumbering{arabic}
+```

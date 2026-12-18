@@ -24,13 +24,22 @@ Python–Julia ma senza equivalenza con Vensim nativo: vedi il
 La linea EMS è un progetto separato, con modello, dati e release dedicati.
 
 
-## Riconoscimenti
+## Documentazione tecnica
 
-Il modello SEneCa e questa applicazione sono stati sviluppati da SUPSI
+Dalla Home si accede al manuale online e al PDF nella lingua selezionata.
+I [sorgenti Quarto e le istruzioni di modifica](documentation/README.md)
+sono comuni alle due edizioni. È disponibile anche il [PDF italiano](SEneCa_documentation.pdf).
+
+## Contesto e finanziamenti
+
+Il modello SEneCa e questa applicazione sono stati sviluppati dalla SUPSI
 nell'ambito del [caso di studio del Canton Ticino](https://sweet-sure.ch/case-studies/)
 del progetto [SWEET SURE – Sustainable and Resilient Energy for Switzerland](https://sweet-sure.ch/).
-SURE è coordinato dal Paul Scherrer Institut e sostenuto dall'Ufficio federale
-dell'energia (UFE) attraverso il programma SWEET.
+Il progetto è coordinato dal Paul Scherrer Institut e finanziato dall'Ufficio
+federale dell'energia (UFE) attraverso il programma SWEET (contratto n. SI/502266-01).
+
+Lo sviluppo ha inoltre beneficiato del sostegno della Fondazione Aldo e Cele Daccò
+attraverso il finanziamento dell'[Area strategica transdisciplinare LowCarbon della SUPSI](https://www.supsi.ch/tlcs).
 
 ## Licenza
 
@@ -138,6 +147,11 @@ default è 8501. Entrambi i Compose leggono la chiave CARTO solo a runtime.
 Le PR eseguono i test unitari e dell'interfaccia con Python e dati bloccati,
 senza costruire le immagini o compilare Julia. Un nuovo push annulla il
 controllo della versione precedente della stessa PR.
+
+Le candidate `vX.Y.Z-rc.N` si pubblicano come prerelease dal ramo
+`release-X.Y.Z` aggiornato con `main`. Solo una versione stabile da `main`
+aggiorna il tag `latest`. Per entrambe le pubblicazioni occorre
+[allegare i manuali verificati](documentation/README.md#pubblicare-una-nuova-edizione).
 
 Le release codice costruiscono e verificano le immagini AMD64 e ARM64 una sola
 volta, inclusi confronto numerico Python–Julia, invarianti fisici, interfaccia

@@ -1,0 +1,441 @@
+# Input data and initialisation {#sec-dati-input}
+
+## Residential sector and construction of archetypes {#sec-dati-residenziale}
+
+This section describes the sources and procedure used to construct the residential archetypes introduced in Section [-@sec-archetipi] from individual building data, along with each archetype's average properties. Figure [-@fig-archetype-construction] summarises the procedure. First, data from different sources are combined at building level. Construction period and specific heating consumption are then used to assign buildings to energy efficiency classes. Finally, buildings with shared characteristics are grouped into the archetypes used as units of representation in the model.
+
+![Construction of residential archetypes in SEneCa. Individual building data are combined to classify the stock by building type, district, energy efficiency, heating system and presence of PV. The procedure yields 2'640 archetypes, each assigned average properties derived from the buildings in its group.](figures/archetype-construction.png){#fig-archetype-construction width="100%"}
+
+**Building-level data.**
+
+The initial characterisation of the residential stock combines three main public data sources.
+
+- The Federal Register of Buildings and Dwellings (REA) [@fso_register_nodate] provides location, building type, construction period, heating system, number of storeys and dwellings, living area and other information.
+- The electricity generation facilities database [@sfoe_electricity_nodate] identifies buildings that already have a PV system, its rated capacity and, where available, its commissioning year.
+- The rooftop solar suitability database [@sfoe_suitability_nodate] provides the area, technical suitability and PV generation potential of roof sections.
+
+Building coordinates link the three sources spatially. This produces a harmonised record for each residential building with its main characteristics, heating technology, presence of PV and relevant roof properties. The procedure on the left of Figure [-@fig-archetype-construction] distinguishes three groups of properties.
+
+1. Main classification properties, such as building type, district and construction period
+2. Technology characteristics, such as heating system and presence of PV
+3. Quantitative properties of the archetype, such as the numbers of dwellings and storeys, living area, areas of the roof, exterior walls and floor in contact with the ground, PV capacity and solar potential
+
+**Archetype dimensions.**
+
+The six dimensions introduced in Section [-@sec-archetipi] combine as follows
+
+$$
+N_{\mathrm{arch}} = 3 \times 8 \times 5 \times 11 \times 2 \times 2 = 5280, \qquad N_{\mathrm{arch}}^{\mathrm{amm}} = 3 \times 8 \times 5 \times 11 \times (2+1) = 3960,
+$$ {#eq-number-archetypes}
+
+corresponding respectively to 3 building types, 8 districts, 5 energy efficiency classes, 11 heating solutions, 2 states for the presence of PV and 2 for the presence of a domestic battery. Combinations with a battery but no PV are inadmissible. Some combinations may be empty in the initial year because they are not necessarily observed in the data. They remain in the model structure to allow subsequent transfers of buildings following technology adoption or renovation.
+
+**Converting construction period to energy class.**
+
+The construction period recorded in the REA provides an indirect indication of envelope performance. It does not uniquely determine heat demand, as buildings from the same period may have undergone different renovations. Construction period is therefore used during preprocessing and replaced in the final archetypes by five energy efficiency classes with the following reference values for specific space heating consumption
+
+$$
+q^{\mathrm{ref}}_{c} =
+\begin{cases}
+20  & \text{Very High},\\
+35  & \text{High},\\
+50  & \text{Moderate},\\
+75  & \text{Low},\\
+100 & \text{Very Low}
+\end{cases}
+\qquad \left[\mathrm{kWh\,m^{-2}\,a^{-1}}\right].
+$$ {#eq-classi-energetiche}
+
+A distribution of specific heating consumption is defined for each combination of building type $t$ and construction period $p$
+
+$$
+q_{t,p} \sim \mathcal{N}\!\left(\mu_{t,p},\, \sigma^{2}\right).
+$$ {#eq-distribuzione-consumo}
+
+The mean $\mu_{t,p}$ comes from disaggregated specific heating consumption data originally available by building type, construction period and geographical setting [@streicher_analysis_2019]. The parameter $\sigma$ is calibrated to align total consumption summed across archetypes with residential consumption in the cantonal energy balance [@oasi_bilancio_nodate]. Let $\tau^{-}_{c}$ and $\tau^{+}_{c}$ denote the lower and upper bounds of energy class $c$. The share of buildings in that class is
+
+$$
+\pi_{t,p,c} = \Pr\!\left(\tau^{-}_{c} \le q_{t,p} < \tau^{+}_{c}\right).
+$$ {#eq-quota-classe}
+
+Taking district $d$ and the presence of PV $pv$ into account, the number of buildings in each initial archetype transferred from the group defined by construction period $p$ to efficiency class $c$ is therefore
+
+$$
+B_{t,d,pv,p,c} = B_{t,d,pv,p} \cdot \pi_{t,p,c}.
+$$ {#eq-edifici-per-classe}
+
+**Average properties assigned to archetypes.**
+
+After classification, the following average properties are calculated for each archetype for use in other modules.
+
+- Mean numbers of dwellings and storeys
+- Heated living area
+- Average roof area
+- Areas of exterior walls and floors in contact with the ground
+- Share of roofs technically suitable for PV
+- Average capacity of existing or potential PV systems
+- Specific yield and PV potential
+- Specific and total heating demand
+- Share of primary residences, where relevant to decisions
+
+Tables [-@tbl-average-surfaces]–[-@tbl-gas-dh-suitability] report the resulting values by district and building type.
+
+**Construction, demolition and transfers.**
+
+Archetypes form the stock structure of the residential module. Simulated decisions can transfer buildings between archetypes without creating new buildings.
+
+- PV adoption moves buildings from the *without PV* category to the corresponding *with PV* category.
+- Heating system replacement moves buildings between archetypes with different heating solutions.
+- Envelope renovation moves buildings to more efficient energy classes.
+
+Building type and district remain unchanged during transfers. Construction and demolition change the total number of buildings. The new construction rate comes from historical series in the building register. New buildings are assigned to the *Moderate*, *High* and *Very High* classes according to the observed distribution. Demolition applies to buildings in the *Very Low* class and is allocated among archetypes in proportion to their size. Under the reference assumptions, annual construction amounts to approximately 0.2% of the stock [@fso_register_nodate] and demolition to 0.4% [@arzoyan_endogenous_2018].
+
+## Overview of sources {#sec-quadro-fonti}
+
+| Module | Variable | Resolution | Preprocessing | Reference |
+| ----------------- | ------------------------- | ----------------------- | ------------------------ | ----------- |
+| Buildings | Initial residential building stock by archetype | District $\times$ type $\times$ efficiency $\times$ heating system $\times$ presence of PV | Geolocation, mapping construction period $\rightarrow$ energy class, aggregation across five archetype dimensions | [@fso_register_nodate] |
+| Buildings | Average building, roof, wall and ground floor areas, dwellings per building | District $\times$ type | Mean at this resolution | [@fso_register_nodate] |
+| Buildings | Share of owner-occupied dwellings | District $\times$ type | Mean at this resolution | [@fso_home_2025] |
+| Buildings | New construction | District $\times$ type $\times$ efficiency | Historical mean | [@fso_register_nodate] |
+| Buildings | Building demolitions | Efficiency |  | [@arzoyan_endogenous_2018] |
+| PV | Share of suitable roofs | District $\times$ type | Mean at this resolution | [@sfoe_suitability_nodate] |
+| PV | Average potential installed capacity per building | District $\times$ type | Mean at this resolution | [@fso_register_nodate; @sfoe_electricity_nodate] |
+| PV | Annual PV adoptions for calibration | District $\times$ type $\times$ efficiency | Mean at this resolution | [@fso_register_nodate; @sfoe_electricity_nodate] |
+| PV | Annual non-residential PV counts and capacity by capacity class | Canton $\times$ capacity class | Residential installations excluded by matching with the REA | [@sfoe_electricity_nodate; @fso_register_nodate] |
+| PV | Electricity price for non-residential systems | Canton $\times$ year | Tariffs for categories C3, C4 and H4 | [@elcom_electricity_nodate] |
+| PV | Self-consumed share of non-residential generation | Capacity class $\times$ period | Share of systems with self-consumption $\times$ share self-consumed | [@sfoe_valutazione_nodate; @sfoe_valutazione_nodate-1] |
+| PV | Investment cost for non-residential systems | Capacity class $\times$ year | Reference systems for 2011–2012, annual cost functions for 2018–2025, interpolation for 2013–2017 | [@sfoe_photovoltaik_2010; @sfoe_photovoltaik_2012; @sfoe_osservazione_nodate-1] |
+| PV | Official RIC tariffs by capacity class | Capacity class $\times$ commissioning year (2011–2017) | Annual mean, system tariff weighted by class capacity | [@fedlex_ordinanza_1998; @sfoe_feed-remuneration_nodate] |
+| PV | Share of home EV charging covered by PV | Canton $\times$ year | 15% through 2025, rising linearly to 56% in 2050 | [@martin_using_2022] |
+| PV | EV ownership in dwellings with PV | Canton |  | [@lagomarsino_co-adoption_2023] |
+| PV | Share of buildings eligible for an RCPv | District $\times$ type | Urban–rural classification of municipalities weighted by residential buildings | [@fso_register_nodate; @ust_tipologia_nodate] |
+| PV | Environmental concern | Canton $\times$ year | Share of respondents citing the environment and climate among the main problems | [@ubs_barometro_nodate] |
+| Batteries | Annual residential battery adoptions | District $\times$ type | Mean at this resolution | [@soma_fotovoltaico_2025] |
+| Heating | Annual adoptions by heating technology | District $\times$ type $\times$ efficiency | Mean at this resolution | [@fso_register_nodate; @oasi_bilancio_nodate; @sfoe_overall_nodate] |
+| Heating | Suitability for connection to gas and district heating networks | District $\times$ type | Mean based on building geolocation | [@fso_register_nodate; @sfoe_thermal_nodate; @sfoe_thermal_nodate-1] |
+| Renovation | Annual energy class transitions | Type $\times$ efficiency | Reconstruction of origin–destination flows at the chosen resolution | [@sfoe_il_nodate; @fondo_energie_rinnovabili_fer_rapporti_nodate; @fso_register_nodate] |
+| Transport | Annual registrations | District $\times$ powertrain |  | [@fso_parco_nodate] |
+| Transport | Available models, costs, efficiencies | Powertrain |  | [@astra_statistiche_nodate; @bauer_car_nodate] |
+| Electricity tariffs | Electricity price components | District |  | [@elcom_electricity_nodate; @elcom_tariff_nodate] |
+| Electricity tariffs | Hourly market price and marginal cost of imported electricity | Canton | Annual mean energy component, calibration of import price | [@osorio_nuclear_2016] |
+| Incentives | Cantonal and federal PV rebates, feed-in tariff (FiT) | Canton |  | [@fedlex_energy_2014; @fedlex_ordinance_2008; @fedlex_parliamentary_nodate; @fedlex_ordinance_nodate-1; @fedlex_federal_2018; @fer_regolamento_2014] |
+| Incentives | Heat pump, pellet, DH and renovation rebates | Canton |  | [@ti_decreto_2011; @ti_decreto_2016; @ti_decreto_2021; @ti_bollettino_2014; @ti_bollettino_2015; @ti_bollettino_2016; @ti_bollettino_2022; @ti_regolamento_2024] |
+| Incentives | EV charging points | Canton |  | [@ti_decreto_nodate; @ti_legge_nodate] |
+| Non-residential demand | Electricity and fuel use in industry and services, public lighting, pumping, grid losses, other uses | Canton |  | [@oasi_bilancio_nodate; @sfoe_overall_nodate] |
+| Electricity supply | Hydropower generation from HS and PHS inflows (TI and outside TI), run-of-river and pumping | Canton |  | [@oasi_bilancio_nodate; @sfoe_statistica_nodate; @ufficio_dellenergia_ticino_forze_nodate] |
+| Electricity supply | Wind and waste-to-energy generation, nuclear and coal imports | Canton | Annual series | [@oasi_bilancio_nodate; @ti_pecc_nodate; @akeb_akeb_nodate; @aet_partecipazioni_nodate; @aet_partecipazioni_nodate-1] |
+| Hourly profiles | Hourly demand and supply factors | Canton | Normalised to sum to one over the year | [@schlecht_hydro_nodate; @panos_demand_nodate; @tno_swiss_nodate; @panos_renewable_nodate] |
+| Energy carrier prices | Heating oil, gas, pellet, wood and district heating prices, transport fuel price trend factor | Canton | Units harmonised (CHF/kWh or CHF/MWh) | [@fso_energy_2025; @sfoe_osservazione_nodate] |
+| Emissions | Emission factors by heating energy carrier and powertrain | Canton | Conversion to tCO$_2$/kWh or tCO$_2$/MWh | [@aarhus_university_emission_nodate] |
+
+: Summary of the main data sources used in SEneCa. {#tbl-master-fonti}
+
+## Numerical details of the source data {#sec-dettagli-fonti}
+
+| District | Type | Building area [m$^2$] | Roof [m$^2$] | Walls [m$^2$] | Ground floor [m$^2$] |
+| ------------- | --------- | ---------------------- | ---------------- | ----------------- | ----------------------- |
+| Bellinzona | SFH | 176.98 | 129.21 | 87.16 | 91.07 |
+| Bellinzona | DFH | 308.97 | 204.32 | 126.86 | 136.20 |
+| Bellinzona | MFH | 1017.63 | 319.86 | 289.98 | 266.97 |
+| Blenio | SFH | 141.37 | 106.20 | 79.31 | 69.61 |
+| Blenio | DFH | 257.96 | 168.31 | 115.78 | 111.69 |
+| Blenio | MFH | 445.09 | 217.21 | 173.99 | 146.45 |
+| Leventina | SFH | 158.94 | 116.29 | 84.75 | 76.79 |
+| Leventina | DFH | 282.72 | 163.64 | 125.93 | 113.50 |
+| Leventina | MFH | 634.53 | 240.60 | 221.48 | 175.40 |
+| Locarno | SFH | 180.04 | 127.40 | 87.96 | 90.90 |
+| Locarno | DFH | 272.19 | 169.71 | 116.73 | 122.33 |
+| Locarno | MFH | 1093.24 | 333.09 | 298.00 | 270.51 |
+| Lugano | SFH | 209.41 | 136.70 | 96.23 | 103.52 |
+| Lugano | DFH | 323.11 | 186.23 | 129.67 | 140.69 |
+| Lugano | MFH | 1238.60 | 336.49 | 321.97 | 290.31 |
+| Mendrisio | SFH | 255.97 | 167.29 | 108.05 | 122.90 |
+| Mendrisio | DFH | 362.96 | 218.53 | 136.56 | 157.31 |
+| Mendrisio | MFH | 1049.06 | 331.71 | 294.28 | 269.92 |
+| Riviera | SFH | 177.23 | 129.42 | 84.11 | 96.58 |
+| Riviera | DFH | 314.56 | 189.37 | 126.57 | 141.57 |
+| Riviera | MFH | 844.52 | 281.76 | 254.81 | 236.73 |
+| Vallemaggia | SFH | 136.72 | 99.08 | 77.61 | 67.56 |
+| Vallemaggia | DFH | 287.50 | 179.64 | 122.18 | 126.27 |
+| Vallemaggia | MFH | 528.17 | 248.57 | 182.09 | 193.99 |
+
+: Average areas by district and building type. {#tbl-average-surfaces}
+
+| District | Type | Dwellings/building | Primary residences | Ownership |
+| -------------------- | ------------- | ------------------------------ | ------------------- | ------------------ |
+| Bellinzona | SFH | 1.0 | 83.3% | 63.4% |
+| Bellinzona | DFH | 2.0 | 83.3% | 63.4% |
+| Bellinzona | MFH | 8.1 | 83.3% | 22.8% |
+| Blenio | SFH | 1.0 | 36.6% | 63.4% |
+| Blenio | DFH | 2.0 | 36.6% | 63.4% |
+| Blenio | MFH | 3.7 | 36.6% | 22.8% |
+| Leventina | SFH | 1.0 | 46.3% | 63.4% |
+| Leventina | DFH | 2.0 | 46.3% | 63.4% |
+| Leventina | MFH | 5.1 | 46.3% | 22.8% |
+| Locarno | SFH | 1.0 | 54.7% | 63.4% |
+| Locarno | DFH | 2.0 | 54.7% | 63.4% |
+| Locarno | MFH | 8.6 | 54.7% | 22.8% |
+| Lugano | SFH | 1.0 | 78.4% | 63.4% |
+| Lugano | DFH | 2.0 | 78.4% | 63.4% |
+| Lugano | MFH | 9.1 | 78.4% | 22.8% |
+| Mendrisio | SFH | 1.0 | 83.8% | 63.4% |
+| Mendrisio | DFH | 2.0 | 83.8% | 63.4% |
+| Mendrisio | MFH | 8.0 | 83.8% | 22.8% |
+| Riviera | SFH | 1.0 | 81.1% | 63.4% |
+| Riviera | DFH | 2.0 | 81.1% | 63.4% |
+| Riviera | MFH | 6.7 | 81.1% | 22.8% |
+| Vallemaggia | SFH | 1.0 | 39.4% | 63.4% |
+| Vallemaggia | DFH | 2.0 | 39.4% | 63.4% |
+| Vallemaggia | MFH | 4.3 | 39.4% | 22.8% |
+
+: Dwellings per building, share of primary residences and average ownership rate. {#tbl-dwellings-primary-ownership}
+
+| District | Type | Suitable roofs | Mean PV capacity [kWp] |
+| ----------------------- | --------------- | ------------------------ | -------------------------------------- |
+| Bellinzona | SFH | 76.3% | 11.11 |
+| Bellinzona | DFH | 80.5% | 12.35 |
+| Bellinzona | MFH | 85.0% | 21.03 |
+| Blenio | SFH | 57.3% | 10.80 |
+| Blenio | DFH | 60.4% | 12.05 |
+| Blenio | MFH | 60.0% | 14.63 |
+| Leventina | SFH | 64.7% | 11.60 |
+| Leventina | DFH | 62.4% | 11.46 |
+| Leventina | MFH | 66.0% | 13.55 |
+| Locarno | SFH | 75.8% | 12.11 |
+| Locarno | DFH | 78.9% | 11.53 |
+| Locarno | MFH | 86.3% | 19.67 |
+| Lugano | SFH | 86.8% | 10.59 |
+| Lugano | DFH | 88.6% | 12.02 |
+| Lugano | MFH | 89.3% | 19.63 |
+| Mendrisio | SFH | 91.2% | 11.32 |
+| Mendrisio | DFH | 91.2% | 14.30 |
+| Mendrisio | MFH | 91.1% | 20.45 |
+| Riviera | SFH | 62.9% | 12.66 |
+| Riviera | DFH | 62.5% | 15.34 |
+| Riviera | MFH | 72.2% | 16.40 |
+| Vallemaggia | SFH | 53.4% | 10.54 |
+| Vallemaggia | DFH | 59.2% | 11.62 |
+| Vallemaggia | MFH | 62.0% | 13.86 |
+
+: Roofs suitable for solar generation and average PV capacity that can be installed. {#tbl-pv-roof-power}
+
+| District | Type | Gas | DH | Gas+DH | Gas only | DH only |
+| -------------------- | ------------- | ------------- | ------------- | ------------- | ---------------- | -------------- |
+| Bellinzona | SFH | 31.0% | 2.3% | 0.7% | 30.3% | 1.6% |
+| Bellinzona | DFH | 34.4% | 6.6% | 2.3% | 32.1% | 4.3% |
+| Bellinzona | MFH | 43.5% | 17.6% | 7.7% | 35.8% | 9.9% |
+| Blenio | SFH | 12.8% | 0.1% | 0.0% | 12.8% | 0.1% |
+| Blenio | DFH | 11.5% | 0.3% | 0.0% | 11.5% | 0.3% |
+| Blenio | MFH | 14.4% | 0.9% | 0.1% | 14.3% | 0.8% |
+| Leventina | SFH | 18.3% | 1.2% | 0.2% | 18.1% | 1.0% |
+| Leventina | DFH | 13.8% | 4.1% | 0.6% | 13.2% | 3.5% |
+| Leventina | MFH | 16.2% | 11.0% | 1.8% | 14.4% | 9.2% |
+| Locarno | SFH | 14.5% | 4.3% | 0.6% | 13.9% | 3.6% |
+| Locarno | DFH | 15.9% | 7.0% | 1.1% | 14.8% | 5.9% |
+| Locarno | MFH | 13.3% | 26.4% | 3.5% | 9.8% | 22.9% |
+| Lugano | SFH | 49.6% | 5.3% | 2.6% | 47.0% | 2.7% |
+| Lugano | DFH | 62.0% | 8.9% | 5.5% | 56.5% | 3.4% |
+| Lugano | MFH | 76.0% | 30.5% | 23.2% | 52.8% | 7.3% |
+| Mendrisio | SFH | 66.5% | 5.5% | 3.6% | 62.9% | 1.8% |
+| Mendrisio | DFH | 71.0% | 8.5% | 6.1% | 64.9% | 2.5% |
+| Mendrisio | MFH | 84.1% | 23.8% | 20.0% | 64.1% | 3.8% |
+| Riviera | SFH | 12.5% | 1.6% | 0.2% | 12.3% | 1.4% |
+| Riviera | DFH | 15.7% | 3.6% | 0.6% | 15.1% | 3.1% |
+| Riviera | MFH | 14.2% | 7.6% | 1.1% | 13.1% | 6.5% |
+| Vallemaggia | SFH | 15.1% | 2.0% | 0.3% | 14.8% | 1.7% |
+| Vallemaggia | DFH | 15.7% | 4.0% | 0.6% | 15.1% | 3.4% |
+| Vallemaggia | MFH | 15.1% | 3.6% | 0.5% | 14.6% | 3.1% |
+
+: Shares of buildings suitable for connection to gas and/or district heating. {#tbl-gas-dh-suitability}
+
+| Year | Industry | Services | Public lighting | Pumping | Grid losses | Other | Total |
+| ---------- | ------------- | ------------- | ----------------- | ------------- | ---------------- | ---------- | ---------- |
+| 2011 | 867.0 | 752.0 | 55.0 | 229.0 | 122.0 | 120.0 | 2145.0 |
+| 2012 | 874.0 | 738.0 | 61.0 | 112.0 | 115.0 | 74.0 | 1974.0 |
+| 2013 | 844.0 | 741.0 | 50.0 | 143.0 | 118.0 | 85.0 | 1981.0 |
+| 2014 | 688.0 | 730.0 | 51.0 | 103.0 | 107.0 | 238.0 | 1917.0 |
+| 2015 | 796.0 | 681.0 | 51.0 | 106.0 | 113.0 | 209.0 | 1956.0 |
+| 2016 | 880.0 | 767.0 | 47.0 | 217.0 | 118.0 | 39.0 | 2068.0 |
+| 2017 | 931.0 | 749.0 | 44.0 | 218.0 | 120.0 | 34.0 | 2096.0 |
+| 2018 | 919.0 | 752.0 | 39.0 | 171.0 | 114.0 | 54.0 | 2049.0 |
+| 2019 | 904.0 | 712.0 | 33.0 | 149.0 | 108.0 | 74.0 | 1980.0 |
+| 2020 | 844.0 | 730.0 | 36.0 | 210.0 | 107.0 | 72.0 | 1999.0 |
+| 2021 | 879.0 | 753.0 | 35.0 | 148.0 | 100.0 | 88.0 | 2003.0 |
+| 2022 | 854.0 | 744.0 | 37.0 | 171.0 | 79.0 | 103.0 | 1988.0 |
+| 2023 | 787.0 | 718.0 | 42.0 | 144.6 | 93.0 | 119.0 | 1903.6 |
+| 2024 | 788.2 | 732.0 | 48.0 | 173.3 | 98.0 | 176.0 | 2015.5 |
+
+: Initial electricity consumption by non-residential sector and end use in the model. {#tbl-non-res-electricity-consumption}
+
+## Technological and economic parameters {#sec-parametri}
+
+In addition to the historical series in Section [-@sec-quadro-fonti], SEneCa bases adoption decisions on a set of technological and economic parameters. This section lists them by group, with each parameter's reference value, unit and source. CAPEX for heating, PV and batteries varies with system size through a lookup based on installed capacity. Table [-@tbl-hs-tech] gives an example for an installed capacity of $10$ kW. ST variants include the additional cost of solar thermal equipment, which varies with area.
+
+| Platform | $\eta$/COP | Life | SH equiv. hours | CAPEX $10$ kW | O&M $10$ kW |
+| ---------------------- | ----------------- | ---------- | --------------- | -------------------- | ----------------- |
+|  | [–] | [years] | [h/a] | [CHF] | [CHF/a] |
+| Heating oil | $0.90$ | $20$ | $2200$ | $28\,300$ | $530$ |
+| Gas | $0.95$ | $20$ | $2200$ | $24\,400$ | $722$ |
+| Direct electric heating | $0.95$ | $20$ | $2200$ | $11\,940$ | $530$ |
+| Wood | $0.72$ | $20$ | $2200$ | $50\,258$ | $820$ |
+| Oil ST | $0.90$ | $20$ | $1900$ | Oil + ST | $530$ |
+| Gas ST | $0.95$ | $20$ | $1900$ | Gas + ST | $722$ |
+| Wood ST | $0.72$ | $20$ | $1900$ | Wood + ST | $820$ |
+| Heat pump ST | 2.86–3.68^a^ | $20$ | $1900$ | HP + ST | $490$ |
+| Heat pump | 2.86–3.68^a^ | $20$ | $2200$ | $39\,900$ | $490$ |
+| Pellets | $0.90$ | $20$ | $2200$ | $41\,700$ | $660$ |
+| District heating | –^b^ | $20$ | $2200$ | $19\,700$ | $250$ |
+
+: Technical parameters of heating platforms. CAPEX and O&M at the $10$ kW lookup point [@hslu_heizkostenvergleichsrechner_nodate]. ^a^ The seasonal coefficient of performance varies by building efficiency class, with 2.86 (Very low), 3.07 (Low), 3.36 (Moderate), 3.51 (High) and 3.68 (Very high). Higher values in more efficient buildings reflect lower supply temperatures. ^b^ Heat is purchased from the network at a constant cost [@sfoe_osservazione_nodate]. {#tbl-hs-tech}
+
+The dynamic model does not explicitly represent thermal transmittances $U$ or insulation thicknesses [@streicher_cost-effectiveness_2020]. Specific heating demand for each energy class describes envelope performance (Table [-@tbl-retrofit]). Transmittances and insulation thicknesses are used only to parameterise renovation costs before simulation, as described in Section [-@sec-risanamento-residenziale]. The resulting matrix of specific costs by envelope component and target energy class is used directly during the simulation. The Very Low class represents the cost of replacing a component without further improving thermal performance. Higher classes include the additional cost of the required insulation. The economic assessment of each choice then applies any incentives to the cost of the work.
+
+| Class | SH demand | Roof | Wall | Floor | Service life |
+| ------------- | ------------------- | ---------------- | ---------------- | ---------------- | -------------------- |
+|  | [kWh/(m$^2$ a)] | [CHF/m$^2$] | [CHF/m$^2$] | [CHF/m$^2$] | [years] |
+| Very low | $100$ | $254$ | $163$ | $91$ | $40$/$50$/$50$ |
+| Low | $75$ | $324$ | $246$ | $137$ | $40$/$50$/$50$ |
+| Moderate | $50$ | $336$ | $260$ | $145$ | $40$/$50$/$50$ |
+| High | $35$ | $361$ | $290$ | $161$ | $40$/$50$/$50$ |
+| Very high | $20$ | $393$ | $328$ | $182$ | $40$/$50$/$50$ |
+
+: Renovation parameters in the model by energy class. Specific costs are the values used during simulation. Service lives are 40 years for roofs and 50 years for walls and floors in contact with the ground. Historical values are adjusted using the construction cost index [@fso_indice_nodate]. {#tbl-retrofit}
+
+|  | Cost | Fuel\ use | Elec.\ use | Maint. | Range | Life |
+| ------------------ | ----------- | ------------------ | --------------- | ------------- | --------------- | ----------- |
+|  | [CHF] | [kJ/km] | [kWh/km] | [CHF/km] | [km, 2015] | [years] |
+| EV | $45\,142$ | $0$ | $0.243$ | $0.0393$ | $175$ | $16$ |
+| Diesel HEV | $21\,366$ | $1449$ | $0$ | $0.0472$ | $782$ | $16$ |
+| Petrol HEV | $21\,125$ | $1448$ | $0$ | $0.0472$ | $691$ | $16$ |
+| Diesel | $16\,817$ | $2\,247$ | $0$ | $0.0472$ | $614$ | $16$ |
+| Petrol | $16\,560$ | $2\,692$ | $0$ | $0.0472$ | $486$ | $16$ |
+| Diesel PHEV | $34\,009$ | $1\,563$ | $0.035$ | $0.0472$ | $506$ | $16$ |
+| Petrol PHEV | $33\,771$ | $1\,591$ | $0.035$ | $0.0472$ | $439$ | $16$ |
+
+: Parameters of the seven vehicle platforms [@bauer_car_nodate]. {#tbl-vehicles}
+
+| Carrier | 2025 value | Unit |
+| ---------------------------------------------- | ----------------------------------- | ------------------- |
+| Heating oil | $0.0967$ | CHF/kWh |
+| Gas | $0.1502$ | CHF/kWh |
+| Wood / pellets | $0.0973$ | CHF/kWh |
+| District heating | $0.106$ | CHF/kWh |
+| Petrol | $1.96$ | CHF/l |
+| Diesel | $1.85$ | CHF/l |
+| Residential electricity | sum of components | CHF/kWh |
+
+: Energy carrier prices [@fso_energy_2025; @sfoe_osservazione_nodate; @elcom_electricity_nodate]. {#tbl-prezzi-vettori}
+
+| Parameter | Value | Unit |
+| ------------------------------------- | ------------------------ | --------------------------------------- |
+| Heating oil | $0.267$ | tCO$_2$/MWh |
+| Gas | $0.204$ | tCO$_2$/MWh |
+| Pellets | $0.005$ | tCO$_2$/MWh |
+| Wood | $0.013$ | tCO$_2$/MWh |
+| Electricity | $0.117$ | tCO$_2$/MWh |
+| Petrol | $0.267$ | tCO$_2$/MWh |
+| Diesel | $0.267$ | tCO$_2$/MWh |
+
+: Emission factors [@aarhus_university_emission_nodate; @electricity_maps_electricity_2026]. {#tbl-emissioni-sconto}
+
+| District | PV | HP | EV |
+| ------------------------------ | ----------------------- | ----------------------- | ----------------------- |
+|  | [CHF/kW] | [CHF/kW] | [CHF/kW] |
+| Bellinzona | $174.4$ | $43.1$ | $34.7$ |
+| Blenio | $248.0$ | $178.0$ | $63.0$ |
+| Leventina | $248.0$ | $178.0$ | $63.0$ |
+| Locarno | $198.9$ | $80.6$ | $45.7$ |
+| Lugano | $180.4$ | $49.1$ | $38.1$ |
+| Mendrisio | $176.8$ | $47.2$ | $35.8$ |
+| Riviera | $188.4$ | $43.0$ | $45.5$ |
+| Vallemaggia | $248.0$ | $178.0$ | $63.0$ |
+
+: Grid upgrade cost per installed kW by district [@gupta_spatial_2021]. {#tbl-grid-upgrade}
+
+| Source | Value | Unit |
+| ------------------------------------------------- | ------------------------ | --------------------------- |
+| Wind | $1$ | CHF/MWh |
+| PV | $2$ | CHF/MWh |
+| Nuclear | $10$ | CHF/MWh |
+| Run-of-river (RoR) | $11$ | CHF/MWh |
+| Waste | $12$ | CHF/MWh |
+| Reservoir hydro | $32$ | CHF/MWh |
+| Pumped storage (PHS) | $31.5$ | CHF/MWh |
+| Coal | $55$ | CHF/MWh (constant) |
+| Imports | 162 | CHF/MWh |
+
+: Marginal generation costs [@osorio_nuclear_2016]. {#tbl-marginal-cost}
+
+| Parameter | Symbol | Value / unit | Role and evolution in the model |
+| ---------------------------- | --------- | ------------------------------- | ------------------------------- |
+| PV service life | $L^{PV}$ | 30 years | Determines the economic assessment horizon and the system replacement cycle. |
+| Specific PV yield | – | 1128 kWh/kWp | Reference annual generation per unit of installed capacity, assumed constant. |
+| PV maintenance cost | $OM_i$ | 5.0 Rp/kWh (2011–2014), 3.5 (2017–2019), 3.0 (2025) | Linear interpolation between points |
+| Perceived discount rate | $r$ | 2% | Rate used to discount future economic benefits of the investment. |
+| Tax-deductible share | $\chi$ | 20% | Reduces the net cost of the owner's investment. |
+| Internal community price | $\xi$ | 0.8 | Fraction of the retail price used to value electricity exchanged within the energy community. |
+| Capacity of RCPv systems | $P^{RCPv}_i$ | $1.5\,P^{PV}_i$ | RCPv systems have 50% more capacity than individual systems. |
+| Increase in RCPv self-consumption | $\phi$ | $\phi \cdot n$ | $\phi = 0.8 \cdot n$, where $n$ is the number of buildings without PV connected per system and 0.8 is each connected building's self-consumption share relative to the generating building. |
+| Expected export price | $cp_t$ | 7 ct/kWh (2011–2013), reference tariff for the year (2014–2025), 5.6 ct/kWh from 2026 | Values electricity fed into the grid in investment decisions (PV, RCP, RCPv, batteries). |
+| PV investment cost | $c^{PV}$ | Function of capacity | CAPEX depends on installed capacity and the corresponding cost curve. |
+| Self-consumption | $SC_i$ | – | Determined by electricity demand and installed PV capacity. |
+
+: Main technological and economic PV parameters used in SEneCa [@han_nexus-e_2020; @sfoe_suitability_nodate; @weniger_sizing_2014; @sfoe_erlauterungen_2014; @sfoe_erlauternder_2019; @sfoe_konzept_2025] {#tbl-pv-parameters}
+
+| Parameter | Symbol | Value / unit | Role and evolution in the model |
+| --------------------- | ---------- | -------------------------------------- | ------------------------------- |
+| Energy capacity | $E^{BAT}_i$ | $\min\left(1.5\,\mathrm{kWh/kWp}\cdot P^{PV}_i,\; D_i/(2\cdot365)\right)$ | Battery size is proportional to PV capacity, capped at half the building's average daily consumption. As consumption falls, new batteries become smaller over time. |
+| Round-trip efficiency | $\eta_{BAT}$ | 0.9 | Charging and discharging efficiency. Losses are deducted from PV electricity fed into the grid. |
+| Service life | $L_{BAT}$ | 15 years | Economic assessment horizon. |
+| Cost per unit of capacity | $c^{E,BAT}_t$ | 2'000 (2015), 1'365 (2018), 962 (2021), 708 (2024), 586 (2025) | Energy capacity component of investment cost. |
+| Incentive | $r^{BAT,C}$ | 0 (Baseline), share of cost from 2026 | Cantonal rebate as a share of investment cost, for residential and non-residential batteries. |
+| Discount rate | $r$ | 2% |  |
+
+: Main parameters of the battery adoption module [@swissolar_monitor_nodate; @swissolar_accumulatori_nodate; @svizzeraenergia_accumulatori_nodate; @svizzeraenergia_calcolatore_nodate; @svizzeraenergia_ottimizzare_nodate]. {#tbl-batterie-parametri}
+
+## Electricity generation {#sec-produzione-elettricita}
+
+Table [-@tbl-hydro-production] reconstructs hydropower generation from reservoir inflows, pumping and run-of-river generation. Figure [-@fig-electricity-mix] extends the picture to all sources contributing to the cantonal electricity balance.
+
+Panel (a) is reconstructed entirely from historical inputs (2011–2024), covering Ticino and extra-TI hydropower (concessions), pumped storage, waste-to-energy, nuclear imports, coal, wind and observed PV generation. Coal enters the mix in 2014 with the construction of the Lünen plant in Germany. Panel (b) shows the Baseline scenario. Extra-TI hydropower falls to zero in stages in 2035, 2042 and 2048 (reversion of concessions in the input data). The equivalent share reappears as Ticino hydropower. The model assumes a complete nuclear phase-out by 2045 based on the current Swiss nuclear phase-out plan. From 2025, PV generation is calculated endogenously, rising from $289.6$ GWh in 2025 to about $1237$ GWh in 2050. Output from the Lünen coal plant is assumed to decline linearly to zero in 2035. Waste-to-energy generation is assumed to remain constant at its observed 2024 level.
+
+| Year | Hydro inflow [GWh] | Pumped storage output [GWh] | Run-of-river [GWh] | Total [GWh] |
+| ----------- | ---------------------- | -------------------------- | ----------------------- | ----------------- |
+| 2011 | 2480.3 | 183.2 | 842.5 | 3506.0 |
+| 2012 | 2738.8 | 89.6 | 978.6 | 3807.0 |
+| 2013 | 2919.6 | 114.4 | 1036.0 | 4070.0 |
+| 2014 | 3350.8 | 82.4 | 1207.8 | 4641.0 |
+| 2015 | 3070.6 | 84.8 | 1108.6 | 4264.0 |
+| 2016 | 2399.7 | 173.6 | 833.7 | 3407.0 |
+| 2017 | 2367.3 | 174.4 | 821.3 | 3363.0 |
+| 2018 | 2286.7 | 136.8 | 818.5 | 3242.0 |
+| 2019 | 3059.3 | 119.2 | 1118.5 | 4297.0 |
+| 2020 | 2863.0 | 168.0 | 1026.0 | 4057.0 |
+| 2021 | 2756.7 | 118.4 | 1004.9 | 3880.0 |
+| 2022 | 1453.6 | 136.8 | 507.6 | 2098.0 |
+| 2023 | 2053.1 | 115.7 | 749.2 | 2918.0 |
+| 2024 | 3547.3 | 138.6 | 1317.1 | 5003.0 |
+
+: Historical hydropower generation reconstructed from model inputs [@sfoe_statistica_nodate; @oasi_bilancio_nodate]. {#tbl-hydro-production}
+
+| Year | Energy | DSO | TSO | Federal surcharge | Cantonal surcharge | Other taxes | Total |
+| --------- | ---------- | --------- | --------- | ------------------- | -------------------- | -------------- | --------- |
+| 2011 | 0.1001 | 0.0787 | 0.0156 | 0.0045 | 0.0020 | 0.0180 | 0.2189 |
+| 2012 | 0.1029 | 0.0742 | 0.0156 | 0.0045 | 0.0020 | 0.0180 | 0.2172 |
+| 2013 | 0.1054 | 0.0760 | 0.0156 | 0.0045 | 0.0020 | 0.0180 | 0.2215 |
+| 2014 | 0.0944 | 0.0833 | 0.0156 | 0.0060 | 0.0020 | 0.0180 | 0.2193 |
+| 2015 | 0.0861 | 0.0817 | 0.0156 | 0.0110 | 0.0020 | 0.0180 | 0.2144 |
+| 2016 | 0.0822 | 0.0835 | 0.0156 | 0.0130 | 0.0020 | 0.0180 | 0.2142 |
+| 2017 | 0.0751 | 0.0782 | 0.0156 | 0.0150 | 0.0020 | 0.0180 | 0.2038 |
+| 2018 | 0.0772 | 0.0813 | 0.0156 | 0.0230 | 0.0020 | 0.0180 | 0.2171 |
+| 2019 | 0.0757 | 0.0895 | 0.0156 | 0.0230 | 0.0020 | 0.0180 | 0.2237 |
+| 2020 | 0.0826 | 0.0892 | 0.0156 | 0.0230 | 0.0020 | 0.0180 | 0.2303 |
+| 2021 | 0.0808 | 0.0905 | 0.0156 | 0.0230 | 0.0020 | 0.0180 | 0.2299 |
+| 2022 | 0.0813 | 0.0906 | 0.0156 | 0.0230 | 0.0020 | 0.0180 | 0.2304 |
+| 2023 | 0.1195 | 0.0995 | 0.0156 | 0.0230 | 0.0020 | 0.0180 | 0.2776 |
+| 2024 | 0.1427 | 0.1282 | 0.0156 | 0.0230 | 0.0020 | 0.0180 | 0.3294 |
+
+: Historical electricity price components, unweighted mean across the eight districts [@elcom_electricity_nodate]. {#tbl-electricity-price-components-261}
+
+![Available electricity supply by source (stacked bars). (a) Historical reconstruction for 2011–2024 from model inputs. (b) Baseline scenario trajectory for 2025–2050, including hydropower concession reversions (extra-TI $\to$ Ticino), nuclear and coal phase-outs and PV growth.](figures/electricity-mix.png){#fig-electricity-mix width="100%"}

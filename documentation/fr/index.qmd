@@ -1,0 +1,48 @@
+---
+format:
+  html:
+    toc: false
+---
+
+::: {.content-visible when-format="html"}
+# Présentation {#presentazione .unnumbered .unlisted}
+
+::: {.doc-marks}
+![SUPSI](style/supsi.png){.supsi} ![SWEET SURE](style/sweet-sure.png){.sure}
+:::
+
+::: {.doc-kicker}
+SWEET SURE  ·  Work Package 13  ·  Étude de cas du canton du Tessin
+:::
+
+::: {.doc-heading role="heading" aria-level="1"}
+Documentation technique du modèle SEneCa
+:::
+
+::: {.doc-subtitle}
+Modèle de dynamique des systèmes et application web
+:::
+
+::: {.app-version}
+Version de l’application **{{< meta app-version >}}**
+:::
+
+**Matteo Palucci**  ·  Décembre 2026\
+Istituto sostenibilità applicata all’ambiente costruito (ISAAC), SUPSI
+
+[Télécharger le PDF complet](SEneCa_documentation.pdf){.pdf-link download="SEneCa_documentation.pdf"} [Ouvrir le simulateur](https://seneca2050.isaac.supsi.ch/){.app-link}
+
+## Table des matières {.unnumbered}
+
+::: {.doc-contents}
+- [Nomenclature](nomenclatura.qmd)
+- [1. Objectif, contexte et périmètre du modèle](contesto.qmd)
+- [2. Fondements méthodologiques et architecture générale](metodo.qmd)
+- [3. Description détaillée des modules](moduli.qmd)
+- [4. Données d’entrée et initialisation](dati.qmd)
+- [5. Calibrage](calibrazione.qmd)
+- [6. Mise en œuvre, simulation et application web](applicazione.qmd)
+- [7. Limites et conclusions](limiti.qmd)
+- [Bibliographie](bibliografia.qmd)
+:::
+:::

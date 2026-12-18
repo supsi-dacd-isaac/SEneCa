@@ -1,0 +1,27 @@
+\usepackage{lmodern}
+\usepackage{sourcesanspro}
+\usepackage{fancyhdr}
+\usepackage{xurl}
+\usepackage{etoolbox}
+\definecolor{inkblue}{HTML}{103EAD}
+\definecolor{night}{HTML}{162438}
+\DeclareUnicodeCharacter{202F}{\,}
+\newcommand{\sheader}{\fancyhf{}
+  \fancyhead[L]{\includegraphics[height=13pt]{style/running-header.pdf}}
+  \fancyhead[R]{\sffamily\small\color{night}SEneCa\quad / \quad Documentazione tecnica}
+  \fancyfoot[L]{\sffamily\footnotesize\color{gray}SWEET SURE \quad WP13 \quad Canton Ticino}
+  \fancyfoot[R]{\sffamily{\footnotesize\color{night}SEneCa \senecaAppVersion}\qquad\bfseries\thepage}
+  \renewcommand{\headrulewidth}{.3pt}}
+\fancypagestyle{seneca}{\sheader}
+\fancypagestyle{plain}{\sheader}
+\AtBeginDocument{\pagestyle{seneca}}
+\setkomafont{disposition}{\sffamily\bfseries\color{night}}
+\setkomafont{caption}{\small\sffamily}
+\setkomafont{captionlabel}{\small\sffamily\bfseries\color{inkblue}}
+\RedeclareSectionCommand[beforeskip=0pt,afterskip=1em]{chapter}
+\setlength\emergencystretch{3em}
+\AtBeginEnvironment{longtable}{\footnotesize\setlength\tabcolsep{2.9pt}\renewcommand{\arraystretch}{1.14}}
+\AtBeginEnvironment{CSLReferences}{\small\raggedright}
+\widowpenalty=6000
+\clubpenalty=6000
+\raggedbottom

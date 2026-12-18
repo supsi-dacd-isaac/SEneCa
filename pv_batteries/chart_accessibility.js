@@ -1,8 +1,30 @@
 // Read the same localized values as the plot. Create table cells only on demand.
 const tablePanel = document.getElementById("values");
 const toggle = document.querySelector("button[aria-controls=values]");
-const showData = toggle.textContent;
-const [showChart, valueLabel, categoryLabel, outlierLabel, medianLabel, yearLabel] = tableLabels;
+const showData = toggle.getAttribute("aria-label");
+const shortLabel = toggle.querySelector("span");
+const tableLabel = shortLabel.textContent;
+const [showChart, chartLabel, valueLabel, categoryLabel, outlierLabel, medianLabel, yearLabel] = tableLabels;
+
+// Align the ECharts tools with the HTML toggle, including translated touch labels.
+function toolboxLayout(width) {
+  const size = toggle.offsetHeight;
+  const itemSize = 16;
+  const right = toggle.offsetWidth;
+  // ECharts adds a 5px hit area to the stroked paths when laying out the icons.
+  const iconBox = itemSize + 5;
+  const features = options.toolbox?.feature ?? {};
+  const count = Object.values(features).reduce((n, f) => n + (Array.isArray(f.type) ? f.type.length : 1), 0);
+  const spacing = Math.min(size, Math.floor((width - right) / Math.max(1, count)));
+  const gap = Math.max(2, spacing - iconBox);
+  return {
+    top: 0, right, itemSize, itemGap: gap,
+    padding: [(size - iconBox) / 2, gap / 2],
+    iconStyle: {borderColor: "#536075", borderWidth: 1.5},
+    emphasis: {iconStyle: {borderColor: "#154EB1"}},
+  };
+}
+
 const numbers = new Intl.NumberFormat(document.documentElement.lang, {maximumSignificantDigits: 8});
 const format = n => typeof n === "number" ? numbers.format(n) : (n ?? "—");
 const series = options.series;
@@ -44,7 +66,6 @@ if (first.type === "line" && categories.length > 1) {
     return heading(s) + " (" + point(start) + " → " + point(end) + ")";
   }).filter(Boolean);
   const description = endpoints.join(". ");
-  document.getElementById("trend").textContent = description;
   el.setAttribute("aria-label", [document.title, description].filter(Boolean).join(". "));
 }
 
@@ -66,17 +87,21 @@ function populate() {
   rows.forEach(row => insert(body, row, false));
 }
 
-toggle.addEventListener("click", () => {
+toggle.addEventListener("click", event => {
   const open = tablePanel.hidden;
   if (open) populate();
   tablePanel.hidden = !open;
   el.hidden = open;
-  toggle.textContent = open ? showChart : showData;
+  shortLabel.textContent = open ? chartLabel : tableLabel;
+  toggle.setAttribute("aria-label", open ? showChart : showData);
   toggle.setAttribute("aria-expanded", String(open));
-  if (open) tablePanel.focus({preventScroll: true});
+  // Streamlit's touch picker tries to restore focus to the last active iframe.
+  // Release it after a tap, but keep the table's keyboard navigation intact.
+  if (event.pointerType === "touch" && event.detail > 0) window.frameElement?.blur();
+  else if (open) tablePanel.focus({preventScroll: true});
 });
-tablePanel.addEventListener("keydown", event => {
-  if (event.key === "Escape") {
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !tablePanel.hidden && !toggle.hidden) {
     toggle.click();
     toggle.focus({preventScroll: true});
   }

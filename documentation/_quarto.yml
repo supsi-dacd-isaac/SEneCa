@@ -1,0 +1,88 @@
+project:
+  type: book
+  output-dir: _book
+  pre-render: style/assets.py
+  post-render: style/site.py
+  resources: [style/vendor/*]
+
+lang: it
+app-version: "v0.10.0"
+book:
+  title: "Documentazione tecnica del modello SEneCa"
+  subtitle: "Modello System Dynamics e applicazione web"
+  author: "Matteo Palucci"
+  output-file: SEneCa_documentation
+  date: "2026-12-18"
+  date-format: "MMMM YYYY"
+  favicon: style/supsi.ico
+  search: true
+  downloads: [pdf]
+  sidebar:
+    title: SEneCa
+    style: docked
+    collapse-level: 1
+    footer: "[Scarica il PDF](SEneCa_documentation.pdf){download=SEneCa_documentation.pdf}"
+    tools:
+      - icon: box-arrow-up-right
+        text: Apri il simulatore
+        href: https://seneca2050.isaac.supsi.ch/
+  chapters:
+    - index.qmd
+    - nomenclatura.qmd
+    - contesto.qmd
+    - metodo.qmd
+    - moduli.qmd
+    - dati.qmd
+    - calibrazione.qmd
+    - applicazione.qmd
+    - limiti.qmd
+    - bibliografia.qmd
+
+bibliography: references.bib
+csl: style/numerico.csl
+link-citations: true
+number-depth: 3
+toc-depth: 3
+crossref:
+  chapters: true
+  fig-title: Figura
+  tbl-title: Tabella
+  title-delim: "."
+format:
+  html:
+    toc: true
+    theme: [cosmo, style/seneca.scss]
+    title-block-banner: false
+    toc-title: In questa pagina
+    lightbox: true
+    css: style/font.css
+    html-math-method:
+      method: mathjax
+      url: style/vendor/tex-svg-full.js
+    smooth-scroll: false
+    grid:
+      sidebar-width: 290px
+      body-width: 850px
+      margin-width: 230px
+  pdf:
+    filters: [style/print.lua]
+    toc: true
+    documentclass: scrreprt
+    classoption: [oneside, open=any, headings=small]
+    pdf-engine: pdflatex
+    papersize: a4
+    fontsize: 11pt
+    geometry: [top=26mm, bottom=24mm, left=23mm, right=23mm, headheight=19pt, headsep=14pt]
+    colorlinks: true
+    linkcolor: inkblue
+    citecolor: inkblue
+    urlcolor: inkblue
+    lof: true
+    lot: true
+    fig-pos: htbp
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    keep-tex: true
+    latex-auto-install: false
+    include-in-header: style/header.tex
+    template-partials: [style/before-body.tex]

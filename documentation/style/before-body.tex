@@ -1,0 +1,30 @@
+\newcommand{\senecaAppVersion}{$app-version$}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\setlength{\parindent}{0pt}
+\thispagestyle{empty}
+\noindent\includegraphics[width=.48\textwidth]{style/first-page-header.pdf}\hfill
+\raisebox{-10pt}{\includegraphics[width=.24\textwidth]{style/sweet-sure.png}}
+\par\vspace{7mm}{\color{inkblue}\hrule height 1pt}\par
+\vspace{30mm}
+{\sffamily\raggedright
+{\large\color{inkblue}\bfseries SWEET SURE\par}
+\vspace{1mm}
+{\large Work Package 13 \enspace / \enspace Caso studio Canton Ticino\par}
+\vspace{16mm}
+{\fontsize{32}{36}\selectfont\bfseries\color{night}\parbox{.82\textwidth}{\raggedright $title$}\par}
+\vspace{6mm}
+{\fontsize{17}{22}\selectfont $subtitle$\par}
+\vspace{7mm}
+{\large\color{night}Versione dell'app\enspace
+\textcolor{inkblue}{\bfseries\senecaAppVersion}\par}
+\vfill
+{\color{gray}\hrule height .45pt}\par
+\vspace{4mm}
+{\large\bfseries $for(author)$$author$$sep$, $endfor$\par}
+Istituto sostenibilità applicata all'ambiente costruito (ISAAC), SUPSI\par
+\vspace{7mm}
+{\color{inkblue}$date$\par}}
+\end{titlepage}
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}

@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import re
+from textwrap import dedent
 from html import escape
 
 import streamlit as st
-from pv_batteries.responsive import wrapping_columns
+from pv_batteries.responsive import explanation_columns, wrapping_columns
 from pv_batteries.i18n import tr
 
 from echarts_charts import (
@@ -56,7 +57,7 @@ def _render_loop_markdown(content: str) -> None:
     st.markdown(_LOOP_BADGE.sub(replace, tr(content)), unsafe_allow_html=True)
 
 
-def _render_loop_badge_style() -> None:
+def render_loop_badge_style() -> None:
     st.html(
         f"""<style>
         .sure-loop-badge {{
@@ -145,7 +146,6 @@ def _show_image(path, caption: str) -> None:
 
 
 def render_sd_intro() -> None:
-    _render_loop_badge_style()
     st.markdown(
         tr("""
         **System Dynamics (SD)** è una metodologia di simulazione concepita per
@@ -158,9 +158,12 @@ def render_sd_intro() -> None:
         """)
     )
 
-    col_blocks, col_loops = wrapping_columns(2, key="sd_overview")
-    with col_blocks.container(border=True):
-        st.markdown(tr(":brick: La struttura"))
+    col_blocks, col_loops = explanation_columns(
+        "sd_overview",
+        (tr("La struttura"), "account_tree"),
+        (tr("I feedback loop"), "loop"),
+    )
+    with col_blocks:
         st.markdown(
             tr("""
             - **Stock** — quantità accumulate nel tempo
@@ -180,8 +183,7 @@ def render_sd_intro() -> None:
             demolizioni e dismissioni.
             """)
         )
-    with col_loops.container(border=True):
-        st.markdown(tr(":repeat: I feedback loop"))
+    with col_loops:
         _render_loop_markdown(
             tr("""
             Un **feedback loop** è una catena causale in cui una variazione iniziale
@@ -214,7 +216,6 @@ def render_sd_intro() -> None:
 
 
 def _render_model_architecture() -> None:
-    st.markdown(tr("### Architettura complessiva del modello"))
     st.markdown(
         tr("""
         Il modello è organizzato in **quattro macrocomponenti**: la *domanda e
@@ -238,23 +239,25 @@ def _render_model_architecture() -> None:
             "un unico sistema dinamico."),
         )
 
-    col_a, col_b, col_c = wrapping_columns(3, key="sd_architecture")
-    with col_a.container(border=True):
-        st.markdown(tr("**:material/layers: Struttura ibrida**"))
+    col_a, col_b, col_c = explanation_columns(
+        "sd_architecture",
+        (tr("Struttura ibrida"), "layers"),
+        (tr("Risoluzione temporale"), "schedule"),
+        (tr("Risoluzione spaziale"), "map"),
+    )
+    with col_a:
         st.markdown(
             tr("Rappresentazione *bottom-up* del residenziale tramite **archetipi "
             "edilizi**, aggregata *top-down* in domanda, produzione, costi ed "
             "emissioni; prezzi e costi di rete tornano poi a orientare le decisioni.")
         )
-    with col_b.container(border=True):
-        st.markdown(tr("**:timer_clock: Risoluzione temporale**"))
+    with col_b:
         st.markdown(
             tr("Orizzonte **2011-2050** con passo **annuale**, coerente con i cicli di "
             "sostituzione e investimento. Il solo bilancio elettrico usa **profili "
             "orari** su giorni rappresentativi.")
         )
-    with col_c.container(border=True):
-        st.markdown(tr("**:material/map: Risoluzione spaziale**"))
+    with col_c:
         st.markdown(
             tr("**Otto distretti** ticinesi per le caratteristiche territoriali, più il "
             "livello **cantonale** per bilancio e rete e quello **federale** per gli "
@@ -262,33 +265,53 @@ def _render_model_architecture() -> None:
         )
 
 
+def render_participation() -> None:
+    st.markdown(tr(
+        "Nel corso degli incontri, rappresentanti dell’amministrazione cantonale, del settore "
+        "energetico e del Gran Consiglio ticinese hanno contribuito a delineare il sistema "
+        "energetico cantonale, a individuare le questioni di interesse per la politica "
+        "energetica e a definire le priorità di analisi. Con il progressivo sviluppo del "
+        "modello, il confronto si è esteso alle ipotesi di modellizzazione, all’interpretazione "
+        "dei risultati e alle possibili applicazioni dello strumento."
+    ))
+    st.markdown(tr(
+        "Il gruppo di ricerca ha tradotto le indicazioni emerse in una rappresentazione "
+        "quantitativa del sistema energetico ticinese, tenendo conto della disponibilità "
+        "dei dati, della scala di analisi e dei limiti dell’approccio metodologico adottato."
+    ))
+    with st.expander(tr("Come sono state definite le priorità di analisi?"), key="sd_priorities"):
+        _render_policy_priorities()
+
+
 def _render_policy_priorities() -> None:
-    st.markdown(tr("### Quali policy possono essere valutate?"))
-    st.markdown(
-        tr("""
-        Le leve rappresentate nel modello non sono state scelte a tavolino. Nei
-        workshop gli stakeholder hanno indicato quali temi considerassero
-        **prioritari** e quali marginali per una decisione cantonale: il grafico
-        riporta quante volte ciascuna voce è stata segnalata a priorità alta o bassa.
-        """)
-    )
+    st.markdown(tr(
+        "A partire dalle indicazioni raccolte nei primi cinque workshop, il gruppo di ricerca "
+        "ha formulato 24 possibili analisi, riguardanti sia misure di politica energetica "
+        "sia fattori esterni che possono influenzare la transizione energetica cantonale."
+    ))
+    st.markdown(tr(
+        "Nel corso del sesto workshop, i partecipanti hanno valutato individualmente la "
+        "priorità di ciascuna proposta e ne hanno aggiunte altre due. Il grafico riporta "
+        "le valutazioni espresse dai partecipanti."
+    ))
 
     prio = load_workshop_priorities()
+    st.session_state.setdefault("sd_prio_order", "Priorità alta")
     order = st.segmented_control(
         tr("Ordina per"),
         ["Priorità alta", "Priorità bassa"],
         format_func={value: tr(value) for value in ["Priorità alta", "Priorità bassa"]}.get,
-        default="Priorità alta",
+        required=True,
         key="sd_prio_order",
     )
-    if (order or "Priorità alta") == "Priorità alta":
+    if order == "Priorità alta":
         prio = prio.sort_values("Priorità Alta")
     else:
         prio = prio.sort_values("Priorità Bassa")
 
     labels = [str(v) for v in prio["Voce"].tolist()]
     options = {
-        "toolbox": {"feature": {"saveAsImage": {}, "dataView": {"readOnly": True}}},
+        "toolbox": {"feature": {"saveAsImage": {}}},
         "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
         "legend": {"top": 0, "data": ["Priorità Alta", "Priorità Bassa"]},
         "grid": {"left": 330, "right": 40, "top": 40, "bottom": 40},
@@ -312,28 +335,22 @@ def _render_policy_priorities() -> None:
     render_echarts(
         options, title=tr("Priorità delle misure"), chart_key="sd_workshop_priorities", height=760, tooltip_decimals=0,
     )
-    st.caption(
-        tr("Esito dell'esercizio di prioritizzazione con il gruppo core degli "
-        "stakeholder (settimo workshop, ottobre 2025).")
-    )
+    st.caption(tr("Priorità delle analisi, sesto workshop, novembre 2024."))
+    st.markdown(tr(
+        "Le priorità emerse hanno orientato le successive attività di sviluppo del modello. "
+        "La possibilità di rappresentare le singole proposte è dipesa anche dalla disponibilità "
+        "dei dati, dalle caratteristiche del modello e dalle risorse a disposizione."
+    ))
 
-    st.markdown(
-        tr("""
-        Questa lista spiega buona parte di come il modello si è sviluppato. Le voci in
-        cima — accumuli domestici, teleriscaldamento, prezzi di mercato, obblighi di
-        efficienza, incentivi al fotovoltaico, comunità energetiche e ricarica
-        pubblica — sono diventate leve manipolabili,
-        mentre i temi giudicati marginali sono rimasti fuori o sono entrati come
-        semplici assunzioni di scenario. Anche la profondità di rappresentazione
-        segue la stessa logica: dove gli stakeholder chiedevano di poter confrontare
-        politiche alternative, il modello è endogeno e dettagliato.
-        """)
-    )
+
+def _section_text(markdown: str) -> tuple[str, str]:
+    """Reuse the heading and body of an existing localized Markdown section."""
+    heading, _, body = dedent(markdown).strip().partition("\n")
+    return heading.lstrip("# "), dedent(body).strip()
 
 
 def render_step_problem_definition() -> None:
-    st.markdown(
-        tr("""
+    intro = tr("""
         ### Definizione problema
 
         L'obiettivo finale è costruire un modello che rappresenti nel modo più accurato
@@ -346,20 +363,19 @@ def render_step_problem_definition() -> None:
         gli elementi del sistema sulla base delle tre categorie definite dal
         **Multi-Level Perspective (MLP)**:
 
-        - :earth_africa: **Landscape** → livello macro: contesto esterno e fattori di lungo periodo
-        - :brick: **Regimes** → livello intermedio: strutture, regole e pratiche consolidate
-        - :arrow_heading_up: **Nicchie** → livello micro: innovazioni e sperimentazioni
+        - :material/public: **Landscape** → livello macro: contesto esterno e fattori di lungo periodo
+        - :material/account_balance: **Regimes** → livello intermedio: strutture, regole e pratiche consolidate
+        - :material/lightbulb: **Nicchie** → livello micro: innovazioni e sperimentazioni
         """)
-    )
-    with st.container():
+    st.markdown(intro)
+    with st.expander(tr("La mappa del primo workshop"), key="sd_workshop"):
         _show_image(
             IMAGE_WORKSHOP,
             tr("Risultati dell'analisi svolta durante il primo workshop. "
             "Il numero nei cerchi indica le menzioni del relativo elemento."),
         )
 
-    st.markdown(
-        tr("""
+    scope = tr("""
         #### A cosa è servito questo esercizio
 
         La mappatura MLP è servita soprattutto a decidere **che cosa sta dentro il
@@ -385,18 +401,13 @@ def render_step_problem_definition() -> None:
           dati storici**, che già contengono abitudini, preferenze e resistenze al
           cambiamento della popolazione ticinese
         """)
-    )
-
-    st.divider()
-    _render_model_architecture()
-
-    st.divider()
-    _render_policy_priorities()
+    heading, body = _section_text(scope)
+    with st.expander(heading, key="sd_scope"):
+        st.markdown(body)
 
 
 def render_step_qualitative_model() -> None:
-    st.markdown(
-        tr("""
+    intro = tr("""
         ### Modello qualitativo
 
         Una volta definito il sistema, il passo successivo consiste nella costruzione di
@@ -404,117 +415,13 @@ def render_step_qualitative_model() -> None:
         **System Dynamics**. Il CLD non contiene numeri: serve a rendere esplicito
         *quali* variabili si influenzano a vicenda e *in che direzione*.
         """)
-    )
-
-    col_arrows, col_loops = wrapping_columns(2, key="sd_arrows")
-    with col_arrows.container(border=True):
-        st.markdown(tr("**:material/arrow_right_alt: Come si legge una freccia**"))
-        st.markdown(
-            tr("""
-            - :blue-badge[**+**] le due variabili si muovono **nella stessa
-              direzione**: se la prima cresce, la seconda cresce
-            - :blue-badge[**−**] si muovono in **direzione opposta**: se la prima
-              cresce, la seconda cala
-            """)
-        )
-    with col_loops.container(border=True):
-        st.markdown(tr("**:material/loop: Come si legge un loop**"))
-        _render_loop_markdown(
-            tr("""
-            - :loop-r[**R** · Reinforcing] il giro di frecce **amplifica** la
-              variazione di partenza: la spinge sempre più lontano
-            - :loop-b[**B** · Balancing] il giro la **contrasta**: riporta il
-              sistema verso un equilibrio
-            """)
-        )
-
-    with st.container():
-        _show_image(
-            IMAGE_CLD,
-            tr("Causal Loop Diagram dei principali feedback del modello SURE-Ticino: "
-            "sedici loop collegano adozione tecnologica, domanda dalla rete, prezzo "
-            "dell'elettricità, costi di rete e strumenti di policy. Il CLD è una rappresentazione " 
-            "qualitativa della struttura causale: non mostra parametri, formule, ritardi né la " 
-            "disaggregazione per archetipo. Il comportamento simulato nasce dall'implementazione " 
-            "quantitativa congiunta di queste relazioni, non dalla presenza grafica di un singolo loop. "
-            "mostra parametri, formule, ritardi né la disaggregazione per archetipo. Il "
-            "comportamento simulato nasce dall'implementazione quantitativa congiunta di "
-            "queste relazioni, non dalla presenza grafica di un singolo loop."),
-        )
-
-    st.markdown(tr("#### Le quattro famiglie di feedback"))
-    st.markdown(
-        tr("I sedici loop del diagramma si raggruppano in quattro meccanismi ricorrenti. "
-        "Riconoscerli aiuta a interpretare i risultati delle sezioni *Simulazioni SEneCa*.")
-    )
-
-    col_1, col_2 = wrapping_columns(2, key="sd_feedback_1")
-    with col_1.container(border=True):
-        st.markdown(tr("**:material/groups: Diffusione sociale e limiti fisici**"))
-        _render_loop_markdown(
-            tr("""
-            :loop-r[R1] :loop-r[R2] :loop-r[R10] **Peer effect.** Più
-            impianti PV, pompe di calore e veicoli elettrici in circolazione, più la
-            tecnologia diventa visibile e familiare, più cresce chi la considera.
-
-            :loop-b[B1] :loop-b[B2] **Saturazione.** Ogni installazione
-            riduce il bacino di chi può ancora adottare: tetti idonei che si esauriscono,
-            edifici già convertiti.
-
-            :loop-b[B4] **Comunità energetiche.** Chi accede all'elettricità della
-            comunità senza impianto proprio ha meno motivi per installarlo dopo.
-
-            Insieme producono le tipiche **curve a S**: partenza lenta, accelerazione,
-            rallentamento finale.
-            """)
-        )
-    with col_2.container(border=True):
-        st.markdown(tr("**:material/bolt: Prezzo dell'elettricità**"))
-        _render_loop_markdown(
-            tr("""
-            :loop-r[R3] **Utility death spiral.** L'autoconsumo riduce i kWh
-            acquistati dalla rete, ma i costi fissi di distribuzione restano: si
-            ripartiscono su meno energia, il prezzo unitario sale e rende l'autoconsumo
-            ancora più prezioso.
-
-            :loop-r[R4] :loop-r[R11] **Elettrificazione.** Pompe di calore e
-            veicoli elettrici fanno l'opposto: più domanda su cui spalmare i costi fissi,
-            prezzo unitario più basso, tecnologia più conveniente.
-
-            :loop-r[R9] **Risanamento.** Meno fabbisogno significa meno domanda e
-            quindi prezzi unitari più alti, che aumentano il risparmio ottenibile
-            isolando l'involucro.
-            """)
-        )
-
-    col_3, col_4 = wrapping_columns(2, key="sd_feedback_2")
-    with col_3.container(border=True):
-        st.markdown(tr("**:material/electrical_services: Costi di adeguamento della rete**"))
-        _render_loop_markdown(
-            tr("""
-            :loop-r[R5] **PV.** Più impianti richiedono più rinforzi di rete, i
-            costi finiscono nel prezzo, e un prezzo alto rende l'autoconsumo più
-            redditizio: il loop si rinforza.
-
-            :loop-b[B3] :loop-b[B5] **Pompe di calore e veicoli elettrici.**
-            Stessi rinforzi, stesso aumento di prezzo, ma effetto opposto: qui
-            l'elettricità è un **costo operativo**, quindi le adozioni rallentano.
-            """)
-        )
-    with col_4.container(border=True):
-        st.markdown(tr("**:material/account_balance: Politiche e loro finanziamento**"))
-        _render_loop_markdown(
-            tr("""
-            :loop-r[R7] :loop-r[R8] **Supplementi di rete.** Più installazioni
-            PV incentivate, più fondi servono, più sale il supplemento federale e
-            cantonale sull'elettricità: il prezzo cresce e l'autoconsumo diventa ancora
-            più attraente.
-
-            :loop-r[R6] **Co-adozione PV e pompe di calore.** Una pompa di calore
-            aumenta i consumi autoconsumabili e rende il PV più redditizio; il PV abbassa
-            il costo percepito dell'elettricità per la pompa di calore.
-            """)
-        )
+    st.markdown(intro)
+    with st.expander(tr("### Architettura complessiva del modello").removeprefix("### "), key="sd_arch"):
+        _render_model_architecture()
+    with st.expander(tr("La mappa delle relazioni e dei cicli di retroazione"), key="sd_causal_map"):
+        _render_causal_map()
+    with st.expander(tr("#### Le quattro famiglie di feedback").removeprefix("#### "), key="sd_feedback"):
+        _render_feedback_families()
 
     with st.expander(
         tr("Perché lo stesso aumento di prezzo accelera il PV ma frena pompe di calore "
@@ -540,9 +447,125 @@ def render_step_qualitative_model() -> None:
             """)
         )
 
-def render_step_quantitative_model() -> None:
+def _render_causal_map() -> None:
+    col_arrows, col_loops = explanation_columns(
+        "sd_arrows",
+        (tr("Come si legge una freccia"), "arrow_right_alt"),
+        (tr("Come si legge un loop"), "loop"),
+    )
+    with col_arrows:
+        st.markdown(
+            tr("""
+            - :blue-badge[**+**] le due variabili si muovono **nella stessa
+              direzione**: se la prima cresce, la seconda cresce
+            - :blue-badge[**−**] si muovono in **direzione opposta**: se la prima
+              cresce, la seconda cala
+            """)
+        )
+    with col_loops:
+        _render_loop_markdown(
+            tr("""
+            - :loop-r[**R** · Reinforcing] il giro di frecce **amplifica** la
+              variazione di partenza: la spinge sempre più lontano
+            - :loop-b[**B** · Balancing] il giro la **contrasta**: riporta il
+              sistema verso un equilibrio
+            """)
+        )
+
+    with st.container():
+        _show_image(
+            IMAGE_CLD,
+            tr("Causal Loop Diagram dei principali feedback del modello SURE-Ticino: "
+            "sedici loop collegano adozione tecnologica, domanda dalla rete, prezzo "
+            "dell'elettricità, costi di rete e strumenti di policy. Il CLD è una rappresentazione " 
+            "qualitativa della struttura causale: non mostra parametri, formule, ritardi né la " 
+            "disaggregazione per archetipo. Il comportamento simulato nasce dall'implementazione " 
+            "quantitativa congiunta di queste relazioni, non dalla presenza grafica di un singolo loop. "
+            "mostra parametri, formule, ritardi né la disaggregazione per archetipo. Il "
+            "comportamento simulato nasce dall'implementazione quantitativa congiunta di "
+            "queste relazioni, non dalla presenza grafica di un singolo loop."),
+        )
+
+def _render_feedback_families() -> None:
     st.markdown(
-        tr("""
+        tr("I sedici loop del diagramma si raggruppano in quattro meccanismi ricorrenti. "
+        "Riconoscerli aiuta a interpretare i risultati delle sezioni *Simulazioni SEneCa*.")
+    )
+
+    col_1, col_2 = explanation_columns(
+        "sd_feedback_1",
+        (tr("Diffusione sociale e limiti fisici"), "groups"),
+        (tr("Prezzo dell'elettricità"), "bolt"),
+    )
+    with col_1:
+        _render_loop_markdown(
+            tr("""
+            :loop-r[R1] :loop-r[R2] :loop-r[R10] **Peer effect.** Più
+            impianti PV, pompe di calore e veicoli elettrici in circolazione, più la
+            tecnologia diventa visibile e familiare, più cresce chi la considera.
+
+            :loop-b[B1] :loop-b[B2] **Saturazione.** Ogni installazione
+            riduce il bacino di chi può ancora adottare: tetti idonei che si esauriscono,
+            edifici già convertiti.
+
+            :loop-b[B4] **Comunità energetiche.** Chi accede all'elettricità della
+            comunità senza impianto proprio ha meno motivi per installarlo dopo.
+
+            Insieme producono le tipiche **curve a S**: partenza lenta, accelerazione,
+            rallentamento finale.
+            """)
+        )
+    with col_2:
+        _render_loop_markdown(
+            tr("""
+            :loop-r[R3] **Utility death spiral.** L'autoconsumo riduce i kWh
+            acquistati dalla rete, ma i costi fissi di distribuzione restano: si
+            ripartiscono su meno energia, il prezzo unitario sale e rende l'autoconsumo
+            ancora più prezioso.
+
+            :loop-r[R4] :loop-r[R11] **Elettrificazione.** Pompe di calore e
+            veicoli elettrici fanno l'opposto: più domanda su cui spalmare i costi fissi,
+            prezzo unitario più basso, tecnologia più conveniente.
+
+            :loop-r[R9] **Risanamento.** Meno fabbisogno significa meno domanda e
+            quindi prezzi unitari più alti, che aumentano il risparmio ottenibile
+            isolando l'involucro.
+            """)
+        )
+
+    col_3, col_4 = explanation_columns(
+        "sd_feedback_2",
+        (tr("Costi di adeguamento della rete"), "electrical_services"),
+        (tr("Politiche e loro finanziamento"), "account_balance"),
+    )
+    with col_3:
+        _render_loop_markdown(
+            tr("""
+            :loop-r[R5] **PV.** Più impianti richiedono più rinforzi di rete, i
+            costi finiscono nel prezzo, e un prezzo alto rende l'autoconsumo più
+            redditizio: il loop si rinforza.
+
+            :loop-b[B3] :loop-b[B5] **Pompe di calore e veicoli elettrici.**
+            Stessi rinforzi, stesso aumento di prezzo, ma effetto opposto: qui
+            l'elettricità è un **costo operativo**, quindi le adozioni rallentano.
+            """)
+        )
+    with col_4:
+        _render_loop_markdown(
+            tr("""
+            :loop-r[R7] :loop-r[R8] **Supplementi di rete.** Più installazioni
+            PV incentivate, più fondi servono, più sale il supplemento federale e
+            cantonale sull'elettricità: il prezzo cresce e l'autoconsumo diventa ancora
+            più attraente.
+
+            :loop-r[R6] **Co-adozione PV e pompe di calore.** Una pompa di calore
+            aumenta i consumi autoconsumabili e rende il PV più redditizio; il PV abbassa
+            il costo percepito dell'elettricità per la pompa di calore.
+            """)
+        )
+
+def render_step_quantitative_model() -> None:
+    intro = tr("""
         ### Modello quantitativo
 
         Per tradurre la struttura causale in un modello che produca numeri, la prima
@@ -554,137 +577,155 @@ def render_step_quantitative_model() -> None:
         **consumi**. Non sono rappresentazioni esaustive né dettagliate: servono a
         dare un'idea del tipo di informazione raccolta e della sua granularità.
         """)
-    )
+    st.markdown(intro)
 
+    st.session_state.setdefault("sd_quant_view", "Produzione")
     view = st.segmented_control(
         tr("Area di approfondimento"),
         ["Produzione", "Consumi"],
         format_func={value: tr(value) for value in ["Produzione", "Consumi"]}.get,
-        default="Produzione",
+        required=True,
         key="sd_quant_view",
     )
 
-    if (view or "Produzione") == "Produzione":
-        st.subheader(tr("Produzione storica"))
-        st.markdown(
-            tr("""
+    if view == "Produzione":
+        with st.expander(tr("Produzione elettrica per fonte"), key="sd_supply"):
+            st.subheader(tr("Produzione storica"), icon=":material/show_chart:", anchor=False)
+            _render_supply()
+        with st.expander(tr("Fotovoltaico per distretto e tipo di edificio"), key="sd_solar"):
+            st.subheader(tr("Adozione pannelli fotovoltaici"), icon=":material/solar_power:", anchor=False)
+            _render_solar()
+    else:
+        with st.expander(tr("Consumi di energia e di elettricità"), key="sd_use"):
+            st.subheader(tr("Consumi storici per settore"), icon=":material/bar_chart:", anchor=False)
+            _render_consumption()
+        with st.expander(tr("La mappa degli edifici di Massagno"), key="sd_buildings"):
+            st.subheader(tr("Settore residenziale"), icon=":material/home:", anchor=False)
+            _render_residential()
+
+
+def _render_supply() -> None:
+    st.markdown(
+        tr("""
             Produzione annua di energia elettrica in Ticino, 2011–2024. A sinistra le
             fonti idroelettriche (bacini, acqua fluente, pompaggio) e le altre fonti;
             a destra il dettaglio delle fonti non idroelettriche, con crescita del
             solare negli ultimi anni.
             """)
+    )
+    years1, series1 = load_historical_hydro_production()
+    prod_df = load_production_csv()
+    years2, series2 = production_line_series(
+        prod_df, ["Fotovoltaico", "Acqua fluente", "Cogenerazione", "Eolico"],
+    )
+    series2 = {
+        ("Rifiuti" if name == "Cogenerazione" else name): values
+        for name, values in series2.items()
+    }
+    c1, c2 = wrapping_columns(2, key="sd_production")
+    with c1:
+        _render_echarts_line(
+            years1, series1, unit="GWh",
+            chart_key="sd_prod_hydro",
+            title="Produzione totale annua",
         )
-        years1, series1 = load_historical_hydro_production()
-        prod_df = load_production_csv()
-        years2, series2 = production_line_series(
-            prod_df, ["Fotovoltaico", "Acqua fluente", "Cogenerazione", "Eolico"],
+    with c2:
+        _render_echarts_line(
+            years2, series2, unit="GWh",
+            chart_key="sd_prod_other",
+            title="Produzione totale annua (dettaglio)",
         )
-        series2 = {
-            ("Rifiuti" if name == "Cogenerazione" else name): values
-            for name, values in series2.items()
-        }
-        c1, c2 = wrapping_columns(2, key="sd_production")
-        with c1:
-            _render_echarts_line(
-                years1, series1, unit="GWh",
-                chart_key="sd_prod_hydro",
-                title="Produzione totale annua",
-            )
-        with c2:
-            _render_echarts_line(
-                years2, series2, unit="GWh",
-                chart_key="sd_prod_other",
-                title="Produzione totale annua (dettaglio)",
-            )
 
-        st.subheader(tr("Adozione pannelli fotovoltaici"))
-        st.markdown(
-            tr("La diffusione del fotovoltaico è ricostruita **impianto per impianto** e "
-            "poi aggregata secondo le dimensioni che il modello usa per distinguere "
-            "gli archetipi: a sinistra per **distretto**, a destra per **tipo di edificio**.")
-        )
-        years_dist, series_dist = load_pv_buildings_input("Distretto")
-        years_type, series_type = load_pv_buildings_input("Tipo di edificio")
-        c_pv1, c_pv2 = wrapping_columns(2, key="sd_pv_history")
-        with c_pv1:
-            _render_echarts_line(
-                years_dist, series_dist,
-                unit="edifici con PV",
-                chart_key="sd_pv_buildings_distretto",
-                title="Edifici con fotovoltaico per distretto (cumulati)",
-                height=460,
-            )
-        with c_pv2:
-            _render_echarts_line(
-                years_type, series_type,
-                unit="edifici con PV",
-                chart_key="sd_pv_buildings_tipo",
-                title="Edifici con fotovoltaico per tipo di edificio (cumulati)",
-                height=460,
-            )
 
-    else:
-        st.subheader(tr("Consumi storici per settore"))
-        st.markdown(
-            tr("""
+def _render_solar() -> None:
+    st.markdown(
+        tr("La diffusione del fotovoltaico è ricostruita **impianto per impianto** e "
+        "poi aggregata secondo le dimensioni che il modello usa per distinguere "
+        "gli archetipi: a sinistra per **distretto**, a destra per **tipo di edificio**.")
+    )
+    years_dist, series_dist = load_pv_buildings_input("Distretto")
+    years_type, series_type = load_pv_buildings_input("Tipo di edificio")
+    c_pv1, c_pv2 = wrapping_columns(2, key="sd_pv_history")
+    with c_pv1:
+        _render_echarts_line(
+            years_dist, series_dist,
+            unit="edifici con PV",
+            chart_key="sd_pv_buildings_distretto",
+            title="Edifici con fotovoltaico per distretto (cumulati)",
+            height=460,
+        )
+    with c_pv2:
+        _render_echarts_line(
+            years_type, series_type,
+            unit="edifici con PV",
+            chart_key="sd_pv_buildings_tipo",
+            title="Edifici con fotovoltaico per tipo di edificio (cumulati)",
+            height=460,
+        )
+
+
+def _render_consumption() -> None:
+    st.markdown(
+        tr("""
             Consumi storici per settore finale di utilizzo e consumo di elettricità.
             Seleziona un anno per la ripartizione a torta.
             """)
+    )
+
+    df_energy = load_sector_csv("Historical energy consumption.csv")
+    cats_e, series_e = sector_csv_to_stacked(df_energy)
+    years_e = sorted(int(y) for y in df_energy[_year_column(df_energy)].tolist())
+
+    df_elec = load_sector_csv("Historical electricity consumption.csv")
+    cats_el, series_el = sector_csv_to_stacked(df_elec)
+    years_el = sorted(int(y) for y in df_elec[_year_column(df_elec)].tolist())
+
+    c1, c2 = wrapping_columns(2, key="sd_consumption_energy")
+    with c1:
+        _render_echarts_stacked(
+            cats_e, series_e, unit="GWh",
+            chart_key="sd_energy_stacked",
+            title="Consumo energia annuale per settore",
+        )
+    with c2:
+        year1 = st.selectbox(tr("Anno (consumi totali)"), years_e, key="sd_year_energy")
+        pie_cats, pie_vals = sector_pie_at_year(df_energy, year1)
+        _render_echarts_pie(
+            pie_cats, pie_vals, unit="GWh",
+            chart_key="sd_energy_pie",
+            title=f"Ripartizione {year1}",
         )
 
-        df_energy = load_sector_csv("Historical energy consumption.csv")
-        cats_e, series_e = sector_csv_to_stacked(df_energy)
-        years_e = sorted(int(y) for y in df_energy[_year_column(df_energy)].tolist())
+    c1, c2 = wrapping_columns(2, key="sd_consumption_electricity")
+    with c1:
+        _render_echarts_stacked(
+            cats_el, series_el, unit="GWh",
+            chart_key="sd_elec_stacked",
+            title="Consumo elettricità annuale per settore",
+        )
+    with c2:
+        year2 = st.selectbox(tr("Anno (elettricità)"), years_el, key="sd_year_elec")
+        pie_cats, pie_vals = sector_pie_at_year(df_elec, year2)
+        _render_echarts_pie(
+            pie_cats, pie_vals, unit="GWh",
+            chart_key="sd_elec_pie",
+            title=f"Ripartizione {year2}",
+        )
 
-        df_elec = load_sector_csv("Historical electricity consumption.csv")
-        cats_el, series_el = sector_csv_to_stacked(df_elec)
-        years_el = sorted(int(y) for y in df_elec[_year_column(df_elec)].tolist())
 
-        c1, c2 = wrapping_columns(2, key="sd_consumption_energy")
-        with c1:
-            _render_echarts_stacked(
-                cats_e, series_e, unit="GWh",
-                chart_key="sd_energy_stacked",
-                title="Consumo energia annuale per settore",
-            )
-        with c2:
-            year1 = st.selectbox(tr("Anno (consumi totali)"), years_e, key="sd_year_energy")
-            pie_cats, pie_vals = sector_pie_at_year(df_energy, year1)
-            _render_echarts_pie(
-                pie_cats, pie_vals, unit="GWh",
-                chart_key="sd_energy_pie",
-                title=f"Ripartizione {year1}",
-            )
-
-        c1, c2 = wrapping_columns(2, key="sd_consumption_electricity")
-        with c1:
-            _render_echarts_stacked(
-                cats_el, series_el, unit="GWh",
-                chart_key="sd_elec_stacked",
-                title="Consumo elettricità annuale per settore",
-            )
-        with c2:
-            year2 = st.selectbox(tr("Anno (elettricità)"), years_el, key="sd_year_elec")
-            pie_cats, pie_vals = sector_pie_at_year(df_elec, year2)
-            _render_echarts_pie(
-                pie_cats, pie_vals, unit="GWh",
-                chart_key="sd_elec_pie",
-                title=f"Ripartizione {year2}",
-            )
-
-        st.subheader(tr("Settore residenziale"))
-        st.markdown(
-            tr("""
+def _render_residential() -> None:
+    st.markdown(
+        tr("""
             Il settore residenziale è la principale fonte di consumo. Gli edifici sono
             categorizzati in **archetipi** (tipo, PV, tecnologia di riscaldamento,
             efficienza). La mappa mostra un esempio per il comune di Massagno.
             """)
-        )
-        map_html = load_map_html()
-        if map_html is None:
-            st.warning(tr('Mappa HTML non trovata: `{v0}`', v0=MAP_HTML))
-        else:
-            st.iframe(map_html, height=600)
+    )
+    map_html = load_map_html()
+    if map_html is None:
+        st.warning(tr('Mappa HTML non trovata: `{v0}`', v0=MAP_HTML))
+    else:
+        st.iframe(map_html, height=600)
 
 
 CALIBRATION_CHARTS = (
@@ -696,8 +737,7 @@ CALIBRATION_CHARTS = (
 
 
 def render_step_calibration() -> None:
-    st.markdown(
-        tr("""
+    intro = tr("""
         ### Calibrazione
 
         Non tutti i parametri del modello si possono leggere in una fonte. Costi,
@@ -710,25 +750,7 @@ def render_step_calibration() -> None:
         lasciato correre sul **periodo coperto dai dati storici**, riproduce le decisioni che in
         quegli anni sono state osservate davvero.
         """)
-    )
-
-    col_a, col_b = wrapping_columns(2, key="sd_calibration_intro")
-    with col_a.container(border=True):
-        st.markdown(tr("**:material/tune: Cosa si stima**"))
-        st.markdown(
-            tr("Si cambiano alcuni parametri del modello, quelli che descrivono "
-            "come le persone scelgono, finché le adozioni simulate **riproducono "
-            "i dati storici** disponibili per ciascuna tecnologia. I parametri tecnici ed economici "
-            "restano fissi.")
-        )
-    with col_b.container(border=True):
-        st.markdown(tr("**:material/database: Contro quali dati**"))
-        st.markdown(
-            tr("Le serie annuali osservate di adozione: fotovoltaico, pompe di calore, "
-            "accumulatori, sostituzioni di riscaldamento, risanamenti e "
-            "immatricolazioni di veicoli.")
-        )
-
+    st.markdown(intro)
     st.warning(
         tr("""
         **Calibrare non vuol dire prevedere.** Un modello che ricostruisce bene il
@@ -741,9 +763,37 @@ def render_step_calibration() -> None:
         """),
         icon=":material/compare_arrows:",
     )
+    with st.expander(tr("Come si stimano i parametri"), key="sd_parameters"):
+        _render_parameters()
+    with st.expander(
+        tr("#### Quanto bene il modello ricostruisce il passato").removeprefix("#### "),
+        key="sd_observed",
+    ):
+        _render_calibration_results()
 
-    st.divider()
-    st.markdown(tr("#### Quanto bene il modello ricostruisce il passato"))
+
+def _render_parameters() -> None:
+    col_a, col_b = explanation_columns(
+        "sd_calibration_intro",
+        (tr("Cosa si stima"), "tune"),
+        (tr("Contro quali dati"), "database"),
+    )
+    with col_a:
+        st.markdown(
+            tr("Si cambiano alcuni parametri del modello, quelli che descrivono "
+            "come le persone scelgono, finché le adozioni simulate **riproducono "
+            "i dati storici** disponibili per ciascuna tecnologia. I parametri tecnici ed economici "
+            "restano fissi.")
+        )
+    with col_b:
+        st.markdown(
+            tr("Le serie annuali osservate di adozione: fotovoltaico, pompe di calore, "
+            "accumulatori, sostituzioni di riscaldamento, risanamenti e "
+            "immatricolazioni di veicoli.")
+        )
+
+
+def _render_calibration_results() -> None:
     st.markdown(
         tr("Quelli sotto sono solo **alcuni esempi** dei dati usati per la "
         "calibrazione: le barre confrontano, anno per anno, le adozioni "

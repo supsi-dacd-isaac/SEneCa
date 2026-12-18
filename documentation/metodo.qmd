@@ -1,0 +1,228 @@
+# Fondamenti metodologici e architettura generale {#sec-fondamenti-metodologici-e-architettura-generale}
+
+## Approccio metodologico {#sec-approccio}
+
+### System Dynamics {#sec-sd}
+
+Il modello SEneCa è sviluppato secondo l'approccio System Dynamics (SD), una metodologia di simulazione concepita per analizzare il comportamento nel tempo di sistemi complessi caratterizzati da accumuli, ritardi, non-linearità e meccanismi di retroazione [@forrester_industrial_1997; @richardson_reflections_2011; @sterman_system_2002]. L'approccio non considera l'evoluzione del sistema come il risultato di una successione di eventi indipendenti, ma come il prodotto della struttura causale che collega le sue componenti. Il comportamento osservato emerge quindi dall'interazione tra gli stati accumulati del sistema, i flussi che ne determinano la variazione e le informazioni utilizzate dagli attori per prendere decisioni.
+
+La struttura quantitativa di un modello SD si basa principalmente su quattro categorie di elementi:
+
+- stock, che rappresentano quantità accumulate nel tempo;
+- flussi, che incrementano o riducono gli stock;
+- variabili ausiliarie, utilizzate per rappresentare relazioni tecniche, economiche, comportamentali o istituzionali;
+- parametri e variabili esogene, il cui andamento viene specificato al di fuori della struttura endogena del modello.
+
+In forma generale, l'evoluzione di uno stock $S$ può essere espressa come:
+
+$$
+S(t)=S(t_0) + \int_{t_0}^t[I(\tau)-O(\tau)]d\tau
+$$ {#eq-c2-1}
+
+dove $I$ e $O$ rappresentano rispettivamente i flussi in entrata e in uscita. Nel modello SEneCa, esempi di stock sono il numero di edifici appartenenti a una determinata configurazione tecnologica o il parco veicoli per tipologia di alimentazione. Le installazioni, le sostituzioni, le costruzioni, le demolizioni e le dismissioni costituiscono invece esempi di flussi che modificano tali stock.
+
+Un elemento centrale dell'approccio è la presenza di feedback loop, ossia catene causali attraverso le quali una variazione iniziale produce effetti che ritornano a influenzare la variabile di partenza. I feedback possono essere:
+
+- reinforcing, quando amplificano una variazione iniziale;
+- balancing, quando contrastano la variazione e tendono a stabilizzare il sistema.
+
+Un esempio di feedback reinforcing è costituito dal peer effect: una maggiore diffusione di una tecnologia ne aumenta la visibilità e l'accettazione sociale, favorendo ulteriori adozioni. Un esempio di feedback balancing è invece la progressiva riduzione del numero di edifici ancora eleggibili per l'installazione di PV o per la sostituzione di una determinata tecnologia. I diagrammi causali presentati nella Sezione [-@sec-diagramma-causale] illustrano qualitativamente i principali feedback rappresentati nel modello.
+
+SD è particolarmente adatto allo studio delle transizioni energetiche perché queste dipendono da processi caratterizzati da tempi differenti e da forti dipendenze dal percorso seguito. Gli edifici, gli impianti di riscaldamento, i veicoli e le infrastrutture energetiche hanno vite utili relativamente lunghe; le decisioni di investimento avvengono solo in determinati momenti; gli effetti di una politica possono manifestarsi con ritardo; inoltre, l'adozione delle tecnologie modifica prezzi, domanda energetica, costi infrastrutturali e disponibilità delle risorse pubbliche, influenzando a sua volta le decisioni successive [@hafner_building_2024].
+
+Il modello non assume che famiglie, aziende elettriche e autorità pubbliche conoscano in anticipo l'intera evoluzione futura del sistema. Le decisioni vengono prese sulla base delle condizioni osservate o percepite nel periodo considerato, come i prezzi correnti, i costi tecnologici, gli incentivi disponibili, la diffusione già raggiunta dalle tecnologie e i vincoli regolatori in vigore. Per le principali tecnologie decentralizzate, il modello calcola un'utilità percepita, che combina attributi economici, tecnici, sociali e comportamentali. Tale utilità viene successivamente tradotta in una probabilità di scelta. Questa formulazione rappresenta una forma aggregata di razionalità limitata: gli attori reagiscono agli incentivi e alle condizioni del sistema, ma non dispongono di informazione completa, non hanno perfetta previsione e non selezionano necessariamente l'alternativa economicamente ottimale [@li_actors_2017; @li_review_2015].
+
+Il modello si distingue quindi da un modello di ottimizzazione. Un modello di ottimizzazione ricerca la configurazione che minimizza o massimizza una funzione obiettivo nel rispetto di un insieme di vincoli e può, a seconda della formulazione, assumere perfetta previsione. Il modello SEneCa non identifica invece automaticamente una configurazione ottimale: simula il comportamento che deriva dalle regole decisionali e dalle relazioni causali specificate. Politiche alternative vengono valutate confrontando gli scenari risultanti, senza presupporre che il sistema o i singoli attori convergano verso una soluzione globalmente ottimale. Questa impostazione permette di analizzare non soltanto gli effetti diretti di una politica, ma anche le sue conseguenze indirette e potenzialmente inattese.
+
+### Natura ibrida del modello {#sec-hybrid-model}
+
+Il modello adotta una struttura ibrida bottom-up/top-down. In questo contesto, il termine “ibrido” non indica l'accoppiamento tra modelli software indipendenti, ma l'integrazione, all'interno dello stesso framework, di una rappresentazione disaggregata degli attori e delle tecnologie con una rappresentazione aggregata delle dinamiche di sistema [@ghersi_hybrid_2015]. La necessità di tale integrazione deriva dai limiti che caratterizzano i due approcci quando vengono applicati separatamente. I modelli bottom-up permettono di rappresentare dettagliatamente l'eterogeneità tecnica, geografica e comportamentale, ma spesso trattano prezzi, politiche e condizioni generali del sistema come variabili esogene. I modelli top-down consentono invece di rappresentare feedback aggregati, ritardi e relazioni macroeconomiche o istituzionali, ma tendono a ridurre la diversità degli edifici e degli attori a poche configurazioni medie [@connolly_review_2010]. Il modello SEneCa combina i vantaggi dei due livelli.
+
+**Rappresentazione bottom-up.**
+
+Il settore residenziale è rappresentato mediante archetipi che raggruppano edifici con caratteristiche tecniche, territoriali e tecnologiche simili. Le decisioni di adozione sono calcolate a questo livello di aggregazione e determinano trasferimenti di quote dello stock tra configurazioni differenti, anziché decisioni stocastiche di singoli edifici. La definizione degli archetipi, le relative dimensioni di classificazione e la struttura degli stock sono descritte in dettaglio nella Sezione [-@sec-archetipi].
+
+**Rappresentazione top-down**
+
+Gli effetti delle decisioni disaggregate vengono aggregati per determinare le principali grandezze di sistema, tra cui domanda di elettricità, consumo finale dei differenti vettori energetici, produzione fotovoltaica, emissioni di gas serra, costi energetici, domanda servita dalla rete, costi di distribuzione, prezzo finale dell'elettricità e risorse disponibili per incentivi e altri strumenti di sostegno. Il livello top-down include inoltre i moduli relativi alla produzione elettrica centralizzata, al bilancio tra domanda e offerta, alle utility elettriche e alle autorità pubbliche. Questi moduli rappresentano processi che non possono essere attribuiti a un singolo archetipo edilizio, ma che dipendono dall'effetto aggregato delle decisioni decentralizzate.
+
+#### Collegamento tra i due livelli {#sec-collegamento-livelli .unnumbered}
+
+L'integrazione tra i livelli bottom-up e top-down avviene in entrambe le direzioni:
+
+$$
+\text{decisioni disaggregate}
+\;\longrightarrow\;
+\text{risultati aggregati}
+\;\longrightarrow\;
+\text{nuove condizioni decisionali}.
+$$
+
+Ad esempio, la diffusione del PV nei differenti archetipi riduce la domanda acquistata dalla rete attraverso l'autoconsumo. La riduzione della domanda servita può aumentare la componente unitaria dei costi di distribuzione, se una parte rilevante dei costi della rete rimane fissa. Il conseguente aumento del prezzo dell'elettricità modifica l'attrattività economica del PV e delle pompe di calore nelle decisioni successive. La struttura ibrida consente pertanto di rappresentare contemporaneamente:
+
+1. l'eterogeneità delle decisioni tecnologiche;
+2. la loro aggregazione in domanda, produzione, costi ed emissioni;
+3. i feedback del sistema energetico e delle istituzioni verso le decisioni future.
+
+L'integrazione tra archetipi, modelli discreti di scelta e feedback aggregati consente quindi di collegare le decisioni tecnologiche decentralizzate all'evoluzione delle principali grandezze di sistema e, viceversa, di rappresentare come prezzi, costi infrastrutturali e strumenti di policy influenzino le decisioni successive.
+
+### Risoluzione temporale e spaziale {#sec-risoluzione}
+
+#### Orizzonte e risoluzione temporale {#sec-risoluzione-temporale .unnumbered}
+
+La versione corrente del modello considera un orizzonte di simulazione compreso tra il 2011 e il 2050. Il periodo 2011–2025 è utilizzato per confrontare il comportamento simulato con i dati storici e per calibrare le dinamiche di adozione. L’ultimo anno disponibile dipende dalla serie osservata: le adozioni di fotovoltaico residenziale e non residenziale e di pompe di calore sono calibrate fino al 2025, mentre per le altre tecnologie la calibrazione si ferma all’ultimo anno con dati completi (le finestre per modulo sono riportate nel Capitolo [-@sec-calibrazione]). Dal 2026 le leve di policy assumono i valori dello scenario e il periodo 2026–2050 è utilizzato per l’esplorazione degli scenari futuri. Il 2050 è assunto come anno finale in coerenza con gli obiettivi climatici ed energetici svizzeri e con i principali scenari federali di lungo periodo.
+
+Il modello utilizza un time step annuale. In ciascun anno vengono aggiornati:
+
+- gli stock edilizi e tecnologici;
+- le sostituzioni degli impianti giunti a fine vita;
+- le nuove installazioni;
+- i risanamenti;
+- il parco veicoli;
+- le capacità di produzione;
+- i consumi energetici;
+- le emissioni;
+- i prezzi;
+- i costi infrastrutturali;
+- le entrate e le spese associate agli strumenti di policy.
+
+La risoluzione annuale è coerente con la finalità principale del modello, che consiste nell'analizzare processi di diffusione tecnologica e trasformazione strutturale su un orizzonte pluridecennale. Le decisioni considerate sono generalmente associate a cicli di sostituzione, investimento e revisione delle politiche che si sviluppano su scale temporali annuali o superiori. Una risoluzione più fine aumenterebbe significativamente il numero di variabili e il costo computazionale, senza necessariamente migliorare la rappresentazione delle decisioni di adozione, che costituiscono il nucleo dell'analisi.
+
+#### Profili infra-annuali di domanda e produzione {#sec-profili-annuali .unnumbered}
+
+Sebbene le dinamiche degli stock siano simulate annualmente, il modulo elettrico utilizza profili temporali rappresentativi per distribuire la domanda e la produzione all'interno dell'anno. I consumi annuali calcolati per i differenti settori e usi finali vengono associati a profili di carico normalizzati. Analogamente, la produzione di tecnologie quali PV, eolico, acqua fluente e idroelettrico viene distribuita utilizzando profili coerenti con le caratteristiche delle rispettive fonti. In forma generale, la domanda del settore o uso finale nell'ora $h$ è ottenuta come:
+
+$$
+D_{u,m,h,t} = D^{\mathrm{ann}}_{u,t} \cdot \phi^{D}_{u,m,h}
+$$ {#eq-c2-2}
+
+Dove $D^{\mathrm{ann}}_{u,t}$ è la domanda annuale calcolata per l'uso finale $u$ nell'anno $t$ e $\phi^{D}_{u,m,h}$ è il profilo normalizzato di domanda, definito su un giorno tipo per ciascun mese. Ogni giorno tipo rappresenta $365/12$ giorni, e la somma del profilo su tutti i mesi e le ore, pesata in questo modo, è pari a uno. Una formulazione analoga viene utilizzata per la produzione:
+
+$$
+G_{k,m,h,t} = G^{\mathrm{ann}}_{k,t} \cdot \phi^{G}_{k,m,h}
+$$ {#eq-c2-3}
+
+dove $G^{\mathrm{ann}}_{k,t}$ rappresenta la produzione annuale della tecnologia $k$ e $\phi^{G}_{k,m,h}$ il relativo profilo normalizzato, con la stessa struttura per mese e ora. I risultati del calcolo orario vengono successivamente aggregati e utilizzati nelle dinamiche annuali. La struttura deve pertanto essere interpretata come un modello di transizione con risoluzione annuale, integrato da un calcolo rappresentativo del bilancio elettrico. Non si tratta di un modello dettagliato di unit commitment, power flow o mercato elettrico.
+
+#### Perimetro e risoluzione spaziale {#sec-risoluzione-spaziale .unnumbered}
+
+Il perimetro geografico del modello è il Canton Ticino. La principale risoluzione subcantonale è rappresentata dagli otto distretti: Bellinzona, Blenio, Leventina, Locarno, Lugano, Mendrisio, Riviera, Vallemaggia. La scelta della scala distrettuale permette di rappresentare differenze territoriali rilevanti mantenendo una dimensione computazionale gestibile. Tra le caratteristiche che possono variare a livello distrettuale rientrano:
+
+- composizione del patrimonio edilizio;
+- distribuzione delle tipologie di riscaldamento;
+- classe energetica degli edifici;
+- potenziale del PV;
+- quota di residenze primarie e secondarie;
+- diffusione dei veicoli.
+
+Non tutte le variabili sono tuttavia rappresentate alla medesima scala. Il modello integra tre livelli geografici e istituzionali:
+
+1. livello distrettuale, utilizzato per le caratteristiche territoriali e per parte delle dinamiche di domanda e adozione;
+2. livello cantonale, utilizzato per il bilancio energetico complessivo, la produzione centralizzata, la rete e le politiche di competenza cantonale;
+3. livello federale, utilizzato per gli strumenti nazionali, i relativi parametri e alcune condizioni di contesto.
+
+Le grandezze distrettuali vengono aggregate per ottenere risultati cantonali. Al contrario, le variabili definite a livello cantonale o federale vengono applicate agli archetipi o ai distretti secondo le regole specifiche del modello. La risoluzione distrettuale non equivale a una rappresentazione esplicita della topologia delle reti. Il modello non simula singole linee elettriche, cabine, condotte del gas o reti di teleriscaldamento. La disponibilità delle infrastrutture viene rappresentata mediante indicatori, quote di edifici eleggibili o costi aggregati.
+
+## Architettura complessiva del modello {#sec-architettura}
+
+### Panoramica dei moduli {#sec-panoramica-moduli}
+
+La Figura [-@fig-model-architecture] presenta una rappresentazione funzionale semplificata dell'architettura del modello SEneCa. La figura non descrive nel dettaglio le singole relazioni causali né le equazioni implementate, che sono approfondite nel Capitolo [-@sec-descrizione-moduli]. Il suo obiettivo è mostrare i principali componenti del modello, le rispettive funzioni e le informazioni scambiate tra i settori di domanda, il sistema di approvvigionamento elettrico, le utility e le autorità pubbliche.
+
+L'architettura è articolata in quattro macrocomponenti: domanda e adozione delle tecnologie, offerta energetica e bilancio elettrico, utility elettriche e reti di distribuzione e autorità pubbliche e politiche. Sebbene tali componenti siano rappresentate separatamente per facilitarne la lettura, esse formano un unico sistema dinamico nel quale le decisioni tecnologiche modificano consumi e produzione, mentre prezzi, costi infrastrutturali e politiche influenzano le decisioni successive. Questa impostazione permette di collegare le scelte effettuate nei diversi settori a risultati aggregati quali domanda elettrica, consumo dei combustibili, produzione decentralizzata e necessità di importazione.
+
+![Architettura funzionale del modello SEneCa. I principali moduli sono raggruppati in quattro macrocomponenti: domanda e adozione delle tecnologie, offerta energetica e bilancio elettrico, utility elettriche e reti di distribuzione, e autorità pubbliche e politiche.](figures/model-architecture.png){#fig-model-architecture width="100%"}
+
+#### Domanda e adozione delle tecnologie {#sec-domanda-tecnologie .unnumbered}
+
+La prima macrocomponente comprende i settori che determinano la domanda energetica cantonale e, nei casi rappresentati endogenamente, l'evoluzione degli stock tecnologici. Essa è suddivisa in tre moduli: settore residenziale, trasporti, industria e terziario. Il settore residenziale costituisce la parte maggiormente disaggregata del modello ed è rappresentato attraverso archetipi edilizi. Al suo interno sono modellati quattro processi principali:
+
+- l'evoluzione dello stock edilizio mediante costruzioni e demolizioni;
+- la sostituzione dei sistemi di riscaldamento;
+- il risanamento energetico dell'involucro;
+- l'adozione di impianti fotovoltaici, batterie e configurazioni di autoconsumo individuale o collettivo.
+
+Le decisioni relative a riscaldamento, risanamento e fotovoltaico sono interdipendenti. Il risanamento modifica il fabbisogno termico dell'edificio e quindi i costi operativi e il dimensionamento dei sistemi di riscaldamento; la presenza di una pompa di calore aumenta la domanda elettrica e può migliorare la convenienza del fotovoltaico; la disponibilità di produzione e accumulo decentralizzati influenza invece il livello di autoconsumo e l'energia acquistata dalla rete. Il modello integra tali decisioni all'interno di un quadro unitario e rappresenta i loro effetti aggregati su consumi, emissioni e prezzi.
+
+Il modulo trasporti rappresenta l'evoluzione del parco veicoli e la scelta tra differenti tecnologie di propulsione. La composizione delle nuove immatricolazioni dipende dall'utilità percepita delle alternative disponibili e dalla loro presenza nel consideration set dei consumatori. Le diverse configurazioni del parco determinano la domanda di carburanti, la domanda elettrica per la ricarica e le relative emissioni.
+
+Il modulo industria e terziario rappresenta la domanda elettrica e termica degli altri principali settori di consumo. Rispetto al residenziale e ai trasporti, tali consumi sono descritti prevalentemente mediante traiettorie e ipotesi esogene, eventualmente integrate da assunzioni sull'elettrificazione degli usi termici. Il modello cantonale distingue quindi tra settori nei quali le decisioni tecnologiche sono simulate esplicitamente e settori inclusi principalmente per garantire la completezza del bilancio energetico. I tre moduli contribuiscono alla domanda energetica complessiva. Inoltre, la presenza di fotovoltaico e batterie determina la quota di domanda soddisfatta tramite autoconsumo e la quantità di elettricità immessa nella rete.
+
+#### Offerta e bilancio elettrico {#sec-offerta .unnumbered}
+
+La seconda macrocomponente integra la produzione elettrica con la domanda proveniente dai diversi settori. Essa distingue tra produzione decentralizzata, produzione centralizzata e bilancio elettrico e dispatch. La produzione decentralizzata comprende l'elettricità generata da impianti fotovoltaici distribuiti. L'adozione di tali impianti è calcolata nei moduli relativi agli utenti finali, mentre il modulo di offerta ne quantifica la produzione, l'autoconsumo e l'eventuale immissione nella rete. Questa separazione consente di distinguere il processo decisionale che determina l'installazione di una tecnologia dal contributo energetico prodotto dalla capacità installata.
+
+La produzione centralizzata rappresenta gli impianti e le fonti utilizzate per soddisfare la domanda cantonale su scala aggregata. Il modulo comprende le principali tecnologie considerate rilevanti per il Ticino, tra cui produzione idroelettrica ad accumulo, acqua fluente, pompaggio, eolico, termovalorizzazione e altre fonti o partecipazioni esterne incluse nel perimetro del modello. La capacità e la produzione di alcune tecnologie sono determinate da ipotesi esogene, mentre per il fotovoltaico l'evoluzione può dipendere da dinamiche di adozione endogene.
+
+Il modulo bilancio elettrico e dispatch confronta la domanda con la produzione disponibile. I consumi annuali e la produzione delle differenti tecnologie vengono distribuiti mediante profili temporali rappresentativi, permettendo di valutare la corrispondenza tra domanda e offerta anche all'interno dell'anno. In funzione delle tecnologie disponibili, dei profili di produzione e dei relativi costi marginali, il modulo determina il contributo delle diverse fonti e il ricorso a pompaggio, importazioni ed esportazioni.
+
+Le importazioni comprendono l'elettricità consumata in Ticino ma prodotta al di fuori del perimetro delle capacità attribuite al Cantone. Le esportazioni rappresentano invece le eccedenze che non possono essere utilizzate localmente o accumulate. Dal confronto tra produzione cantonale e consumo derivano gli indicatori di autosufficienza energetica, calcolabili sia su base annuale sia considerando la variabilità stagionale.
+
+#### Utility elettriche e reti di distribuzione {#sec-utility .unnumbered}
+
+Questo modulo rappresenta in forma aggregata il ruolo degli operatori incaricati di fornire elettricità e gestire la rete. Esso collega l'evoluzione del sistema elettrico alle condizioni economiche percepite dagli utenti finali. Il bilancio elettrico contribuisce a determinare la componente energetica del prezzo dell'elettricità. A questa si aggiungono le componenti relative alla trasmissione, alla distribuzione, alla fiscalità e al finanziamento delle politiche energetiche. Il modello rappresenta inoltre i costi addizionali di rinforzo della rete associati alla crescente diffusione di produzione fotovoltaica, pompe di calore e mobilità elettrica.
+
+La componente di distribuzione dipende sia dai costi complessivi sostenuti dall'utility sia dalla quantità di energia fornita attraverso la rete. Di conseguenza, variazioni della domanda e dell'autoconsumo possono modificare il costo unitario della distribuzione. Il prezzo risultante e i costi di rete ritornano ai moduli di domanda, influenzando l'attrattività economica del fotovoltaico, delle pompe di calore, dei veicoli elettrici e delle altre tecnologie. Le applicazioni federali del modello utilizzano la medesima logica per collegare diffusione tecnologica, domanda servita, rinforzi infrastrutturali e prezzo finale dell'elettricità. La rete è rappresentata mediante costi aggregati e operatori rappresentativi.
+
+#### Autorità pubbliche e politiche {#sec-autorita-pubbliche .unnumbered}
+
+Il modulo autorità pubblica e politiche rappresenta l'azione dei livelli istituzionali federale e cantonale. Gli interventi pubblici influenzano direttamente i processi decisionali attraverso:
+
+- incentivi agli investimenti;
+- remunerazioni per l'elettricità prodotta;
+- tasse e prelievi energetici;
+- regolamentazioni e obblighi tecnologici.
+
+Le politiche non sono rappresentate esclusivamente come input indipendenti. Ove previsto, il modello include anche i meccanismi mediante i quali gli strumenti vengono finanziati. Gli incentivi al fotovoltaico sono collegati al prelievo applicato al consumo di elettricità, mentre gli incentivi per il riscaldamento rinnovabile e il risanamento dipendono dalle risorse derivanti dalla tassa sul CO$_2$. La domanda elettrica, l'autoconsumo e i consumi fossili influenzano pertanto la base di finanziamento delle politiche. Questa impostazione genera un collegamento bidirezionale tra autorità pubblica e settori di domanda. Da un lato, incentivi e regolamentazioni modificano la probabilità di adottare nuove tecnologie; dall'altro, le adozioni modificano il consumo tassabile, la spesa per gli incentivi e le entrate disponibili per finanziare ulteriori interventi.
+
+### Natura endogena del modello {#sec-natura-endogena}
+
+Il grado di endogeneità non è uniforme tra i diversi moduli. Alcuni processi, come l'adozione delle tecnologie residenziali e la composizione del parco veicoli, sono determinati dalle dinamiche interne del modello, mentre altre grandezze seguono traiettorie definite esternamente. In altri casi, variabili endogene ed esogene concorrono alla determinazione dello stesso risultato. La Tabella [-@tbl-endogenous-exogenous] sintetizza il trattamento delle principali grandezze rappresentate nel modello. La classificazione “esogeno” non implica necessariamente che una variabile sia costante nel tempo, ma che la sua evoluzione sia specificata esternamente anziché determinata dai feedback del modello.
+
+| Grandezza / processo | Trattamento | Determinazione |
+| ------------------------------------------ | ---------------- | ------------------------------------------ |
+| Stock edilizio residenziale | Misto | Evolve attraverso trasferimenti endogeni tra archetipi; costruzioni e demolizioni dipendono da assunzioni definite esternamente. |
+| Adozione sistemi di riscaldamento | Endogeno | La sostituzione è attivata dalla vita utile e la nuova tecnologia è determinata mediante Multinomial Logit. |
+| Adozione PV residenziale | Endogeno | Le installazioni sono determinate mediante Binary Logit in funzione del potenziale residuo, della convenienza economica e degli attributi comportamentali. Metà delle decisioni di un anno si traduce in installazioni nell'anno successivo. Nel periodo 2011–2017 la convenienza economica tiene conto dei regimi storici di incentivazione (RIC federale con probabilità di ammissione, rimunerazione unica, RIC cantonale). |
+| RCP e RCPv | Misto | L'eleggibilità è definita da condizioni regolatorie e territoriali, mentre gli effetti sulla diffusione del PV emergono endogenamente. |
+| Adozione batterie | Endogeno | L'installazione è subordinata al PV e determinata mediante un modello di scelta. |
+| Risanamento dell'involucro | Endogeno | La decisione è attivata dal ciclo di sostituzione dei componenti ed è rappresentata mediante Multinomial Logit. |
+| Composizione del parco veicoli | Endogeno | Le nuove immatricolazioni sono distribuite tra le piattaforme sulla base dell'utilità percepita. |
+| Dimensione complessiva del parco veicoli | Esogeno | La variazione netta dello stock complessivo segue una traiettoria definita esternamente. |
+| Industria e terziario | Misto | Gli usi non termici sono prevalentemente esogeni; l'elettrificazione del calore è collegata alla diffusione delle pompe di calore nel settore residenziale. |
+| PV non residenziale $>$ 30 kW | Endogeno | Gli ordini sono determinati mediante Binary Logit sul potenziale residuo, in funzione della convenienza economica e del peer effect. |
+| PV non residenziale $<$ 30 kW | misto | La potenza aggiunta è assunta proporzionale alla potenza residenziale aggiunta nello stesso anno. |
+| Adozione batterie non residenziali | Endogeno | Il numero di batterie è pari ai nuovi impianti PV non residenziali, moltiplicati per la quota di adozioni PV residenziali con batteria e per un fattore di classe definito esternamente. |
+| Produzione idroelettrica | Esogeno | Capacità e produzione seguono traiettorie esterne, incluse quelle associate alla riversione delle concessioni. |
+| Eolico, termovalorizzazione, nucleare e carbone | Esogeno | La produzione segue traiettorie predefinite nello scenario. |
+| Import ed export | Endogeno | Risultano dal bilancio tra domanda e produzione disponibile. |
+| Dispatch elettrico | Endogeno | La produzione utilizzata dalle diverse fonti è determinata dal merit order. |
+| Prezzo retail dell'elettricità | Misto | Combina componenti endogene, come energia e DSO, con componenti esogene o parzialmente endogene, come TSO e tasse. |
+| Costi di adeguamento della rete | Endogeno | Dipendono dalla diffusione di PV, pompe di calore e veicoli elettrici, utilizzando coefficienti unitari definiti esternamente. |
+| Tassa sul CO$_2$ | Esogeno | Il livello della tassa è un input di policy. |
+| Incentivi e spesa pubblica | Misto | Gli importi unitari sono definiti dallo scenario, mentre la spesa in Ticino dipende dalle adozioni e dagli interventi simulati. La spesa federale per il PV nel resto della Svizzera è un dato esterno. Deriva da simulazioni del modello con diversi livelli del contributo federale. |
+| Regolamentazioni cantonali | Esogeno | Entrata in vigore e requisiti sono definiti come condizioni di scenario e modificano gli insiemi di scelta. |
+
+: Trattamento delle principali grandezze del modello. “Endogeno” indica che l'evoluzione è determinata dalle dinamiche interne del modello; “esogeno” indica una traiettoria o un parametro definito esternamente; “misto” identifica processi che combinano entrambe le componenti. {#tbl-endogenous-exogenous}
+
+### Diagramma causale {#sec-diagramma-causale}
+
+La Figura [-@fig-cld-overview] sintetizza le principali relazioni causali che generano il comportamento endogeno del modello. A differenza della Figura [-@fig-model-architecture], che descrive l'organizzazione funzionale dei moduli, il Causal Loop Diagram (CLD) evidenzia i meccanismi di retroazione attraverso i quali una variazione in una parte del sistema può ritornare a influenzarne successivamente le condizioni iniziali. Il diagramma non rappresenta tutte le variabili e le equazioni implementate, ma seleziona i feedback più rilevanti per interpretare le dinamiche simulate. Il segno associato a ciascuna freccia indica la direzione della relazione causale *ceteris paribus*: un segno positivo indica una variazione nella stessa direzione, mentre un segno negativo indica una variazione in direzione opposta. I loop reinforcing (R) tendono ad amplificare una variazione iniziale, mentre i loop balancing (B) tendono a contrastarla o limitarla. La classificazione R/B descrive la polarità del feedback e non implica un giudizio sulla desiderabilità del relativo effetto.
+
+![Causal Loop Diagram dei principali feedback endogeni rappresentati nel modello SEneCa. Le frecce indicano relazioni causali positive (+) o negative ($-$), mentre i loop identificati con R sono reinforcing e quelli identificati con B sono balancing. Il diagramma evidenzia le interazioni tra diffusione di PV, pompe di calore, veicoli elettrici, comunità energetiche e risanamento, domanda dalla rete, prezzo dell'elettricità, costi di adeguamento della rete e strumenti di policy.](figures/cld-overview.png){#fig-cld-overview width="100%"}
+
+I primi feedback riguardano i meccanismi sociali di diffusione. Il loop R1 rappresenta il peer effect relativo al fotovoltaico. Una maggiore diffusione di edifici dotati di PV aumenta la visibilità della tecnologia e la familiarità dei potenziali adottanti, accrescendo la quota di edifici che considera l'installazione. Ciò aumenta la probabilità di adozione, le installazioni annuali e, di conseguenza, il numero di edifici con PV. Nel modello il peer effect non dipende dallo stock complessivo di impianti, ma da una base installata in cui il peso delle installazioni passate si riduce del 10% all'anno. Le installazioni recenti contano quindi più di quelle lontane nel tempo, e ogni raddoppio della base installata aggiunge alla probabilità di adozione lo stesso incremento di utilità. Lo stesso schema, con il medesimo decadimento, è utilizzato per il PV non residenziale. Il loop R2 e R10 descrivono lo stesso meccanismo per le pompe di calore e i veicoli elettrici, rispettivamente. A questi meccanismi espansivi si contrappongono i limiti fisici alla diffusione. Il loop B1 rappresenta la saturazione del potenziale fotovoltaico. Ogni nuova installazione aumenta lo stock di edifici con PV e riduce il numero di edifici senza impianto che dispongono di un tetto idoneo e che possono ancora adottare la tecnologia. La progressiva contrazione del bacino di potenziali adottanti rallenta quindi le installazioni successive. Il loop B2 descrive il corrispondente processo per le pompe di calore: all'aumentare degli edifici già equipaggiati diminuisce il numero di edifici ancora disponibili per una nuova installazione, tenendo conto dei cicli di sostituzione. Questi loop contribuiscono a generare le tipiche traiettorie di diffusione a forma di S, caratterizzate da una fase iniziale lenta, da un'accelerazione e da un successivo rallentamento in prossimità della saturazione.
+
+Il loop B4 introduce un'ulteriore forma di saturazione legata alle comunità energetiche. La possibilità di aderire a una comunità consente a edifici privi di impianto di accedere e autoconsumare elettricità generata localmente. La creazione di comunità energetiche può quindi aumentare l'accesso alla produzione decentralizzata e, in determinate configurazioni, rendere economicamente più attrattiva l'installazione di impianti di maggiore dimensione. Allo stesso tempo, gli edifici che accedono all'elettricità della comunità senza realizzare un impianto proprio possono avere un incentivo minore a installare successivamente PV sul proprio tetto. L'aumento degli edifici in comunità senza PV riduce pertanto il bacino di potenziali adottanti individuali e limita la diffusione aggiuntiva.
+
+Una seconda famiglia di feedback collega le adozioni tecnologiche alla domanda di elettricità acquistata dalla rete e al prezzo finale. Il loop R3 rappresenta il meccanismo comunemente definito utility death spiral. Una maggiore diffusione del PV aumenta l'autoconsumo e riduce la quota di elettricità acquistata dalla rete. Poiché una parte rilevante dei costi di distribuzione è indipendente dal volume di energia fornito, la riduzione della domanda sulla quale tali costi vengono ripartiti può determinare un aumento della componente unitaria DSO e del prezzo finale dell'elettricità. Un prezzo più elevato aumenta il valore dell'elettricità autoconsumata e quindi l'utilità economica di una nuova installazione PV, favorendo ulteriore diffusione. Il modello rappresenta la componente DSO come rapporto tra i costi sostenuti dall'operatore e la domanda fornita attraverso la rete. I loop R4 e R11 rappresentano l'effetto opposto prodotto dall'elettrificazione dei consumi. Una maggiore diffusione delle pompe di calore accresce la domanda elettrica fornita dalla rete. A parità di costi fissi, una domanda più elevata consente di ripartire tali costi su un volume maggiore di energia, riducendo la componente unitaria del prezzo. Il prezzo inferiore migliora l'utilità economica delle pompe di calore e favorisce ulteriori installazioni, chiudendo il loop reinforcing R4. Il loop R11 applica lo stesso meccanismo ai veicoli elettrici: la crescita del parco EV aumenta la domanda di ricarica, può contribuire a ridurre il costo unitario della rete e rende la mobilità elettrica economicamente più attrattiva.
+
+La diffusione di PV, pompe di calore e veicoli elettrici può richiedere interventi di adeguamento della rete di distribuzione. Il modello rappresenta separatamente i costi associati alle tre tecnologie, poiché gli effetti sul profilo di produzione e consumo sono differenti. Il loop R5 descrive l'effetto del fotovoltaico: più edifici con PV determinano maggiori necessità di adeguamento della rete, aumentando i costi sostenuti dal DSO e il prezzo finale dell'elettricità. Poiché un prezzo maggiore aumenta il valore dell'autoconsumo, la convenienza del PV cresce e la diffusione viene ulteriormente rafforzata. Per le tecnologie che consumano elettricità, lo stesso aumento del prezzo produce invece un effetto frenante. Il loop B3 mostra che una maggiore diffusione delle pompe di calore aumenta i costi di adeguamento della rete; il conseguente aumento del prezzo dell'elettricità riduce l'utilità percepita delle pompe di calore e ne rallenta le installazioni. Il loop B5 descrive il meccanismo corrispondente per i veicoli elettrici. L'asimmetria tra R5, B3 e B5 dipende quindi dal diverso ruolo del prezzo: esso costituisce un costo operativo per pompe di calore e veicoli elettrici, mentre aumenta il risparmio evitato attraverso l'autoconsumo fotovoltaico.
+
+Il loop R6 rappresenta la complementarità tecnico-economica tra PV e pompe di calore. La presenza di una pompa di calore aumenta il consumo elettrico dell'edificio e offre maggiori possibilità di autoconsumare localmente l'elettricità fotovoltaica, migliorando la redditività di una nuova installazione PV. Simmetricamente, la presenza del PV può ridurre il costo percepito dell'elettricità utilizzata dalla pompa di calore e aumentarne l'attrattività rispetto alle alternative fossili. L'adozione di una tecnologia facilita quindi quella dell'altra, generando un processo di co-adozione reinforcing. Nel diagramma, l'autoconsumo costituisce anche un punto di collegamento con la mobilità elettrica. La ricarica domestica può aumentare la quota di produzione PV utilizzata localmente, rafforzando l'utilità percepita del fotovoltaico. Viceversa, la presenza di PV può migliorare l'attrattività economica dei veicoli elettrici riducendo il costo percepito della ricarica.
+
+I loop R7 e R8 collegano la diffusione del PV al finanziamento pubblico degli incentivi. In presenza di un incentivo unitario, un maggior numero di installazioni determina un aumento dei fondi complessivamente necessari. Nel loop R7, l'aumento del fabbisogno di fondi federali comporta un incremento del supplemento federale applicato all'elettricità; nel loop R8 lo stesso processo è rappresentato per i fondi e il supplemento cantonale. I due contributi confluiscono nel supplemento totale incorporato nel prezzo dell'elettricità. Entrambi i loop agiscono con ritardo. Fino al 2030 i supplementi restano ai valori di riferimento (2.3 Rp/kWh federale e 0.2 Rp/kWh cantonale). Nel 2031, 2036, 2041 e 2046 vengono ricalcolati come rapporto tra la spesa e la domanda soggetta al prelievo dei cinque anni precedenti e restano costanti fino al ricalcolo successivo. Nel loop R7, inoltre, solo la spesa per gli impianti ticinesi è endogena. La spesa federale per il PV nel resto della Svizzera è un dato esterno, interpolato in funzione del contributo federale dello scenario, e non reagisce alle dinamiche simulate in Ticino. Il loop R8 coinvolge invece soltanto spesa e domanda ticinesi; la spesa cantonale è considerata al netto delle entrate della centrale di Lünen e comprende, dal 2026, i possibili incentivi alle batterie. L'aumento del prezzo rende più conveniente evitare acquisti dalla rete mediante autoconsumo, rafforzando l'utilità del PV e stimolando ulteriori installazioni. Si tratta quindi di feedback reinforcing: gli incentivi accelerano direttamente le adozioni, ma la loro modalità di finanziamento può indirettamente aumentarne ulteriormente l'attrattività. Al contempo, tale meccanismo trasferisce una quota crescente dei costi sui consumatori elettrici, inclusi quelli che non possiedono un impianto, e assume pertanto rilievo anche per l'analisi distributiva.
+
+Il loop R9 collega il risanamento energetico alla domanda dalla rete e al prezzo dell'elettricità. L'aumento degli edifici ad alta efficienza riduce il fabbisogno energetico e, per gli edifici con sistemi di riscaldamento elettrici, la domanda fornita dalla rete. A parità di costi fissi, una minore domanda può aumentare il prezzo unitario dell'elettricità. L'aumento dei costi energetici evitabili accresce a sua volta la convenienza economica del risanamento, aumentandone la probabilità e producendo ulteriori passaggi verso classi di efficienza più elevate. Il risanamento è inoltre favorito direttamente dagli incentivi dedicati. La relazione tra pompe di calore e risanamento non è tuttavia univoca. Un miglioramento dell'involucro riduce il fabbisogno termico e quindi il consumo e il dimensionamento della tecnologia di riscaldamento. D'altra parte, la diffusione di pompe di calore caratterizzate da costi operativi relativamente contenuti può ridurre il valore monetario dei risparmi ottenibili mediante interventi profondi sull'involucro, indebolendone in alcuni casi l'attrattività economica. Il modello rappresenta pertanto riscaldamento e risanamento come decisioni separate ma interdipendenti, anziché assumere un tasso di rinnovamento completamente esogeno. Gli incentivi per le pompe di calore e per il risanamento agiscono direttamente sull'utilità percepita e sulla probabilità di investimento. Il CLD mostra questi collegamenti come variabili di policy esterne ai rispettivi loop di adozione.
+
+Il CLD deve pertanto essere interpretato come una rappresentazione qualitativa della struttura causale, non come una descrizione quantitativa della forza delle relazioni. Esso non mostra i valori dei parametri, le formule, i ritardi, la disaggregazione per archetipo o tutti i vincoli regolatori e infrastrutturali. Questi elementi sono descritti nelle sezioni dedicate ai singoli moduli. Il comportamento simulato deriva dall'implementazione quantitativa congiunta di tali relazioni e dalla loro evoluzione nel tempo, non dalla semplice presenza grafica di un singolo loop.
