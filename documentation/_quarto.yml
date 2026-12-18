@@ -6,7 +6,7 @@ project:
   resources: [style/vendor/*]
 
 lang: it
-app-version: "v0.10.0-rc.1"
+app-version: "v0.10.0"
 book:
   title: "Documentazione tecnica del modello SEneCa"
   subtitle: "Modello System Dynamics e applicazione web"
